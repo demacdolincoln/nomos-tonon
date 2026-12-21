@@ -10,7 +10,8 @@
 
 ## Em andamento
 
-- M0 aguarda revisão e aceite do ADR-013.
+- Modo Teoria essencial (parte de M6 e M7). Faltam: círculo, arcos, comparar modos, dominantes e empréstimo, formas de acorde, CAGED, 3 por corda, visão de celular e áudio.
+- M1 a M4 foram adiados a pedido; ADR-013 segue como proposta.
 
 ## Próximo passo exato
 

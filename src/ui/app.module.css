@@ -1,0 +1,20 @@
+.page { max-width: 1000px; margin: auto; padding: 12px; font-size: var(--text-sm); }
+.page h1 { font-size: var(--text-lg); margin: 0; }
+.page button, .page select { font: inherit; color: inherit; cursor: pointer; }
+.page select { background: var(--color-surface); border: var(--border-width) solid var(--color-border); }
+.page button { background: none; border: 0; border-bottom: 2px solid transparent; padding: 1px 0; }
+.page button[aria-pressed="true"] { border-bottom-color: var(--color-accent); color: var(--color-accent); }
+.page a { color: var(--color-accent); }
+.card { background: var(--color-surface); border-radius: var(--radius-card); padding: 12px; margin-top: 10px; }
+.bar { display: flex; align-items: center; gap: 14px; white-space: nowrap; overflow-x: auto; }
+.group { display: inline-flex; gap: 7px; font-size: var(--text-xs); }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.page .chips button { background: var(--color-surface-alt); border-radius: var(--radius-chip); padding: 3px 8px; }
+.page .chips button[aria-pressed="true"] { background: var(--color-accent-bg); }
+.scroll { overflow-x: auto; }
+.neck { border-collapse: collapse; width: 100%; min-width: 560px; text-align: center; margin-top: 8px; }
+.neck th { font-weight: 400; color: var(--color-text-muted); }
+.neck td { height: 26px; border-right: 1px solid var(--color-border-strong);
+  background: linear-gradient(var(--color-border-staff), var(--color-border-staff)) center / 100% 1px no-repeat; }
+.note, .tonic { display: inline-block; width: 20px; line-height: 20px; border-radius: 50%; outline: 1px solid var(--color-text); }
+.tonic { box-shadow: 0 0 0 3px var(--color-surface), 0 0 0 4px var(--color-text); }
