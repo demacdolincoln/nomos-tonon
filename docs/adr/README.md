@@ -16,3 +16,4 @@ Decisões estruturais devem ser registradas antes da implementação.
 | 010 | Estado de visualização separado | M5 |
 | 011 | Detecção de tom | M12 |
 | 012 | Testes de interface | M5 |
+| [013](ADR-013-base-tecnica.md) | Base técnica (proposta) | M0 |
