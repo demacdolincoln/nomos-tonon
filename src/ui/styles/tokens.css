@@ -1,0 +1,142 @@
+/*
+ * Fonte unica de cores, fontes e geometria.
+ * Documentacao: docs/design-system.md
+ * Componentes nao usam hexadecimais diretamente.
+ */
+
+@font-face {
+  font-family: "Iosevka";
+  src: url("/fonts/Iosevka-Regular.woff2") format("woff2");
+  font-weight: 400;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Iosevka";
+  src: url("/fonts/Iosevka-Medium.woff2") format("woff2");
+  font-weight: 500;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Bravura";
+  src: url("/fonts/Bravura.woff2") format("woff2");
+  font-display: block;
+}
+
+:root {
+  --font-ui: "Iosevka", "Fira Code", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --font-music: "Bravura", serif;
+  --text-xs: 11px;
+  --text-sm: 12px;
+  --text-md: 13px;
+  --text-lg: 16px;
+  --radius-chip: 6px;
+  --radius-field: 8px;
+  --radius-card: 12px;
+  --border-width: 0.5px;
+  --motion-fast: 150ms;
+  font-family: var(--font-ui);
+  font-feature-settings: "liga" 0, "calt" 0;
+}
+
+:root:not([data-theme]),
+[data-theme="light"],
+[data-score-bg="light"] {
+  --color-page: #f4f5fa;
+  --color-surface: #ffffff;
+  --color-surface-alt: #e9ebf5;
+  --color-text: #1b1d33;
+  --color-text-2: #4a4e6e;
+  --color-text-muted: #666b8c;
+  --color-accent: #31688e;
+  --color-accent-bg: #dde3f3;
+  --color-accent-fill: #31688e;
+  --color-on-accent: #ffffff;
+  --color-border: #d5d8e6;
+  --color-border-strong: #b9bdd3;
+  --color-border-staff: #8e93b0;
+  --color-warn: #c2410c;
+  --color-warn-bg: #fbe4da;
+  --color-success: #1a7a4c;
+  --color-voice-1: #3e4989;
+  --color-voice-2: #1a8a77;
+  color: var(--color-text);
+}
+
+[data-theme="dark"],
+[data-score-bg="dark"] {
+  --color-page: #1b1c2b;
+  --color-surface: #242638;
+  --color-surface-alt: #2e3147;
+  --color-text: #e9eaf2;
+  --color-text-2: #b4b8cf;
+  --color-text-muted: #9498b4;
+  --color-accent: #6fb8d6;
+  --color-accent-bg: #34406a;
+  --color-accent-fill: #6fb8d6;
+  --color-on-accent: #14152a;
+  --color-border: #3a3e5a;
+  --color-border-strong: #4d5275;
+  --color-border-staff: #6c7298;
+  --color-warn: #ff8a4c;
+  --color-warn-bg: #4a2a1e;
+  --color-success: #6ece58;
+  --color-voice-1: #9aa5f2;
+  --color-voice-2: #6ece58;
+  color: var(--color-text);
+}
+
+[data-score-bg="paper"] {
+  --color-surface: #e9ddbf;
+  --color-surface-alt: #e0d4b2;
+  --color-text: #2b2118;
+  --color-text-2: #5a4a36;
+  --color-text-muted: #6b5a44;
+  --color-accent: #245377;
+  --color-accent-bg: #d6c9a5;
+  --color-accent-fill: #245377;
+  --color-on-accent: #ffffff;
+  --color-border: #cfc2a0;
+  --color-border-strong: #b3a583;
+  --color-border-staff: #7a6a52;
+  --color-warn: #a63a00;
+  --color-warn-bg: #efcfb8;
+  --color-success: #2f6b33;
+  --color-voice-1: #3e4989;
+  --color-voice-2: #1a7a68;
+  color: var(--color-text);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) {
+    --color-page: #1b1c2b;
+    --color-surface: #242638;
+    --color-surface-alt: #2e3147;
+    --color-text: #e9eaf2;
+    --color-text-2: #b4b8cf;
+    --color-text-muted: #9498b4;
+    --color-accent: #6fb8d6;
+    --color-accent-bg: #34406a;
+    --color-accent-fill: #6fb8d6;
+    --color-on-accent: #14152a;
+    --color-border: #3a3e5a;
+    --color-border-strong: #4d5275;
+    --color-border-staff: #6c7298;
+    --color-warn: #ff8a4c;
+    --color-warn-bg: #4a2a1e;
+    --color-success: #6ece58;
+    --color-voice-1: #9aa5f2;
+    --color-voice-2: #6ece58;
+  }
+}
+
+[data-score-bg] {
+  background: var(--color-surface);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --motion-fast: 0ms;
+  }
+}
