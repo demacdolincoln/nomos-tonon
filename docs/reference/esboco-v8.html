@@ -1,0 +1,424 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Esboço v8</title><link id="icon-font" rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.42.0/dist/tabler-icons.min.css" media="print" onload="this.media='all'"></head><body><div id="vis-container">
+<svg style="position:absolute;width:0;height:0" aria-hidden="true">
+    <defs>
+      <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+        <path d="M2 1L8 5L2 9" fill="none" stroke="context-stroke" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"></path>
+      </marker>
+    </defs>
+  </svg><div id="vis-container"><h2 class="sr-only">Esboço dos modos composição e teoria com interruptor discreto de círculo tonal, dominantes secundários e empréstimo modal em colunas, e afinação dentro das formas no braço</h2>
+<style>
+.t-light{--page:#F4F5FA;--surface-2:#FFFFFF;--bg-neutral:#E9EBF5;--text-primary:#1B1D33;--text-secondary:#4A4E6E;--text-muted:#666B8C;--text-accent:#31688E;--bg-accent:#DDE3F3;--fill-accent:#31688E;--on-accent:#FFFFFF;--border:#D5D8E6;--border-strong:#B9BDD3;--border-stronger:#8E93B0;--text-danger:#C2410C;--bg-danger:#FBE4DA;--text-success:#1A7A4C;--v1:#3E4989;--v2:#1A8A77}
+.t-dark{--page:#1B1C2B;--surface-2:#242638;--bg-neutral:#2E3147;--text-primary:#E9EAF2;--text-secondary:#B4B8CF;--text-muted:#9498B4;--text-accent:#6FB8D6;--bg-accent:#34406A;--fill-accent:#6FB8D6;--on-accent:#14152A;--border:#3A3E5A;--border-strong:#4D5275;--border-stronger:#6C7298;--text-danger:#FF8A4C;--bg-danger:#4A2A1E;--text-success:#6ECE58;--v1:#9AA5F2;--v2:#6ECE58}
+.t-paper{--surface-2:#E9DDBF;--bg-neutral:#E0D4B2;--text-primary:#2B2118;--text-secondary:#5A4A36;--text-muted:#6B5A44;--text-accent:#245377;--bg-accent:#D6C9A5;--fill-accent:#245377;--on-accent:#FFFFFF;--border:#CFC2A0;--border-strong:#B3A583;--border-stronger:#7A6A52;--text-danger:#A63A00;--bg-danger:#EFCFB8;--text-success:#2F6B33;--v1:#3E4989;--v2:#1A7A68}
+#w{position:relative;background:var(--page);color:var(--text-primary);padding:12px;border-radius:12px;font-family:Iosevka,'Fira Code',ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12px}
+#w button,#w input,#w select{background:var(--surface-2);color:var(--text-primary);border:0.5px solid var(--border-strong);border-radius:8px;font-family:inherit}
+#w button:hover{background:var(--bg-neutral)}
+#w input::placeholder{color:var(--text-muted)}
+.card{background:var(--surface-2);border:0.5px solid var(--border);border-radius:12px;padding:10px 12px;margin:0 0 8px;color:var(--text-primary)}
+.lb{font-size:11px;color:var(--text-secondary);margin:0 0 6px}
+.chip{display:inline-block;font-size:12px;padding:2px 7px;border-radius:6px;background:var(--bg-neutral);margin:0 3px 3px 0;color:var(--text-primary);cursor:pointer}
+.chip.sm{font-size:11px;padding:1px 6px}
+.chip.on{background:var(--bg-accent);color:var(--text-accent)}
+.col p{margin:0;font-size:12px;line-height:1.5}
+#tip{position:absolute;display:none;width:210px;background:var(--surface-2);color:var(--text-primary);border:0.5px solid var(--border-strong);border-radius:8px;padding:8px 10px;z-index:5;font-size:12px;line-height:1.5}
+#menu{position:absolute;right:12px;top:46px;width:210px;display:none;z-index:6;background:var(--surface-2);border:0.5px solid var(--border-strong);border-radius:10px;padding:10px 12px}
+.seg{display:flex;border:0.5px solid var(--border-strong);border-radius:8px;overflow:hidden}
+#w .seg button{height:26px;padding:0 9px;font-size:12px;border:none;border-radius:0;margin:0;background:transparent}
+#w .seg button.on,#w .pl.on{background:var(--bg-accent);color:var(--text-accent)}
+.pl{height:24px;min-width:26px;padding:0 6px;font-size:12px;border-radius:6px;margin:0}
+.ib{font-size:16px;cursor:pointer}
+.pr{display:flex;align-items:center;justify-content:space-between;font-size:12px;padding:3px 6px;border-radius:6px;cursor:pointer;margin:0 0 2px}
+.pr:hover{background:var(--bg-neutral)}
+.pr.on{background:var(--bg-accent);color:var(--text-accent)}
+.sw{display:inline-flex;align-items:center;gap:5px;font-size:11px;color:var(--text-muted);cursor:pointer;user-select:none}
+#w .sw input{appearance:none;-webkit-appearance:none;width:22px;height:12px;border-radius:6px;background:var(--bg-neutral);border:0.5px solid var(--border-strong);position:relative;margin:0;padding:0;cursor:pointer}
+#w .sw input::before{content:'';position:absolute;top:1px;left:1px;width:8px;height:8px;border-radius:50%;background:var(--text-secondary);transition:left .15s}
+#w .sw input:checked{background:var(--bg-accent);border-color:var(--text-accent)}
+#w .sw input:checked::before{left:11px;background:var(--text-accent)}
+</style>
+<div id="w" class="t-dark">
+<div id="tip"></div>
+<div style="display:flex;align-items:center;gap:10px;margin:0 0 8px;font-size:13px">
+  <i class="ti ti-keyboard ib" id="help" style="font-size:20px" aria-label="Atalhos de teclado"></i>
+  <span class="seg" id="modeb"><button data-m="theo" style="font-size:13px">Teoria</button><button data-m="comp" class="on" style="font-size:13px">Composição</button></span>
+  <span id="ttl" style="color:var(--text-secondary)">Estudo em Mi menor.gp5</span>
+  <span style="flex:1"></span>
+  <i class="ti ti-arrow-right-circle ib" id="send" style="font-size:20px;display:none" aria-label="Levar tom e escala para a composição"></i>
+  <i class="ti ti-palette ib" id="thm" style="font-size:20px" aria-label="Tema e esquema de cores"></i>
+</div>
+<div id="menu">
+  <p class="lb">Tema</p>
+  <span class="seg" id="thb" style="margin-bottom:10px"><button data-th="light">Claro</button><button data-th="dark" class="on">Escuro</button></span>
+  <p class="lb">Esquema de cores</p>
+  <select style="width:100%;height:28px;font-size:12px" aria-label="Esquema de cores"><option>Viridis (padrão)</option><option disabled="">Alto contraste (futuro)</option><option disabled="">Daltonismo (futuro)</option></select>
+  <p class="lb" style="margin:8px 0 0">A partitura tem o próprio interruptor de fundo.</p>
+</div>
+
+<div id="m_comp">
+<div style="display:grid;grid-template-columns:170px minmax(0,1fr) 170px;gap:10px;align-items:start">
+  <div class="col">
+    <div class="card"><p class="lb">Visão geral</p><p>24 compassos · 4/4 · 90 BPM</p><p class="lb" style="margin:4px 0 0">Afinação: Padrão · capo 0</p></div>
+    <div class="card">
+      <p class="lb" style="display:flex;justify-content:space-between">Tom (detectado primeiro) <i class="ti ti-git-fork" id="nx" style="font-size:15px;cursor:pointer" aria-label="Próximos acordes possíveis"></i></p>
+      <span class="chip on" data-tom="Mi menor">Mi menor</span><span class="chip" data-tom="Sol maior">Sol maior</span><span class="chip" data-tom="Si menor">Si menor</span><span class="chip" data-tom="Lá menor">Lá menor</span><span class="chip" data-tom="Ré maior">Ré maior</span>
+      <input id="tomin" type="text" placeholder="..." style="width:100%;height:26px;font-size:12px;margin-top:4px" aria-label="Digitar outro tom ou modo">
+      <div style="display:flex;justify-content:flex-end;margin-top:6px"><label class="sw"><span class="swl" data-l="fifths">quintas</span><input type="checkbox" role="switch" class="cirsw" aria-label="Alternar entre círculo de quintas e círculo tonal"><span class="swl" data-l="tonal">tonal</span></label></div>
+      <svg id="circ" viewBox="0 0 150 150" width="100%" role="img"></svg>
+      <p id="ccap" class="lb" style="margin:2px 0 0;text-align:center"></p>
+    </div>
+    <div class="card">
+      <p class="lb">Escala: Mi menor natural <i class="ti ti-help-circle" id="qs" style="font-size:14px;cursor:pointer;vertical-align:-2px" aria-label="Como ler os arcos"></i></p>
+      <svg id="scale" viewBox="0 0 146 54" width="100%" role="img"><title>Escala de Mi menor natural com arcos acima para tons e abaixo para semitons</title></svg>
+    </div>
+    <div class="card">
+      <p class="lb">Campo harmônico</p>
+      <span class="chip" data-chord="Em">Em</span><span class="chip" data-chord="F♯°">F♯°</span><span class="chip" data-chord="G">G</span><span class="chip" data-chord="Am">Am</span><span class="chip" data-chord="Bm">Bm</span><span class="chip" data-chord="C">C</span><span class="chip" data-chord="D">D</span>
+      <p class="lb" style="margin:6px 0 4px">Progressões</p>
+      <div class="pr" data-prog="0"><span>Em – C – G – D</span><i class="ti ti-player-play pp" style="font-size:15px" aria-label="Ouvir progressão"></i></div>
+      <div class="pr" data-prog="1"><span>Em – Am – B – Em</span><i class="ti ti-player-play pp" style="font-size:15px" aria-label="Ouvir progressão"></i></div>
+    </div>
+  </div>
+  <div class="card t-paper" id="scard" style="padding:8px 6px">
+    <div style="display:flex;justify-content:center;align-items:center;gap:10px;margin:0 0 6px">
+      <button aria-label="Voltar ao início" style="height:28px;padding:0 8px"><i class="ti ti-player-skip-back"></i></button>
+      <button id="play" aria-label="Tocar ou pausar (Espaço)" style="height:28px;padding:0 10px"><i class="ti ti-player-play" id="pi"></i></button>
+      <span class="seg"><button data-v="1"><span style="color:var(--v1)">●</span> Voz 1</button><button data-v="2"><span style="color:var(--v2)">●</span> Voz 2</button><button data-v="0" class="on">Ambas</button></span>
+    </div>
+    <div style="display:flex;align-items:center;justify-content:space-between;padding:0 8px;min-height:28px;border-top:0.5px solid var(--border);border-bottom:0.5px solid var(--border)">
+      <span id="stxt" class="lb" style="margin:0"></span>
+      <span id="tb" style="display:flex;align-items:center;gap:10px">
+        <input id="lbin" type="text" placeholder="Rótulo" style="display:none;width:90px;height:24px;font-size:12px" aria-label="Rótulo dos compassos selecionados">
+        <i class="ti ti-arrow-bar-up ib" data-act="up" aria-label="Subir uma oitava"></i><i class="ti ti-arrow-bar-down ib" data-act="down" aria-label="Descer uma oitava"></i><i class="ti ti-corner-down-left ib" data-act="brk" aria-label="Quebra de linha"></i><i class="ti ti-tag ib" data-act="lab" aria-label="Rótulo do compasso"></i>
+      </span>
+    </div>
+    <div style="display:flex;justify-content:flex-end;align-items:center;gap:6px;padding:4px 8px 0">
+      <span class="lb" style="margin:0">Fundo da partitura</span>
+      <span class="seg" id="scb"><button data-sc="claro">Claro</button><button data-sc="papel">Papel</button><button data-sc="escuro">Escuro</button></span>
+    </div>
+    <svg viewBox="0 -18 410 263" width="100%" role="img">
+      <title>Partitura e tablatura com duas vozes; clique nos compassos para selecionar, Shift+clique soma</title>
+      <rect id="sel1" x="20" y="12" width="185" height="196" rx="4" fill="var(--bg-accent)" opacity="0.5"></rect>
+      <rect id="sel2" x="205" y="12" width="185" height="196" rx="4" fill="var(--bg-accent)" opacity="0.5"></rect>
+      <g stroke="var(--border-stronger)" stroke-width="0.7">
+        <line x1="20" y1="30" x2="390" y2="30"></line><line x1="20" y1="40" x2="390" y2="40"></line><line x1="20" y1="50" x2="390" y2="50"></line><line x1="20" y1="60" x2="390" y2="60"></line><line x1="20" y1="70" x2="390" y2="70"></line>
+        <line x1="20" y1="140" x2="390" y2="140"></line><line x1="20" y1="150" x2="390" y2="150"></line><line x1="20" y1="160" x2="390" y2="160"></line><line x1="20" y1="170" x2="390" y2="170"></line><line x1="20" y1="180" x2="390" y2="180"></line><line x1="20" y1="190" x2="390" y2="190"></line>
+        <line x1="20" y1="30" x2="20" y2="70"></line><line x1="205" y1="30" x2="205" y2="70"></line><line x1="390" y1="30" x2="390" y2="70"></line>
+        <line x1="20" y1="140" x2="20" y2="190"></line><line x1="205" y1="140" x2="205" y2="190"></line><line x1="390" y1="140" x2="390" y2="190"></line>
+      </g>
+      <rect id="hit1" x="20" y="12" width="185" height="196" style="fill:transparent;cursor:pointer"></rect>
+      <rect id="hit2" x="205" y="12" width="185" height="196" style="fill:transparent;cursor:pointer"></rect>
+      <g id="lbls" style="pointer-events:none"></g><g id="brks" style="pointer-events:none"></g>
+      <text x="22" y="64" style="font-size:44px;fill:var(--text-primary);pointer-events:none">𝄞</text>
+      <text x="34" y="82" style="font-size:11px;fill:var(--text-secondary)">8</text>
+      <text x="58" y="36" style="font-size:20px;fill:var(--text-primary)">♯</text>
+      <text x="78" y="50" style="font-size:20px;font-weight:500;fill:var(--text-primary)">4</text>
+      <text x="78" y="70" style="font-size:20px;font-weight:500;fill:var(--text-primary)">4</text>
+      <text x="29" y="158" style="font-size:12px;font-weight:500;fill:var(--text-primary)">T</text>
+      <text x="29" y="171" style="font-size:12px;font-weight:500;fill:var(--text-primary)">A</text>
+      <text x="29" y="184" style="font-size:12px;font-weight:500;fill:var(--text-primary)">B</text>
+      <text x="104" y="22" style="font-size:12px;fill:var(--text-secondary)">Em</text>
+      <text x="210" y="22" style="font-size:12px;fill:var(--text-secondary)">Am</text>
+      <g id="g1" style="fill:var(--v1);stroke:var(--v1);pointer-events:none">
+        <ellipse cx="105" cy="50" rx="5" ry="4"></ellipse><ellipse cx="140" cy="35" rx="5" ry="4"></ellipse><ellipse cx="175" cy="40" rx="5" ry="4"></ellipse>
+        <ellipse cx="245" cy="35" rx="5" ry="4"></ellipse><ellipse cx="290" cy="40" rx="5" ry="4"></ellipse>
+        <line x1="110" y1="50" x2="110" y2="28"></line><line x1="145" y1="35" x2="145" y2="13"></line><line x1="180" y1="40" x2="180" y2="18"></line><line x1="250" y1="35" x2="250" y2="13"></line><line x1="295" y1="40" x2="295" y2="18"></line>
+        <ellipse cx="340" cy="30" rx="5" ry="4" style="fill:var(--bg-danger);stroke:var(--text-danger)"></ellipse><line x1="345" y1="30" x2="345" y2="8"></line>
+        <g stroke="none" style="paint-order:stroke;font-size:13px;text-anchor:middle">
+          <text x="105" y="154" style="stroke:var(--surface-2);stroke-width:4px">0</text><text x="140" y="144" style="stroke:var(--surface-2);stroke-width:4px">0</text><text x="175" y="154" style="stroke:var(--surface-2);stroke-width:4px">3</text>
+          <text x="245" y="144" style="stroke:var(--surface-2);stroke-width:4px">0</text><text x="290" y="154" style="stroke:var(--surface-2);stroke-width:4px">3</text>
+          <text x="340" y="144" style="fill:var(--text-danger);stroke:var(--surface-2);stroke-width:4px">1</text>
+        </g>
+      </g>
+      <g id="g2" style="fill:var(--v2);stroke:var(--v2);pointer-events:none">
+        <ellipse cx="105" cy="70" rx="5" ry="4"></ellipse><ellipse cx="140" cy="60" rx="5" ry="4"></ellipse><ellipse cx="175" cy="70" rx="5" ry="4"></ellipse>
+        <ellipse cx="245" cy="60" rx="5" ry="4"></ellipse><ellipse cx="290" cy="70" rx="5" ry="4"></ellipse><ellipse cx="340" cy="60" rx="5" ry="4"></ellipse>
+        <line x1="100" y1="70" x2="100" y2="94"></line><line x1="135" y1="60" x2="135" y2="84"></line><line x1="170" y1="70" x2="170" y2="94"></line><line x1="240" y1="60" x2="240" y2="84"></line><line x1="285" y1="70" x2="285" y2="94"></line><line x1="335" y1="60" x2="335" y2="84"></line>
+        <g stroke="none" style="paint-order:stroke;font-size:13px;text-anchor:middle">
+          <text x="105" y="174" style="stroke:var(--surface-2);stroke-width:4px">2</text><text x="140" y="164" style="stroke:var(--surface-2);stroke-width:4px">0</text><text x="175" y="174" style="stroke:var(--surface-2);stroke-width:4px">2</text>
+          <text x="245" y="164" style="stroke:var(--surface-2);stroke-width:4px">0</text><text x="290" y="174" style="stroke:var(--surface-2);stroke-width:4px">2</text><text x="340" y="164" style="stroke:var(--surface-2);stroke-width:4px">0</text>
+        </g>
+      </g>
+      <g id="selnote" style="pointer-events:none">
+        <text x="322" y="34" style="font-size:16px;fill:var(--text-danger)">♮</text>
+        <ellipse cx="340" cy="30" rx="11" ry="9" fill="none" stroke="var(--text-accent)" stroke-width="1.2" stroke-dasharray="3 2"></ellipse>
+        <rect x="331" y="132" width="18" height="16" rx="4" fill="none" stroke="var(--text-accent)" stroke-width="1.2" stroke-dasharray="3 2"></rect>
+      </g>
+      <text x="20" y="232" style="font-size:12px;fill:var(--text-secondary)">Clique para selecionar. Shift+clique soma. Esc limpa.</text>
+    </svg>
+  </div>
+  <div class="col" id="rc" style="transition:opacity .2s">
+    <div class="card"><p class="lb">Nota selecionada</p><p>Fá 5 · 1ª corda, casa 1</p><p style="color:var(--text-danger)">Fora da escala: o tom usa Fá♯</p><p class="lb" style="margin:8px 0 4px">Alternativas de digitação</p><div id="altn" style="display:flex;gap:8px"></div></div>
+    <div class="card"><p class="lb">Acorde do compasso: Am</p><div id="altc" style="display:flex;gap:8px"></div></div>
+    <div class="card"><p class="lb">Dificuldade</p><p>Baixa · span de 2 casas</p></div>
+  </div>
+</div>
+<div class="card" style="margin-top:8px">
+  <p class="lb" style="margin:0 0 4px">Braço: casas 1 a 4 realçadas</p>
+  <svg viewBox="0 0 640 70" width="100%" role="img"><title>Braço do violão com região das casas 1 a 4 destacada</title>
+    <rect x="20" y="8" width="240" height="42" rx="4" fill="var(--bg-accent)" opacity="0.6"></rect>
+    <g stroke="var(--border-stronger)" stroke-width="0.7"><line x1="20" y1="14" x2="620" y2="14"></line><line x1="20" y1="22" x2="620" y2="22"></line><line x1="20" y1="30" x2="620" y2="30"></line><line x1="20" y1="38" x2="620" y2="38"></line><line x1="20" y1="46" x2="620" y2="46"></line></g>
+    <g stroke="var(--border-strong)" stroke-width="0.7"><line x1="20" y1="10" x2="20" y2="50" stroke-width="2"></line><line x1="80" y1="10" x2="80" y2="50"></line><line x1="140" y1="10" x2="140" y2="50"></line><line x1="200" y1="10" x2="200" y2="50"></line><line x1="260" y1="10" x2="260" y2="50"></line><line x1="320" y1="10" x2="320" y2="50"></line><line x1="380" y1="10" x2="380" y2="50"></line><line x1="440" y1="10" x2="440" y2="50"></line><line x1="500" y1="10" x2="500" y2="50"></line><line x1="560" y1="10" x2="560" y2="50"></line><line x1="620" y1="10" x2="620" y2="50"></line></g>
+    <circle cx="50" cy="14" r="5" fill="var(--text-accent)"></circle>
+    <g text-anchor="middle" style="font-size:12px;fill:var(--text-secondary)"><text x="50" y="64">1</text><text x="110" y="64">2</text><text x="170" y="64">3</text><text x="230" y="64">4</text><text x="290" y="64">5</text><text x="350" y="64">6</text><text x="410" y="64">7</text><text x="470" y="64">8</text><text x="530" y="64">9</text><text x="590" y="64">10</text></g>
+  </svg>
+</div>
+</div>
+
+<div id="m_theo" style="display:none">
+<div style="display:grid;grid-template-columns:170px minmax(0,1fr) 170px;gap:10px;align-items:start">
+  <div class="col">
+    <div class="card">
+      <p class="lb">Tom e modo</p>
+      <input id="ttomin" type="text" placeholder="ex.: Ré dórico" style="width:100%;height:26px;font-size:12px" aria-label="Digitar tom e modo">
+      <p id="perr" class="lb" style="color:var(--text-danger);margin:2px 0 0"></p>
+      <select id="tmsel" style="width:100%;height:28px;font-size:12px;margin-top:6px" aria-label="Modo"></select>
+      <div id="kinfo" style="margin-top:8px"></div>
+    </div>
+    <div class="card">
+      <p class="lb" style="display:flex;justify-content:space-between;align-items:center"><span>Escala <i class="ti ti-help-circle" id="tqs" style="font-size:14px;cursor:pointer;vertical-align:-2px" aria-label="Como ler os arcos"></i></span><i class="ti ti-player-play pp ib" style="font-size:15px" aria-label="Ouvir escala"></i></p>
+      <svg id="tscale" viewBox="0 0 146 54" width="100%" role="img"></svg>
+    </div>
+    <div class="card">
+      <p class="lb" style="display:flex;justify-content:space-between;align-items:center"><span>Comparar modos</span><select id="csel" style="height:24px;font-size:11px;width:92px" aria-label="Comparar com"></select></p>
+      <div id="comp"></div>
+    </div>
+  </div>
+  <div>
+    <div class="card">
+      <div style="display:flex;justify-content:flex-end"><label class="sw"><span class="swl" data-l="fifths">quintas</span><input type="checkbox" role="switch" class="cirsw" aria-label="Alternar entre círculo de quintas e círculo tonal"><span class="swl" data-l="tonal">tonal</span></label></div>
+      <svg id="tcirc" viewBox="0 0 200 200" width="100%" style="max-width:300px;display:block;margin:0 auto" role="img"></svg>
+      <p id="tcap" class="lb" style="text-align:center;margin:2px 0 0"></p>
+    </div>
+    <div class="card">
+      <p class="lb">Campo harmônico</p>
+      <div id="fld" style="display:grid;grid-template-columns:repeat(7,1fr);gap:2px"></div>
+      <div id="ext" style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px;padding-top:8px;border-top:0.5px solid var(--border)"></div>
+      <p id="fnote" class="lb" style="margin:8px 0 0"></p>
+    </div>
+  </div>
+  <div class="col">
+    <div class="card"><div id="chd"></div></div>
+    <div class="card">
+      <p class="lb" style="margin:0 0 4px">Formas no braço</p>
+      <p class="lb" style="display:flex;align-items:center;gap:6px;margin:0 0 8px">afinação: <select id="tunsel" style="height:24px;font-size:11px;flex:1" aria-label="Afinação"></select></p>
+      <div id="shp" style="display:flex;flex-wrap:wrap;gap:8px"></div>
+    </div>
+  </div>
+</div>
+<div class="card" style="margin-top:8px">
+  <div class="bar">
+    <span class="gl">sistema:</span><span class="seg" id="sysb"><button data-s="all" class="on">todas</button><button data-s="cg">CAGED</button><button data-s="n3">3 por corda</button><button data-s="pent">pentatônica</button></span>
+    <span id="subs" style="display:flex;gap:4px"></span>
+    <span class="gl" style="margin-left:auto">exibir:</span><span class="seg" id="dispb"><button data-d="all" class="on">escala</button><button data-d="triad">tríade</button><button data-d="root">fundamental</button></span>
+    <span class="gl">rótulo:</span><span class="seg" id="labb"><button data-l="deg" class="on">grau</button><button data-l="note">nota</button></span>
+    <i class="ti ti-device-mobile ib" id="mob" style="font-size:20px" aria-label="Visão do celular"></i>
+  </div>
+  <div id="fbwrap" style="margin:0 auto"><svg id="fb" viewBox="0 0 660 150" width="100%" role="img"></svg></div>
+  <p id="fbcap" class="lb" style="margin:2px 0 0"></p>
+</div>
+</div>
+</div>
+<script>
+const $=id=>document.getElementById(id),A='var(--text-accent)',app=$('w');let MODE='comp',CIR='fifths';
+const isDark=()=>app.classList.contains('t-dark');
+/* ---------- utilidades ---------- */
+function ks(n){const sh=[6,12,2,10,16,8,14],fl=[14,8,16,10,18,12,20],a=Math.abs(n);let g='',l='';for(let i=0;i<a;i++)g+='<text x="'+(4+i*9)+'" y="'+((n>0?sh[i]:fl[i])+5)+'" style="font-size:14px;fill:var(--text-primary)">'+(n>0?'♯':'♭')+'</text>';for(let i=0;i<5;i++)l+='<line x1="0" x2="76" y1="'+(6+i*4)+'" y2="'+(6+i*4)+'" stroke="var(--border-stronger)" stroke-width="0.7"/>';return '<svg viewBox="0 0 76 28" width="76" height="28">'+l+g+'</svg>'}
+function armTxt(n){const a=Math.abs(n);if(!a)return 'sem acidentes';const L=n>0?['F','C','G','D','A','E','B']:['B','E','A','D','G','C','F'];return a+(n>0?' sustenido':' bemol')+(a>1?'s':'')+' ('+L.slice(0,a).map(x=>x+(n>0?'♯':'♭')).join(', ')+')'}
+function dg(f,b){let s='<svg viewBox="0 0 58 64" width="54" height="60">';const x0=14,dx=7.6;for(let i=0;i<6;i++)s+='<line x1="'+(x0+i*dx)+'" y1="16" x2="'+(x0+i*dx)+'" y2="56" stroke="var(--border-stronger)" stroke-width="0.7"/>';for(let j=0;j<5;j++)s+='<line x1="'+x0+'" y1="'+(16+j*10)+'" x2="'+(x0+5*dx)+'" y2="'+(16+j*10)+'" stroke="var(--border-stronger)" stroke-width="'+(j==0&&b==0?2:0.7)+'"/>';if(b>0)s+='<text x="0" y="26" style="font-size:11px;fill:var(--text-secondary)">'+(b+1)+'</text>';f.forEach((v,i)=>{const x=x0+i*dx;if(v===-1)s+='<text x="'+(x-3)+'" y="12" style="font-size:11px;fill:var(--text-secondary)">×</text>';else if(v===0)s+='<circle cx="'+x+'" cy="9" r="2.5" fill="none" stroke="var(--text-secondary)"/>';else if(v>0)s+='<circle cx="'+x+'" cy="'+(16+(v-b-0.5)*10)+'" r="3.5" fill="var(--text-primary)"/>'});return s+'</svg>'}
+function lab(n,x,y,rr,fill,stroke,col){return '<circle cx="'+x+'" cy="'+y+'" r="'+rr+'" fill="'+fill+'" stroke="'+stroke+'"/><text x="'+x+'" y="'+(y+4)+'" text-anchor="middle" style="font-size:11px;fill:'+col+'">'+n+'</text>'}
+const IC='<span style="display:inline-flex;gap:8px"><i class="ti ti-check ib" style="color:var(--text-success)" aria-label="Efetivar"></i><i class="ti ti-x ib" style="color:var(--text-danger)" aria-label="Descartar"></i></span>';
+const tip=$('tip');let tm;
+function show(el,h){clearTimeout(tm);tip.innerHTML=h;tip.style.display='block';const r=el.getBoundingClientRect(),p=app.getBoundingClientRect();tip.style.left=Math.max(0,Math.min(r.left-p.left,p.width-225))+'px';tip.style.top=(r.bottom-p.top+2)+'px'}
+function hide(){tm=setTimeout(()=>tip.style.display='none',180)}
+tip.onmouseenter=()=>clearTimeout(tm);tip.onmouseleave=hide;
+function tp(el,h){el.addEventListener('mouseenter',()=>show(el,h));el.addEventListener('mouseleave',hide)}
+const HELP={comp:'<div style="font-weight:500;margin-bottom:4px">Atalhos</div>Espaço: tocar ou pausar<br>1 / 2: voz ativa<br>← →: mover nota<br>↑ ↓: trocar corda<br>Ctrl+↑ / Ctrl+↓: oitava<br>Ctrl+Enter: quebra de linha<br>R: rótulo do compasso<br>Shift+clique: somar compasso<br>Enter: efetivar sugestão<br>Esc: descartar ou limpar',theo:'<div style="font-weight:500;margin-bottom:4px">Atalhos</div>1–7: selecionar acorde do campo<br>← →: trocar posição no braço<br>Espaço: ouvir<br>Esc: limpar acorde'};
+$('help').addEventListener('mouseenter',()=>show($('help'),HELP[MODE]));$('help').addEventListener('mouseleave',hide);
+tp($('send'),'Levar tom, modo e escala para o modo composição');tp($('mob'),'Pré-visualizar como no celular: só as casas relevantes');tp($('thm'),'Tema e esquema de cores');
+document.querySelectorAll('.sw').forEach(sw=>tp(sw,'<b>quintas</b>: cada nota fica a uma quinta da vizinha.<br><b>tonal</b>: cada nota fica a um semitom da vizinha; tons e semitons aparecem como espaços de tamanhos diferentes.'));
+function setCir(v){CIR=v;document.querySelectorAll('.cirsw').forEach(i=>i.checked=v=='tonal');document.querySelectorAll('.swl').forEach(s=>s.style.color=s.dataset.l==v?'var(--text-primary)':'var(--text-muted)');drawCirc();rCirc()}
+document.querySelectorAll('.cirsw').forEach(i=>i.onchange=()=>setCir(i.checked?'tonal':'fifths'));
+/* ---------- tema, menu, fundo da partitura ---------- */
+let scMode=null;
+function applySc(){const r=scMode||(isDark()?'papel':'claro');$('scard').className='card t-'+({claro:'light',papel:'paper',escuro:'dark'})[r];document.querySelectorAll('#scb button').forEach(b=>b.classList.toggle('on',b.dataset.sc==r))}
+function setTheme(t){app.classList.remove('t-light','t-dark');app.classList.add('t-'+t);document.querySelectorAll('#thb button').forEach(b=>b.classList.toggle('on',b.dataset.th==t));applySc();rFb()}
+document.querySelectorAll('#thb button').forEach(b=>b.onclick=()=>setTheme(b.dataset.th));
+document.querySelectorAll('#scb button').forEach(b=>b.onclick=()=>{scMode=b.dataset.sc;applySc()});
+$('thm').onclick=e=>{e.stopPropagation();const m=$('menu');m.style.display=m.style.display=='block'?'none':'block'};
+document.addEventListener('click',e=>{if(!e.target.closest('#menu')&&e.target.id!='thm')$('menu').style.display='none'});
+function setMode(m){MODE=m;$('m_comp').style.display=m=='comp'?'':'none';$('m_theo').style.display=m=='theo'?'':'none';$('send').style.display=m=='theo'?'':'none';$('ttl').textContent=m=='comp'?'Estudo em Mi menor.gp5':'Bancada harmônica';document.querySelectorAll('#modeb button').forEach(b=>b.classList.toggle('on',b.dataset.m==m));if(m=='theo')rFb()}
+document.querySelectorAll('#modeb button').forEach(b=>b.onclick=()=>setMode(b.dataset.m));
+
+/* ================= COMPOSIÇÃO ================= */
+const TONS={'mi menor':{n:'Mi menor',s:1,a:'1 sustenido (F♯)',t:'Melancólico e introspectivo, muito comum no violão clássico.'},'sol maior':{n:'Sol maior',s:1,a:'1 sustenido (F♯)',t:'Caloroso e aberto, soa natural no braço.'},'si menor':{n:'Si menor',s:2,a:'2 sustenidos (F♯, C♯)',t:'Sério e dramático.'},'lá menor':{n:'Lá menor',s:0,a:'sem acidentes',t:'Triste e contido, nostálgico.'},'ré maior':{n:'Ré maior',s:2,a:'2 sustenidos (F♯, C♯)',t:'Brilhante e festivo.'},'dó maior':{n:'Dó maior',s:0,a:'sem acidentes',t:'Claro e estável, o tom neutro.'},'mi frígio':{n:'Mi frígio',s:0,a:'sem acidentes',t:'Tenso e exótico, sabor espanhol.'},'ré dórico':{n:'Ré dórico',s:0,a:'sem acidentes',t:'Menor com sexta maior: suave, quase jazzístico.'}};
+const CH={'Em':[[0,2,2,0,0,0],0,'i · tônica'],'F♯°':[[-1,-1,4,2,1,2],0,'ii° · tensão'],'G':[[3,2,0,0,0,3],0,'III · relativa maior'],'Am':[[-1,0,2,2,1,0],0,'iv · subdominante'],'Bm':[[-1,2,4,4,3,2],1,'v · dominante menor'],'C':[[-1,3,2,0,1,0],0,'VI · cor aberta'],'D':[[-1,-1,0,2,3,2],0,'VII · leva ao G']};
+const CT={'Em':[4,7,11],'F♯°':[6,9,0],'G':[7,11,2],'Am':[9,0,4],'Bm':[11,2,6],'C':[0,4,7],'D':[2,6,9]};
+function blk(f,b,l){return '<div style="text-align:center;font-size:11px;color:var(--text-secondary)">'+dg(f,b)+'<div>'+l+'</div>'+IC+'</div>'}
+$('altn').innerHTML=blk([null,null,null,null,null,1],0,'1ª · casa 1')+blk([null,null,null,null,6,null],5,'2ª · casa 6');
+$('altc').innerHTML=blk([-1,0,2,2,1,0],0,'Am')+blk([-1,0,2,0,1,0],0,'Am7');
+function tomHtml(t){return '<div style="font-weight:500">'+t.n+'</div>'+ks(t.s)+'<div>Armadura: '+t.a+'</div><div style="color:var(--text-secondary)">'+t.t+'</div>'}
+function bindTom(e){e.addEventListener('mouseenter',()=>{const t=TONS[e.dataset.tom.toLowerCase()];if(t)show(e,tomHtml(t))});e.addEventListener('mouseleave',hide)}
+document.querySelectorAll('#m_comp [data-tom]').forEach(bindTom);
+document.querySelectorAll('[data-chord]').forEach(e=>{e.addEventListener('mouseenter',()=>{const c=CH[e.dataset.chord];show(e,'<div style="display:flex;gap:8px;align-items:center">'+dg(c[0],c[1])+'<div><div style="font-weight:500">'+e.dataset.chord+'</div><div style="color:var(--text-secondary)">'+c[2]+'</div><div style="margin-top:4px">'+IC+'</div></div></div>')});e.addEventListener('mouseleave',hide);e.onclick=()=>{chordSel=(chordSel===e.dataset.chord)?null:e.dataset.chord;upd()}});
+tp($('qs'),'Arco acima: um tom (2 semitons).<br>Arco abaixo: um semitom.');tp($('nx'),'Próximos acordes possíveis a partir do compasso selecionado');
+const TB={up:'Subir uma oitava (Ctrl+↑)',down:'Descer uma oitava (Ctrl+↓)',brk:'Quebra de linha após o compasso (Ctrl+Enter)',lab:'Rótulo do compasso (R)'};
+document.querySelectorAll('[data-act]').forEach(e=>{tp(e,TB[e.dataset.act]);e.onclick=()=>act(e.dataset.act)});
+const ti=$('tomin');ti.addEventListener('input',()=>{const t=TONS[ti.value.trim().toLowerCase()];if(t)show(ti,tomHtml(t));else tip.style.display='none'});
+(function(){let sc='';const SN=['E','F♯','G','A','B','C','D','E'],ST=[1,0,1,1,0,1,1];SN.forEach((n,i)=>{const x=9+i*18.6;sc+='<text x="'+x+'" y="31" text-anchor="middle" style="font-size:11px;fill:'+((i==0||i==7)?'var(--text-accent)':'var(--text-primary)')+'">'+n+'</text>';if(i<7){const x2=x+18.6;sc+=ST[i]?'<path d="M'+x+',16 C'+x+',3 '+x2+',3 '+x2+',16" fill="none" stroke="var(--text-secondary)" stroke-width="1.1"/>':'<path d="M'+x+',37 C'+x+',50 '+x2+',50 '+x2+',37" fill="none" stroke="var(--text-secondary)" stroke-width="1.1"/>'}});$('scale').insertAdjacentHTML('beforeend',sc)})();
+const NS=['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'],NF=['C','D♭','D','E♭','E','F','G♭','G','A♭','A','B♭','B'];
+const mj=['C','G','D','A','E','B','F♯','D♭','A♭','E♭','B♭','F'],mn=['a','e','b','f♯','c♯','g♯','e♭','b♭','f','c','g','d'],MN={C:'Dó maior',G:'Sol maior',D:'Ré maior',a:'Lá menor',e:'Mi menor',b:'Si menor'};
+const pA=(i,r)=>{const a=(i*30-90)*Math.PI/180;return[75+r*Math.cos(a),75+r*Math.sin(a)]};
+const pcOfNode=p=>p[0]=='o'?(p[1]*7)%12:(((p[1]*7)%12)+9)%12,ox=pc=>CIR=='fifths'?(pc*7)%12:pc;
+const PR=[{t:'Em – C – G – D',n:[['i',1],['o',0],['o',1],['o',2]]},{t:'Em – Am – B – Em',n:[['i',1],['i',0],['o',5],['i',1]]}];
+const M={1:{c:'Em',tp:[4,7,11],v1:[11,4,2],v2:[4,7,4],o:['i',1],nx:[['o',0],['i',0],['o',5],['o',2]]},2:{c:'Am',tp:[9,0,4],v1:[4,2,5],v2:[7,4,7],o:['i',0],nx:[['o',5],['i',1],['o',0],['o',2]]}};
+const SCM=[4,6,7,9,11,0,2];
+let msel=new Set([2]),prog=null,chordSel=null,nxt=false,labels={1:'Tema'},brks=new Set(),ft;
+const np=p=>CIR=='fifths'?pA(p[1],p[0]=='o'?62:36):pA(pcOfNode(p),62);
+function arrow(a,b,dash){const[x1,y1]=np(a),[x2,y2]=np(b),d=Math.hypot(x2-x1,y2-y1),ux=(x2-x1)/d,uy=(y2-y1)/d;return '<line x1="'+(x1+ux*12)+'" y1="'+(y1+uy*12)+'" x2="'+(x2-ux*13)+'" y2="'+(y2-uy*13)+'" stroke="'+A+'" stroke-width="1.2" stroke-dasharray="'+(dash?'3 2':'0')+'" marker-end="url(#ar)"/>'}
+const DEFS='<defs><marker id="ar" viewBox="0 0 6 6" refX="5" refY="3" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L6,3 L0,6 z" fill="var(--text-accent)"/></marker></defs>';
+function rings(hl,nums,hover){let s='';[['o',mj,62,11],['i',mn,36,10]].forEach(([k,arr,r,rr])=>arr.forEach((n,i)=>{const[x,y]=pA(i,r),key=k+i,t=hl[key];const g=lab(n,x,y,rr,t=='t'?'var(--fill-accent)':t?'var(--bg-accent)':'none',t=='n'?A:'none',t=='t'?'var(--on-accent)':t?A:'var(--text-muted)');s+=(hover&&MN[n])?'<g data-tom="'+MN[n]+'" style="cursor:pointer">'+g+'</g>':g;if(nums&&nums[key]){const[nx,ny]=pA(i,k=='o'?r+13:r-13);s+='<text x="'+nx+'" y="'+(ny+4)+'" text-anchor="middle" style="font-size:11px;font-weight:500;fill:'+A+'">'+nums[key].join(',')+'</text>'}}));return s}
+function tRing(hl,nums){let s='';for(let pc=0;pc<12;pc++){const[x,y]=pA(pc,62),t=hl[pc];s+=lab(NS[pc],x,y,11,t=='t'?'var(--fill-accent)':t?'var(--bg-accent)':'none',t=='n'?A:'none',t=='t'?'var(--on-accent)':t?A:'var(--text-muted)');if(nums&&nums[pc]){const[nx,ny]=pA(pc,44);s+='<text x="'+nx+'" y="'+(ny+4)+'" text-anchor="middle" style="font-size:11px;font-weight:500;fill:'+A+'">'+nums[pc].join(',')+'</text>'}}return s}
+function drawCirc(){const f=CIR=='fifths',ms=[...msel].sort();let s='<title>Círculo de quintas ou círculo tonal</title>',cap='';
+ const outerLab=set=>{let o='';for(let i=0;i<12;i++){const[x,y]=pA(i,62),pc=f?(i*7)%12:i,c=set.includes(pc);o+=lab(f?mj[i]:NS[i],x,y,11,c?'var(--bg-accent)':'none',c?A:'none',c?A:'var(--text-secondary)')}return o};
+ const poly=pcs=>'<polygon points="'+pcs.map(p=>pA(ox(p),62).join(',')).join(' ')+'" fill="var(--bg-accent)" opacity="0.5" stroke="'+A+'" stroke-width="1"/>';
+ const center=t=>'<text x="75" y="73" text-anchor="middle" style="font-size:14px;font-weight:500;fill:var(--text-primary);paint-order:stroke;stroke:var(--surface-2);stroke-width:4px">'+t+'</text>';
+ if(prog!==null){const P=PR[prog],hl={},nums={};P.n.forEach((p,k)=>{const key=f?p.join(''):pcOfNode(p);hl[key]='n';(nums[key]=nums[key]||[]).push(k+1)});s+=DEFS+(f?rings(hl,nums,false):tRing(hl,nums));for(let k=0;k<P.n.length-1;k++)s+=arrow(P.n[k],P.n[k+1],false);cap='Progressão: '+P.t}
+ else if(chordSel){const ct=CT[chordSel];s+=poly(ct)+outerLab(ct)+center(chordSel);cap=chordSel+' · '+CH[chordSel][2]}
+ else if(ms.length==1&&nxt){const m=M[ms[0]],hl={};if(f){hl[m.o.join('')]='t';m.nx.forEach(p=>hl[p.join('')]='n')}else{hl[pcOfNode(m.o)]='t';m.nx.forEach(p=>hl[pcOfNode(p)]='n')}s+=DEFS+(f?rings(hl,null,false):tRing(hl,null));m.nx.forEach(p=>s+=arrow(m.o,p,true));cap='Próximos acordes possíveis a partir de '+m.c}
+ else if(ms.length){const set=[],c1={},c2={};ms.forEach(k=>{const m=M[k];s+=poly(m.tp);m.tp.forEach(p=>set.push(p));m.v1.forEach(p=>c1[p]=(c1[p]||0)+1);m.v2.forEach(p=>c2[p]=(c2[p]||0)+1)});s+=outerLab(set);
+  Object.keys(c1).forEach(p=>{const[x,y]=pA(ox(+p),49);s+='<circle cx="'+x+'" cy="'+y+'" r="'+(2.2+c1[p]*1.1)+'" fill="'+(+p==5?'var(--text-danger)':'var(--v1)')+'"/>'});
+  Object.keys(c2).forEach(p=>{const[x,y]=pA(ox(+p),40);s+='<circle cx="'+x+'" cy="'+y+'" r="'+(2.2+c2[p]*1.1)+'" fill="var(--v2)"/>'});
+  s+=center(ms.map(k=>M[k].c).join(' · '));
+  cap=(ms.length==1?'Compasso '+ms[0]+' · '+M[ms[0]].c:'Compassos 1–2 · tamanho = frequência')+' · <span style="color:var(--v1)">●</span> voz 1 <span style="color:var(--v2)">●</span> voz 2'}
+ else if(f){s+=rings({o0:'a',o1:'a',o2:'a',i0:'a',i1:'t',i2:'a'},null,true);cap='Mi menor · área do tom destacada'}
+ else{let e='';SCM.forEach((p,i)=>{const q=SCM[(i+1)%7],dist=(q-p+12)%12,[x1,y1]=pA(p,62),[x2,y2]=pA(q,62);e+='<line x1="'+x1+'" y1="'+y1+'" x2="'+x2+'" y2="'+y2+'" stroke="'+A+'" stroke-width="'+(dist==2?1.8:1)+'" stroke-dasharray="'+(dist==2?'0':'3 2')+'"/>'});const hl={};SCM.forEach(p=>hl[p]='a');hl[4]='t';s+=e+tRing(hl);cap='Mi menor · linha cheia = tom, tracejada = semitom'}
+ $('circ').innerHTML=s;document.querySelectorAll('#circ [data-tom]').forEach(bindTom);$('ccap').innerHTML=cap;
+ document.querySelectorAll('#m_comp .pr').forEach(e=>e.classList.toggle('on',+e.dataset.prog===prog));document.querySelectorAll('[data-chord]').forEach(e=>e.classList.toggle('on',e.dataset.chord===chordSel));$('nx').style.color=nxt?A:''}
+function drawLabels(){let s='',b='';Object.keys(labels).forEach(m=>{const x=m==1?22:207,wd=14+labels[m].length*7;s+='<rect x="'+x+'" y="-14" width="'+wd+'" height="16" rx="4" fill="var(--bg-neutral)"/><text x="'+(x+7)+'" y="-2" style="font-size:11px;fill:var(--text-primary)">'+labels[m]+'</text>'});brks.forEach(m=>{b+='<text x="'+(m==1?188:373)+'" y="-2" style="font-size:14px;fill:'+A+'">↵</text>'});$('lbls').innerHTML=s;$('brks').innerHTML=b}
+const lbin=$('lbin');
+function updUI(){const ms=[...msel].sort(),only2=ms.length==1&&ms[0]==2;$('sel1').style.display=msel.has(1)?'':'none';$('sel2').style.display=msel.has(2)?'':'none';$('selnote').style.display=only2?'':'none';$('rc').style.opacity=only2?1:0.35;
+ $('stxt').textContent=ms.length?('Seleção: '+(ms.length==1?'compasso '+ms[0]:'compassos 1–2')):'Nada selecionado';$('tb').style.opacity=ms.length?1:0.35;$('tb').style.pointerEvents=ms.length?'':'none';
+ if(document.activeElement!==lbin)lbin.value=ms.length?(labels[ms[0]]||''):'';if(!ms.length)lbin.style.display='none'}
+function upd(){drawCirc();updUI();drawLabels()}
+function flash(t){$('stxt').textContent=t;clearTimeout(ft);ft=setTimeout(updUI,2200)}
+function act(a){const ms=[...msel];if(!ms.length)return;if(a=='up')flash('Notas selecionadas subiram uma oitava · Ctrl+Z desfaz');if(a=='down')flash('Notas selecionadas desceram uma oitava · Ctrl+Z desfaz');
+ if(a=='brk'){const all=ms.every(m=>brks.has(m));ms.forEach(m=>all?brks.delete(m):brks.add(m));drawLabels()}
+ if(a=='lab'){lbin.style.display=lbin.style.display=='none'?'':'none';if(lbin.style.display!='none')lbin.focus()}}
+lbin.addEventListener('input',()=>{const v=lbin.value.trim();msel.forEach(m=>{if(v)labels[m]=v;else delete labels[m]});drawLabels()});
+function clickM(m,e){if(e.shiftKey){msel.has(m)?msel.delete(m):msel.add(m)}else{if(msel.size==1&&msel.has(m))msel.clear();else{msel.clear();msel.add(m)}}upd()}
+$('hit1').onclick=e=>clickM(1,e);$('hit2').onclick=e=>clickM(2,e);$('nx').onclick=()=>{nxt=!nxt;drawCirc()};
+document.querySelectorAll('#m_comp .pr').forEach(e=>{e.onclick=()=>{const k=+e.dataset.prog;prog=(prog===k)?null:k;drawCirc()};e.querySelector('.pp').onclick=ev=>{ev.stopPropagation();const i=ev.currentTarget,p=i.classList.contains('ti-player-pause');document.querySelectorAll('#m_comp .pp').forEach(x=>x.className='ti ti-player-play pp');if(!p)i.className='ti ti-player-pause pp'}});
+const pl=$('pi');let playing=false;function tg(){playing=!playing;pl.className='ti '+(playing?'ti-player-pause':'ti-player-play')}
+$('play').onclick=tg;
+document.querySelectorAll('.seg button[data-v]').forEach(b=>b.onclick=()=>{document.querySelectorAll('.seg button[data-v]').forEach(x=>x.classList.remove('on'));b.classList.add('on');const v=b.dataset.v;$('g1').style.opacity=(v==='2')?0.25:1;$('g2').style.opacity=(v==='1')?0.25:1});
+
+/* ================= TEORIA ================= */
+const PS=['Dó','Dó♯','Ré','Ré♯','Mi','Fá','Fá♯','Sol','Sol♯','Lá','Lá♯','Si'],PF=['Dó','Ré♭','Ré','Mi♭','Mi','Fá','Sol♭','Sol','Lá♭','Lá','Si♭','Si'];
+const MODES=[{n:'Jônio',iv:[0,2,4,5,7,9,11],t:'Maior natural: brilhante e estável.'},{n:'Dórico',iv:[0,2,3,5,7,9,10],t:'Menor com sexta maior: suave, jazzístico.'},{n:'Frígio',iv:[0,1,3,5,7,8,10],t:'Menor com segunda menor: tenso, espanhol.'},{n:'Lídio',iv:[0,2,4,6,7,9,11],t:'Maior com quarta aumentada: etéreo, sonhador.'},{n:'Mixolídio',iv:[0,2,4,5,7,9,10],t:'Maior com sétima menor: blues e rock.'},{n:'Eólio',iv:[0,2,3,5,7,8,10],t:'Menor natural: melancólico.'},{n:'Lócrio',iv:[0,1,3,5,6,8,10],t:'Quinta diminuta: instável, raro como centro.'}];
+const MAJ=[0,2,4,5,7,9,11],ROM=['I','II','III','IV','V','VI','VII'];
+const TUN=[{n:'Padrão (E A D G B E)',s:[64,59,55,50,45,40]},{n:'Drop D (D A D G B E)',s:[64,59,55,50,45,38]},{n:'DADGAD',s:[62,57,55,50,45,38]}];
+const INT=['uníssono','2ª menor','2ª maior','3ª menor','3ª maior','4ª justa','trítono','5ª justa','6ª menor','6ª maior','7ª menor','7ª maior'];
+const OJ=mj,IN=mn;
+const FN={0:['T','S','T','S','D','T','D'],5:['T','S','T','S','D','S','D']},SUBS={cg:['C','A','G','E','D'],n3:[1,2,3,4,5,6,7],pent:[1,2,3,4,5]};
+const VK=['#440154','#482878','#3e4989','#31688e','#26828e','#1f9e89','#35b779','#6ece58','#b5de2b','#fde725'];
+function vir(t){const x=t*9,i=Math.min(Math.floor(x),8),f=x-i,c=h=>[1,3,5].map(k=>parseInt(h.substr(k,2),16)),a=c(VK[i]),b=c(VK[i+1]);return '#'+a.map((v,k)=>Math.round(v*(1-f)+b[k]*f).toString(16).padStart(2,'0')).join('')}
+function hexL(h){const c=[1,3,5].map(i=>parseInt(h.substr(i,2),16)/255).map(x=>x<=0.04045?x/12.92:Math.pow((x+0.055)/1.055,2.4));return .2126*c[0]+.7152*c[1]+.0722*c[2]}
+function onCol(h){const L=hexL(h);return 1.05/(L+0.05)>=(L+0.05)/0.058?'#FFFFFF':'#14152A'}
+function degCols(){const[a,b]=isDark()?[0.12,1.0]:[0,0.85];return Array.from({length:7},(_,i)=>vir(a+(b-a)*i/6))}
+let T={tonic:4,mode:5,tun:0,sys:'all',sub:0,disp:'all',lab:'deg',deg:0,mob:false,comp:0},d;
+const pT=(i,r)=>{const a=(i*30-90)*Math.PI/180;return[100+r*Math.cos(a),100+r*Math.sin(a)]};
+function dv(tonic,mode){const m=MODES[mode],par=(tonic-MAJ[mode]+12)%12,pidx=(par*7)%12,nm=pidx>=7?NF:NS,pn=pidx>=7?PF:PS,sc=m.iv.map(i=>(tonic+i)%12);
+ const ch=sc.map((r,i)=>{const a=sc[(i+2)%7],b=sc[(i+4)%7],t3=(a-r+12)%12,t5=(b-r+12)%12,q=(t3==4&&t5==7)?'M':(t3==3&&t5==7)?'m':t3==3?'d':'a';return{r,q,tones:[r,a,b],name:nm[r]+(q=='m'?'m':q=='d'?'°':q=='a'?'+':''),rom:((q=='M'||q=='a')?ROM[i]:ROM[i].toLowerCase())+(q=='d'?'°':q=='a'?'+':'')}});
+ return{m,par,pidx,nm,pn,sc,ch,n:pidx<=6?pidx:pidx-12}}
+tp($('tqs'),'Arco acima: um tom (2 semitons).<br>Arco abaixo: um semitom.');
+$('tmsel').innerHTML=MODES.map((m,i)=>'<option value="'+i+'">'+m.n+'</option>').join('');$('csel').innerHTML=$('tmsel').innerHTML;$('tunsel').innerHTML=TUN.map((t,i)=>'<option value="'+i+'">'+t.n+'</option>').join('');
+function rKey(){$('tmsel').value=T.mode;$('csel').value=T.comp;$('tunsel').value=T.tun;$('kinfo').innerHTML='<div style="font-weight:500;font-size:13px">'+d.pn[T.tonic]+' '+d.m.n.toLowerCase()+'</div>'+ks(d.n)+'<div class="lb" style="margin:0">Armadura: '+armTxt(d.n)+'</div><div class="lb" style="margin:2px 0 0">'+d.m.t+'</div>'}
+function rScale(){let s='<title>Escala '+d.pn[T.tonic]+' '+d.m.n+' com arcos de tom e semitom</title>';const iv=d.m.iv;for(let i=0;i<8;i++){const x=9+i*18.6,pc=d.sc[i%7];s+='<text x="'+x+'" y="31" text-anchor="middle" style="font-size:11px;fill:'+((i==0||i==7)?'var(--text-accent)':'var(--text-primary)')+'">'+d.nm[pc]+'</text>';if(i<7){const st=(i<6?iv[i+1]:12)-iv[i],x2=x+18.6;s+=st==2?'<path d="M'+x+',16 C'+x+',3 '+x2+',3 '+x2+',16" fill="none" stroke="var(--text-secondary)" stroke-width="1.1"/>':'<path d="M'+x+',37 C'+x+',50 '+x2+',50 '+x2+',37" fill="none" stroke="var(--text-secondary)" stroke-width="1.1"/>'}}$('tscale').innerHTML=s}
+function rComp(){const c=dv(T.tonic,T.comp),row=(sc,ref)=>'<div style="display:grid;grid-template-columns:repeat(7,1fr);gap:2px;text-align:center;font-size:11px">'+sc.map((p,i)=>'<span style="padding:2px 0;border-radius:4px;'+(p!=ref[i]?'background:var(--bg-accent);color:var(--text-accent)':'background:var(--bg-neutral)')+'">'+d.nm[p]+'</span>').join('')+'</div>';$('comp').innerHTML='<p class="lb" style="margin:0 0 2px">'+d.m.n+'</p>'+row(d.sc,c.sc)+'<p class="lb" style="margin:4px 0 2px">'+MODES[T.comp].n+'</p>'+row(c.sc,d.sc)}
+function nodeOf(c){return(c.q=='M'||c.q=='a')?['o',(c.r*7)%12]:['i',((c.r+3)*7)%12]}
+function keyTip(k,i){const n=i<=6?i:i-12,pc=k=='o'?(i*7)%12:((i*7)%12+9)%12;return '<div style="font-weight:500">'+(i>=7?PF:PS)[pc]+(k=='o'?' maior':' menor')+'</div>'+ks(n)+'<div>Armadura: '+armTxt(n)+'</div><div style="color:var(--text-secondary)">'+MODES[k=='o'?0:5].t+'</div>'}
+function rCirc(){const f=CIR=='fifths',sel=T.deg!==null?d.ch[T.deg]:null;let s='<title>Círculo com os acordes do campo harmônico</title>';
+ if(f){const hl={};d.ch.forEach((c,i)=>{const[k,x]=nodeOf(c);hl[k+x]=i});
+  if(sel)s+='<polygon points="'+sel.tones.map(p=>pT((p*7)%12,70).join(',')).join(' ')+'" fill="var(--bg-accent)" opacity="0.55" stroke="'+A+'" stroke-width="1"/>';
+  [['o',OJ,70,11,16],['i',IN,42,10,-15]].forEach(([k,arr,r,rr,off])=>arr.forEach((n,i)=>{const[x,y]=pT(i,r),h=hl[k+i],ton=h===0,isSel=h!==undefined&&h===T.deg;let g=lab(n,x,y,rr,ton?'var(--fill-accent)':h!==undefined?'var(--bg-accent)':'none',isSel?A:'none',ton?'var(--on-accent)':h!==undefined?A:'var(--text-muted)');if(h!==undefined){const[bx,by]=pT(i,r+off);g+='<text x="'+bx+'" y="'+(by+4)+'" text-anchor="middle" style="font-size:11px;font-weight:500;fill:'+A+'">'+d.ch[h].rom+'</text>'}s+='<g data-k="'+k+'" data-i="'+i+'" style="cursor:pointer">'+g+'</g>'}));
+  $('tcap').textContent='Clique numa tonalidade para trocá-la. Os graus marcam os acordes do campo harmônico.'}
+ else{d.sc.forEach((p,i)=>{const q=d.sc[(i+1)%7],dist=(q-p+12)%12,[x1,y1]=pT(p,70),[x2,y2]=pT(q,70);s+='<line x1="'+x1+'" y1="'+y1+'" x2="'+x2+'" y2="'+y2+'" stroke="var(--text-secondary)" stroke-width="'+(dist==2?1.8:1)+'" stroke-dasharray="'+(dist==2?'0':'3 2')+'"/>'});
+  if(sel)s+='<polygon points="'+sel.tones.map(p=>pT(p,70).join(',')).join(' ')+'" fill="var(--bg-accent)" opacity="0.55" stroke="'+A+'" stroke-width="1"/>';
+  for(let pc=0;pc<12;pc++){const[x,y]=pT(pc,70),i=d.sc.indexOf(pc),ton=i===0,inSel=sel&&sel.tones.includes(pc);let g=lab(d.nm[pc],x,y,11,ton?'var(--fill-accent)':i>=0?'var(--bg-accent)':'none',inSel?A:'none',ton?'var(--on-accent)':i>=0?A:'var(--text-muted)');if(i>=0){const[bx,by]=pT(pc,87);g+='<text x="'+bx+'" y="'+(by+4)+'" text-anchor="middle" style="font-size:11px;font-weight:500;fill:'+A+'">'+d.ch[i].rom+'</text>'}s+='<g data-pc="'+pc+'" style="cursor:pointer">'+g+'</g>'}
+  $('tcap').textContent='Clique numa nota para trocar a tônica. Linha cheia = tom, tracejada = semitom.'}
+ $('tcirc').innerHTML=s;
+ $('tcirc').querySelectorAll('g').forEach(g=>{if(g.dataset.k){const k=g.dataset.k,i=+g.dataset.i;g.onclick=()=>{if(k=='o'){T.tonic=(i*7)%12;T.mode=0}else{T.tonic=((i*7)%12+9)%12;T.mode=5}T.deg=0;render()};g.onmouseenter=()=>show(g,keyTip(k,i));g.onmouseleave=hide}
+  else if(g.dataset.pc){const pc=+g.dataset.pc;g.onclick=()=>{T.tonic=pc;render()};g.onmouseenter=()=>{const n=(pc-T.tonic+12)%12;show(g,'<b>'+d.nm[pc]+'</b><br>'+n+' semitons acima da tônica · '+INT[n])};g.onmouseleave=hide}})}
+function rField(){const f=FN[T.mode]||[];$('fld').innerHTML=d.ch.map((c,i)=>'<div data-d="'+i+'" style="text-align:center;padding:4px 0;border-radius:8px;cursor:pointer;'+(T.deg===i?'background:var(--bg-accent)':'')+'"><div style="font-size:11px;color:var(--text-secondary)">'+c.rom+'</div><div style="font-size:13px;font-weight:500;color:'+(T.deg===i?'var(--text-accent)':'var(--text-primary)')+'">'+c.name+'</div><div style="font-size:11px;color:var(--text-secondary)">'+(f[i]||'·')+'</div></div>').join('');
+ const dom=d.ch.map((c,i)=>(i==0||c.q=='d'||c.q=='a')?'':'<span class="chip sm">'+d.nm[(c.r+7)%12]+'7→'+c.name+'</span>').join('');
+ const pm=[0,3,4].includes(T.mode)?5:0,p=dv(T.tonic,pm),ids=pm==5?[3,5,6]:[0,3,4],bor=ids.map(i=>'<span class="chip sm">'+p.ch[i].name+' · '+(pm==5&&i>=5?'♭':'')+p.ch[i].rom+'</span>').join('');
+ $('ext').innerHTML='<div><p class="lb" style="margin:0 0 4px">Dominantes secundários</p>'+dom+'</div><div><p class="lb" style="margin:0 0 4px">Empréstimo modal <span style="color:var(--text-muted)">(do '+MODES[pm].n.toLowerCase()+' paralelo)</span></p>'+bor+'</div>';
+ $('fnote').textContent=FN[T.mode]?'T = tônica, S = subdominante, D = dominante':'Funções (T, S, D) só para maior e menor natural; nos demais modos aparecem apenas os graus.'}
+function shapes(c){const r=c.r,res=[],mk=(l,f)=>res.push({l,f});let n;
+ if(c.q=='M'){n=(r-4+12)%12;mk('Forma de E',[n,n+2,n+2,n+1,n,n]);n=(r-9+12)%12;mk('Forma de A',[-1,n,n+2,n+2,n+2,n]);n=(r-2+12)%12;mk('Forma de D',[-1,-1,n,n+2,n+3,n+2])}
+ else if(c.q=='m'){n=(r-4+12)%12;mk('Forma de Em',[n,n+2,n+2,n,n,n]);n=(r-9+12)%12;mk('Forma de Am',[-1,n,n+2,n+2,n+1,n]);n=(r-2+12)%12;mk('Forma de Dm',[-1,-1,n,n+2,n+3,n+1])}
+ else if(c.q=='d'){n=(r-2+12)%12;if(n<4)n+=12;mk('Forma de D',[-1,-1,n,n-2,n-3,n-2])}
+ return res}
+const STD=[40,45,50,55,59,64];
+function adapt(f){const tl=TUN[T.tun].s.slice().reverse(),g=f.map((v,i)=>{if(v<0)return -1;const x=STD[i]+v-tl[i];return(x<0||x>15)?-1:x}),pos=g.filter(v=>v>0),mx=Math.max(0,...g),b=mx<=4?0:Math.max(0,Math.min(...pos)-1);return{f:g,b}}
+function rChord(){const c=T.deg===null?null:d.ch[T.deg];if(!c){$('chd').innerHTML='<p class="lb" style="margin:0">Selecione um acorde no campo harmônico.</p>';$('shp').innerHTML='';return}
+ const fn0=(FN[T.mode]||[])[T.deg],fn={T:'tônica',S:'subdominante',D:'dominante'};
+ $('chd').innerHTML='<div style="display:flex;justify-content:space-between;align-items:center"><span style="font-size:16px;font-weight:500">'+c.name+'</span><i class="ti ti-player-play pp ib" aria-label="Ouvir acorde"></i></div><p>'+c.rom+(fn0?' · '+fn[fn0]:'')+'</p><p style="color:var(--text-secondary)">Notas: '+c.tones.map(p=>d.nm[p]).join(' – ')+'</p><p class="lb" style="margin:2px 0 0">Graus da escala: '+[0,2,4].map(k=>(T.deg+k)%7+1).join(' – ')+'</p>';
+ const sh=shapes(c);$('shp').innerHTML=sh.length?sh.map(x=>{const a=adapt(x.f);return '<div style="text-align:center;font-size:11px;color:var(--text-secondary);width:70px">'+dg(a.f,a.b)+'<div>'+x.l+' · '+(a.b?'casa '+(a.b+1):'aberta')+'</div></div>'}).join(''):'<p class="lb">Sem formas prontas para este acorde.</p>'}
+function fbNotes(){const tun=TUN[T.tun].s,all=[];for(let s=0;s<6;s++)for(let f=0;f<=15;f++){const pc=(tun[s]+f)%12,g=d.sc.indexOf(pc);if(g>=0)all.push({s,f,pc,deg:g})}
+ let out=all,win=null;
+ if(T.sys=='pent'||T.sys=='n3'){const pent=T.sys=='pent',set=pent?(((d.sc[2]-d.sc[0]+12)%12)==3?[0,2,3,4,6]:[0,1,2,4,5]).map(i=>d.sc[i]):d.sc,per=pent?2:3,sub=Math.min(T.sub,pent?4:6);out=[];let last=-1;
+  for(let s=5;s>=0;s--){const L=all.filter(n=>n.s==s&&set.includes(n.pc));const st=s==5?sub:L.findIndex(n=>tun[s]+n.f>last);if(st<0)break;const take=L.slice(st,st+per);if(!take.length)break;out.push(...take);last=tun[s]+take[take.length-1].f}}
+ if(T.sys=='cg'){const W0=[[0,3],[2,5],[4,8],[7,10],[9,12]],sub=Math.min(T.sub,4),lo=(W0[sub][0]+d.par)%12,hi=lo+W0[sub][1]-W0[sub][0];win=[[lo,hi]];if(lo+12<=15)win.push([lo+12,hi+12]);out=all.filter(n=>win.some(x=>n.f>=x[0]&&n.f<=x[1]))}
+ if(T.disp=='root')out=out.filter(n=>n.deg==0);else if(T.disp=='triad'){const c=d.ch[T.deg===null?0:T.deg];out=out.filter(n=>c.tones.includes(n.pc))}
+ return{out,win}}
+function rFb(){if(!d)return;const{out,win}=fbNotes(),DC=degCols(),svgW=T.mob?360:660,nutX=34;let lo=0,hi=15;
+ if(T.mob){const fs=out.map(n=>n.f);let mn2=fs.length?Math.min(...fs):0,mx=fs.length?Math.max(...fs):4;if(win){mn2=Math.max(0,win[0][0]);mx=Math.min(15,win[0][1])}lo=mn2<=2?0:mn2;hi=Math.max(mx,lo+3)}
+ const first=Math.max(lo,1),cnt=hi-first+1,W=Math.min(80,(svgW-nutX-14)/cnt),X=n=>nutX+(n-first+1)*W,fx=f=>f==0?nutX-14:nutX+(f-first+0.5)*W;
+ let bands=[];if(T.sys!='all'){if(win)bands=win.map(x=>[Math.max(0,x[0]),Math.min(15,x[1])]);else if(out.length){const fs=out.map(n=>n.f);bands=[[Math.min(...fs),Math.max(...fs)]]}}
+ let s='';bands.forEach(([a,c])=>{if(c<first&&a>0)return;const x1=a==0?nutX-26:X(Math.max(a,first)-1),x2=X(Math.min(c,hi));if(x2>x1)s+='<rect x="'+x1+'" y="4" width="'+(x2-x1)+'" height="112" rx="6" fill="var(--bg-accent)" opacity="0.6"/>'});
+ [3,5,7,9,12,15].forEach(f=>{if(f<first||f>hi)return;const x=fx(f);if(f==12)s+='<circle cx="'+x+'" cy="41" r="3" fill="var(--bg-neutral)"/><circle cx="'+x+'" cy="77" r="3" fill="var(--bg-neutral)"/>';else s+='<circle cx="'+x+'" cy="59" r="3" fill="var(--bg-neutral)"/>'});
+ for(let n=first-1;n<=hi;n++)s+='<line x1="'+X(n)+'" y1="14" x2="'+X(n)+'" y2="104" stroke="var(--border-strong)" stroke-width="'+(n==0?3:1)+'"/>';
+ for(let i=0;i<6;i++)s+='<line x1="'+(lo==0?nutX-26:nutX)+'" y1="'+(14+i*18)+'" x2="'+X(hi)+'" y2="'+(14+i*18)+'" stroke="var(--border-stronger)" stroke-width="'+(0.6+i*0.3)+'"/>';
+ for(let n=first;n<=hi;n++){const cx=(X(n-1)+X(n))/2,ib=bands.some(([a,c])=>n>=Math.max(a,1)&&n<=c);if(ib)s+='<rect x="'+(cx-10)+'" y="120" width="20" height="18" rx="9" fill="var(--fill-accent)"/>';s+='<text x="'+cx+'" y="133" text-anchor="middle" style="font-size:12px;'+(ib?'font-weight:500;fill:var(--on-accent)':'fill:var(--text-secondary)')+'">'+n+'</text>'}
+ out.filter(n=>n.f==0?lo==0:(n.f>=first&&n.f<=hi)).forEach(n=>{const cx=fx(n.f),cy=14+n.s*18,col=DC[n.deg];s+='<circle cx="'+cx+'" cy="'+cy+'" r="8" fill="'+col+'" stroke="var(--text-primary)" stroke-width="1"/>'+(n.deg==0?'<circle cx="'+cx+'" cy="'+cy+'" r="10.5" fill="none" stroke="var(--text-primary)" stroke-width="1.2"/>':'')+'<text x="'+cx+'" y="'+(cy+4)+'" text-anchor="middle" style="font-size:11px;font-weight:500;fill:'+onCol(col)+'">'+(T.lab=='deg'?(n.deg+1):d.nm[n.pc])+'</text>'});
+ $('fb').setAttribute('viewBox','0 0 '+svgW+' 150');$('fb').innerHTML='<title>Braço do violão com a escala colorida por grau</title>'+s;$('fbwrap').style.maxWidth=T.mob?'360px':'';
+ document.querySelectorAll('#sysb button').forEach(b=>b.classList.toggle('on',b.dataset.s==T.sys));document.querySelectorAll('#dispb button').forEach(b=>b.classList.toggle('on',b.dataset.d==T.disp));document.querySelectorAll('#labb button').forEach(b=>b.classList.toggle('on',b.dataset.l==T.lab));
+ $('subs').innerHTML=(SUBS[T.sys]||[]).map((l,i)=>'<button class="pl'+(i===T.sub?' on':'')+'" data-i="'+i+'">'+l+'</button>').join('');$('mob').style.color=T.mob?A:'';
+ const lg=DC.map((c,i)=>'<span style="color:'+c+'">●</span> '+(i+1)).join(' &nbsp;'),ds={all:'Todas as notas da escala',cg:'CAGED: forma de '+(SUBS.cg[Math.min(T.sub,4)]||'')+', casas '+(bands[0]?bands[0][0]+' a '+bands[0][1]:''),n3:'Três notas por corda: posição '+(T.sub+1),pent:'Pentatônica: caixa '+(T.sub+1)};
+ $('fbcap').innerHTML=ds[T.sys]+(T.mob?' · visão do celular, só as casas relevantes':'')+' · Graus: '+lg+' · anel duplo = tônica'}
+function render(){d=dv(T.tonic,T.mode);rKey();rScale();rComp();rCirc();rField();rChord();rFb()}
+function parse(v){v=v.trim().toLowerCase();const m=v.match(/^(d[oó]|r[eé]|mi|f[aá]|sol|l[aá]|si)\s*([#♯b♭]?)\s*(.*)$/);if(!m)return false;const base={'do':0,'dó':0,'re':2,'ré':2,'mi':4,'fa':5,'fá':5,'sol':7,'la':9,'lá':9,'si':11}[m[1]],pc=(base+(/[#♯]/.test(m[2])?1:m[2]?-1:0)+12)%12,wd=m[3].replace(/\s/g,''),mp={'':0,'maior':0,'jonio':0,'jônio':0,'menor':5,'eolio':5,'eólio':5,'dorico':1,'dórico':1,'frigio':2,'frígio':2,'lidio':3,'lídio':3,'mixolidio':4,'mixolídio':4,'locrio':6,'lócrio':6};if(!(wd in mp))return false;T.tonic=pc;T.mode=mp[wd];T.deg=0;return true}
+$('ttomin').addEventListener('change',e=>{if(parse(e.target.value)){$('perr').textContent='';render()}else $('perr').textContent=e.target.value.trim()?'Não reconhecido. Tente "Ré dórico".':''});
+$('tmsel').onchange=e=>{T.mode=+e.target.value;render()};$('csel').onchange=e=>{T.comp=+e.target.value;rComp()};
+$('tunsel').onchange=e=>{T.tun=+e.target.value;rChord();rFb()};
+$('fld').onclick=e=>{const c=e.target.closest('[data-d]');if(c){const i=+c.dataset.d;T.deg=T.deg===i?null:i;rCirc();rField();rChord();rFb()}};
+document.querySelectorAll('#sysb button').forEach(b=>b.onclick=()=>{T.sys=b.dataset.s;T.sub=0;rFb()});document.querySelectorAll('#dispb button').forEach(b=>b.onclick=()=>{T.disp=b.dataset.d;rFb()});document.querySelectorAll('#labb button').forEach(b=>b.onclick=()=>{T.lab=b.dataset.l;rFb()});
+$('subs').onclick=e=>{const i=e.target.dataset.i;if(i!==undefined){T.sub=+i;rFb()}};$('mob').onclick=()=>{T.mob=!T.mob;rFb()};
+document.addEventListener('click',e=>{if(MODE!='theo')return;const p=e.target.closest('#m_theo .pp');if(!p)return;const on=p.classList.contains('ti-player-pause');document.querySelectorAll('#m_theo .pp').forEach(x=>x.classList.replace('ti-player-pause','ti-player-play'));if(!on)p.classList.replace('ti-player-play','ti-player-pause')});
+document.addEventListener('keydown',e=>{const tg2=e.target.tagName;if(tg2==='INPUT'||tg2==='SELECT'){if(e.key==='Enter'&&e.target===lbin){lbin.style.display='none';lbin.blur()}return}
+ if(MODE=='comp'){if(e.code==='Space'){e.preventDefault();tg();return}
+  if(e.ctrlKey&&e.key==='ArrowUp'){e.preventDefault();act('up')}else if(e.ctrlKey&&e.key==='ArrowDown'){e.preventDefault();act('down')}else if(e.ctrlKey&&e.key==='Enter'){e.preventDefault();act('brk')}else if(e.key==='r'||e.key==='R'){e.preventDefault();act('lab')}
+  if(e.key==='Escape'){if(prog!==null)prog=null;else if(chordSel)chordSel=null;else if(nxt)nxt=false;else msel.clear();upd()}}
+ else{if(/^[1-7]$/.test(e.key)){T.deg=+e.key-1;rCirc();rField();rChord();rFb()}else if(e.key==='Escape'){T.deg=null;rCirc();rField();rChord();rFb()}else if((e.key==='ArrowLeft'||e.key==='ArrowRight')&&SUBS[T.sys]){const n=SUBS[T.sys].length;T.sub=(T.sub+(e.key=='ArrowRight'?1:n-1))%n;rFb()}}});
+render();upd();applySc();setCir('fifths');
+</script></div>
+<style>
+body{margin:0;padding:16px;background:#14152a}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+#vis-container{max-width:1100px;margin:auto}
+#w p{margin-top:0}
+#w button{cursor:pointer;line-height:1.4}
+/* v8: opção única = texto pequeno, ativa sublinhada */
+#w .seg{display:inline-flex;gap:8px;border:0;border-radius:0;overflow:visible}
+#w .seg button,#w .pl,#w #modeb button{height:auto;min-width:0;padding:1px 0 2px;font-size:11px!important;background:none;border:0;border-bottom:2px solid transparent;border-radius:0;color:var(--text-muted)}
+#w .seg button.on,#w .pl.on{background:none;color:var(--text-accent);border-bottom-color:var(--text-accent)}
+#w .seg button:hover,#w .pl:hover{background:none;color:var(--text-primary)}
+/* ações pontuais = ícone sem caixa */
+#w button[aria-label^="Voltar"],#w #play{border:0;background:none;height:22px!important;padding:0 4px!important;font-size:16px}
+/* braço: controles em uma linha */
+#w .bar{display:flex;flex-wrap:nowrap;align-items:center;gap:8px;margin:0 0 6px;white-space:nowrap;overflow-x:auto;font-size:11px}
+#w .bar #subs{display:flex;gap:6px}
+.gl{color:var(--text-secondary);font-size:11px;margin-right:-3px}
+</style></body></html>
