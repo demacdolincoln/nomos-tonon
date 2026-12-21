@@ -2,6 +2,7 @@ import { useState } from "react";
 import { buildScale, diatonicChords, fretboard, MODES, noteName, pentatonic, STANDARD, type Mode } from "../../core/theory/theory";
 import { DEGREE_COLORS, degreeText } from "../shared/degreeColors";
 import { OptionGroup } from "../shared/OptionGroup";
+import { Circle } from "./Circle";
 import css from "../app.module.css";
 
 const MODE_NAMES: Record<Mode, string> = {
@@ -25,18 +26,33 @@ export function TheoryMode() {
   const scale = buildScale(tonic, mode);
   const chords = diatonicChords(tonic, mode);
   const name = (pc: number) => noteName(pc, tonic, mode);
-  const visible = (degree: number, pc: number) =>
-    degree >= 0 &&
-    (system === "todas" || pentatonic(scale).includes(degree)) &&
-    (show === "escala" || (show === "fundamental" ? degree === 0 : chords[chord ?? 0]?.tones.includes(pc)));
+  // O sistema filtra só a exibição "escala"; tríade e fundamental mostram todas as suas notas.
+  const visible = (degree: number, pc: number) => {
+    if (degree < 0) return false;
+    if (show === "fundamental") return degree === 0;
+    if (show === "tríade") return chords[chord ?? 0]?.tones.includes(pc) ?? false;
+    return system === "todas" || pentatonic(scale).includes(degree);
+  };
+
+  const selectChord = (i: number) => {
+    const next = chord === i ? null : i;
+    setChord(next);
+    setShow(next === null ? "escala" : "tríade");
+  };
+  const changeKey = (t: number, m: Mode) => {
+    setTonic(t);
+    setMode(m);
+    setChord(null);
+    setShow("escala");
+  };
 
   return (
     <>
       <section className={css.card}>
-        <label>tom <select value={tonic} onChange={(e) => setTonic(Number(e.target.value))}>
+        <label>tom <select value={tonic} onChange={(e) => changeKey(Number(e.target.value), mode)}>
           {Array.from({ length: 12 }, (_, pc) => <option key={pc} value={pc}>{noteName(pc, pc, mode)}</option>)}
         </select></label>{" "}
-        <label>modo <select value={mode} onChange={(e) => setMode(e.target.value as Mode)}>
+        <label>modo <select value={mode} onChange={(e) => changeKey(tonic, e.target.value as Mode)}>
           {(Object.keys(MODES) as Mode[]).map((m) => <option key={m} value={m}>{MODE_NAMES[m]}</option>)}
         </select></label>{" "}
         <label>afinação <select value={tuning} onChange={(e) => setTuning(e.target.value as keyof typeof TUNINGS)}>
@@ -45,11 +61,12 @@ export function TheoryMode() {
         <p>escala: {scale.map(name).join(" · ")}</p>
         <div className={css.chips}>
           {chords.map((c, i) => (
-            <button key={c.name} type="button" aria-pressed={chord === i} onClick={() => setChord(chord === i ? null : i)}>
+            <button key={c.name} type="button" aria-pressed={chord === i} onClick={() => selectChord(i)}>
               <small>{c.numeral}</small> {c.name}
             </button>
           ))}
         </div>
+        <Circle tonic={tonic} mode={mode} chord={chord} onChange={changeKey} />
       </section>
       <section className={css.card}>
         <div className={css.bar}>
@@ -59,10 +76,10 @@ export function TheoryMode() {
         </div>
         <div className={css.scroll}>
           <table className={css.neck} aria-label="braço do violão">
-            <thead><tr>{Array.from({ length: 16 }, (_, f) => <th key={f}>{f}</th>)}</tr></thead>
+            <thead><tr><th>corda</th>{Array.from({ length: 16 }, (_, f) => <th key={f}>{f}</th>)}</tr></thead>
             <tbody>
               {fretboard(TUNINGS[tuning], scale, 15).reverse().map((frets, s) => (
-                <tr key={s}>{frets.map(({ fret, pc, degree }) => (
+                <tr key={s}><th>{s + 1}ª {name(TUNINGS[tuning][5 - s]! % 12)}</th>{frets.map(({ fret, pc, degree }) => (
                   <td key={fret}>{visible(degree, pc) && (
                     <span className={degree === 0 ? css.tonic : css.note} title={name(pc)}
                       style={{ background: DEGREE_COLORS[degree], color: degreeText(degree) }}>
@@ -74,6 +91,10 @@ export function TheoryMode() {
             </tbody>
           </table>
         </div>
+        <p className={css.legend}>
+          {system === "pentatônica" && show === "escala" ? "Graus da pentatônica. " : ""}Número = grau da escala; anel duplo = tônica.
+          {show === "tríade" ? ` Tríade: ${chords[chord ?? 0]?.name}.` : ""}
+        </p>
       </section>
     </>
   );

@@ -18,3 +18,17 @@
   background: linear-gradient(var(--color-border-staff), var(--color-border-staff)) center / 100% 1px no-repeat; }
 .note, .tonic { display: inline-block; width: 20px; line-height: 20px; border-radius: 50%; outline: 1px solid var(--color-text); }
 .tonic { box-shadow: 0 0 0 3px var(--color-surface), 0 0 0 4px var(--color-text); }
+.neck td:nth-child(2) { border-right: 4px solid var(--color-text-2); }
+.legend { color: var(--color-text-muted); margin: 6px 0 0; }
+.circle { max-width: 320px; margin: 10px auto 0; text-align: center; }
+.switch { font-size: var(--text-xs); }
+.node { cursor: pointer; }
+.node circle, .nodeOn circle { fill: var(--color-surface); stroke: var(--color-border); }
+.nodeOn { cursor: pointer; font-weight: 500; }
+.nodeOn circle { fill: var(--color-accent-bg); stroke: var(--color-accent); stroke-width: 2; }
+.node text, .nodeOn text { fill: var(--color-text); text-anchor: middle; font-size: 11px; }
+.node .mark, .nodeOn .mark { fill: var(--color-accent); font-size: 9px; }
+.edge { fill: var(--color-accent-bg); stroke: var(--color-accent); stroke-width: 1.5; }
+line.edge { fill: none; }
+.neck { table-layout: fixed; }
+.neck th:first-child { width: 40px; }
