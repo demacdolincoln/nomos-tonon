@@ -1,11 +1,8 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
+import { App } from "./ui/App";
+import "./ui/styles/tokens.css";
+import "./ui/styles/base.css";
 
 const root = document.getElementById("root");
-if (root) {
-  createRoot(root).render(
-    <StrictMode>
-      <h1>Nomos Tonōn</h1>
-    </StrictMode>,
-  );
-}
+if (root) createRoot(root).render(<StrictMode><App /></StrictMode>);
