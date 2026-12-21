@@ -3,6 +3,9 @@ import { buildScale, diatonicChords, fretboard, MODES, noteName, pentatonic, STA
 import { DEGREE_COLORS, degreeText } from "../shared/degreeColors";
 import { OptionGroup } from "../shared/OptionGroup";
 import { Circle } from "./Circle";
+import { cagedWindows, notesPerString } from "../../core/theory/positions";
+import { chordShapes } from "../../core/theory/shapes";
+import { ChordDiagram } from "./ChordDiagram";
 import css from "../app.module.css";
 
 const MODE_NAMES: Record<Mode, string> = {
@@ -20,18 +23,35 @@ export function TheoryMode() {
   const [mode, setMode] = useState<Mode>("aeolian");
   const [chord, setChord] = useState<number | null>(null);
   const [tuning, setTuning] = useState<keyof typeof TUNINGS>("Padrão");
-  const [system, setSystem] = useState<"todas" | "pentatônica">("todas");
+  const [system, setSystem] = useState<"todas" | "CAGED" | "3 por corda" | "pentatônica">("todas");
+  const [position, setPosition] = useState("1");
   const [show, setShow] = useState<"escala" | "tríade" | "fundamental">("escala");
   const [label, setLabel] = useState<"grau" | "nota">("grau");
   const scale = buildScale(tonic, mode);
   const chords = diatonicChords(tonic, mode);
   const name = (pc: number) => noteName(pc, tonic, mode);
+  const selected = chords[chord ?? 0];
+  const pentaPcs = scale.filter((_, i) => pentatonic(scale).includes(i));
+  const positions = system === "CAGED" ? ["C", "A", "G", "E", "D"]
+    : system === "3 por corda" ? ["1", "2", "3", "4", "5", "6", "7"]
+    : system === "pentatônica" ? ["1", "2", "3", "4", "5"] : [];
+  const index = Math.max(0, positions.indexOf(position));
+  const parent = (tonic - MODES.ionian[Object.keys(MODES).indexOf(mode)]! + 12) % 12;
+  const windows = system === "CAGED" ? cagedWindows(index, parent, 15) : [];
+  const chosen = system === "3 por corda" ? notesPerString(TUNINGS[tuning], scale, index, 3, 15)
+    : system === "pentatônica" ? notesPerString(TUNINGS[tuning], pentaPcs, index, 2, 15) : [];
+  /** s: índice da corda, 0 = 6ª. */
+  const inSystem = (s: number, fret: number) =>
+    system === "todas" || windows.some(([a, b]) => fret >= a && fret <= b) || chosen.some(([x, f]) => x === s && f === fret);
+  const region = (fret: number) =>
+    windows.some(([a, b]) => fret >= a && fret <= b) ||
+    (chosen.length > 0 && fret > 0 && fret >= Math.min(...chosen.map((c) => c[1])) && fret <= Math.max(...chosen.map((c) => c[1])));
   // O sistema filtra só a exibição "escala"; tríade e fundamental mostram todas as suas notas.
-  const visible = (degree: number, pc: number) => {
+  const visible = (degree: number, pc: number, s: number, fret: number) => {
     if (degree < 0) return false;
     if (show === "fundamental") return degree === 0;
     if (show === "tríade") return chords[chord ?? 0]?.tones.includes(pc) ?? false;
-    return system === "todas" || pentatonic(scale).includes(degree);
+    return inSystem(s, fret);
   };
 
   const selectChord = (i: number) => {
@@ -70,17 +90,20 @@ export function TheoryMode() {
       </section>
       <section className={css.card}>
         <div className={css.bar}>
-          <OptionGroup label="sistema" options={["todas", "pentatônica"]} value={system} onChange={setSystem} />
+          <OptionGroup label="sistema" options={["todas", "CAGED", "3 por corda", "pentatônica"]} value={system}
+            onChange={(v) => { setSystem(v); setPosition(v === "CAGED" ? "C" : "1"); setShow("escala"); }} />
+          {positions.length > 0 && <OptionGroup label="posição" options={positions} value={position}
+            onChange={(v) => { setPosition(v); setShow("escala"); }} />}
           <OptionGroup label="exibir" options={["escala", "tríade", "fundamental"]} value={show} onChange={setShow} />
           <OptionGroup label="rótulo" options={["grau", "nota"]} value={label} onChange={setLabel} />
         </div>
         <div className={css.scroll}>
           <table className={css.neck} aria-label="braço do violão">
-            <thead><tr><th>corda</th>{Array.from({ length: 16 }, (_, f) => <th key={f}>{f}</th>)}</tr></thead>
+            <thead><tr><th>corda</th>{Array.from({ length: 16 }, (_, f) => <th key={f} className={region(f) ? css.region : undefined}>{f}</th>)}</tr></thead>
             <tbody>
               {fretboard(TUNINGS[tuning], scale, 15).reverse().map((frets, s) => (
                 <tr key={s}><th>{s + 1}ª {name(TUNINGS[tuning][5 - s]! % 12)}</th>{frets.map(({ fret, pc, degree }) => (
-                  <td key={fret}>{visible(degree, pc) && (
+                  <td key={fret} className={region(fret) ? css.region : undefined}>{visible(degree, pc, 5 - s, fret) && (
                     <span className={degree === 0 ? css.tonic : css.note} title={name(pc)}
                       style={{ background: DEGREE_COLORS[degree], color: degreeText(degree) }}>
                       {label === "grau" ? degree + 1 : name(pc)}
@@ -92,9 +115,17 @@ export function TheoryMode() {
           </table>
         </div>
         <p className={css.legend}>
-          {system === "pentatônica" && show === "escala" ? "Graus da pentatônica. " : ""}Número = grau da escala; anel duplo = tônica.
+          Número = grau da escala; anel duplo = tônica.
           {show === "tríade" ? ` Tríade: ${chords[chord ?? 0]?.name}.` : ""}
         </p>
+      </section>
+      <section className={css.card}>
+        <p>formas de {selected?.name}</p>
+        <div className={css.chips}>
+          {chordShapes(TUNINGS[tuning], selected?.tones[0] ?? 0, /[m°+]$/.exec(selected?.name ?? "")?.[0] ?? "")
+            .map((shape) => <ChordDiagram key={shape.name} {...shape} />)}
+          {selected?.name.endsWith("+") && <span>Acorde aumentado: sem forma pronta.</span>}
+        </div>
       </section>
     </>
   );
