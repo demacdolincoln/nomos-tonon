@@ -8,6 +8,8 @@ import { chordShapes } from "../../core/theory/shapes";
 import { ChordDiagram } from "./ChordDiagram";
 import { borrowedChords, functions, keySignature, secondaryDominants } from "../../core/theory/harmony";
 import { Compare, ScaleArcs } from "./SidePanels";
+import { MOODS } from "../../core/theory/moods";
+import { parseKey } from "../../core/theory/parseKey";
 import css from "../app.module.css";
 
 const MODE_NAMES: Record<Mode, string> = {
@@ -56,6 +58,7 @@ export function TheoryMode() {
     return inSystem(s, fret);
   };
 
+  const [error, setError] = useState("");
   const selectChord = (i: number) => {
     const next = chord === i ? null : i;
     setChord(next);
@@ -78,6 +81,13 @@ export function TheoryMode() {
     <div className={css.layout}>
       <div>
         <section className={css.card}>
+          <label>tom e modo <input className={css.input} placeholder="ex.: Ré dórico" onKeyDown={(e) => {
+            if (e.key !== "Enter") return;
+            const key = parseKey(e.currentTarget.value);
+            setError(key ? "" : "Não reconhecido. Tente “Ré dórico”.");
+            if (key) changeKey(key.tonic, key.mode);
+          }} /></label>
+          {error && <p role="alert">{error}</p>}
           <label>tom <select value={tonic} onChange={(e) => changeKey(Number(e.target.value), mode)}>
             {Array.from({ length: 12 }, (_, pc) => <option key={pc} value={pc}>{noteName(pc, pc, mode)}</option>)}
           </select></label>
@@ -85,6 +95,7 @@ export function TheoryMode() {
             {(Object.keys(MODES) as Mode[]).map((m) => <option key={m} value={m}>{MODE_NAMES[m]}</option>)}
           </select></label>
           <p>Armadura: {count === 0 ? "nenhum acidente" : `${count} ${signature > 0 ? (count > 1 ? "sustenidos" : "sustenido") : count > 1 ? "bemóis" : "bemol"} (${accidentals})`}</p>
+          <p className={css.legend}>{MOODS[mode]}</p>
         </section>
         <section className={css.card}>Escala<ScaleArcs tonic={tonic} mode={mode} /></section>
         <Compare tonic={tonic} mode={mode} names={MODE_NAMES} />
@@ -144,7 +155,9 @@ export function TheoryMode() {
             <tbody>
               {fretboard(TUNINGS[tuning], scale, 15).reverse().map((frets, s) => (
                 <tr key={s}><th aria-label={`corda ${s + 1}`}>{name(TUNINGS[tuning][5 - s]! % 12)}</th>{frets.map(({ fret, pc, degree }) => (
-                  <td key={fret} className={region(fret) ? css.region : undefined}>{visible(degree, pc, 5 - s, fret) && (
+                  <td key={fret} className={region(fret) ? css.region : undefined}>
+                    {((s === 2 && [3, 5, 7, 9, 15].includes(fret)) || ((s === 1 || s === 3) && fret === 12)) &&
+                      !visible(degree, pc, 5 - s, fret) && <i className={css.inlay} />}{visible(degree, pc, 5 - s, fret) && (
                     <span className={degree === 0 ? css.tonic : css.note} title={name(pc)}
                       style={{ background: DEGREE_COLORS[degree], color: degreeText(degree) }}>
                       {label === "grau" ? degree + 1 : name(pc)}

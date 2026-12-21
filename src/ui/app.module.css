@@ -22,12 +22,6 @@
 .legend { color: var(--color-text-muted); margin: 6px 0 0; }
 .circle { max-width: 320px; margin: 10px auto 0; text-align: center; }
 .switch { font-size: var(--text-xs); }
-.node { cursor: pointer; }
-.node circle, .nodeOn circle { fill: var(--color-surface); stroke: var(--color-border); }
-.nodeOn { cursor: pointer; font-weight: 500; }
-.nodeOn circle { fill: var(--color-accent-bg); stroke: var(--color-accent); stroke-width: 2; }
-.node text, .nodeOn text { fill: var(--color-text); text-anchor: middle; font-size: 11px; }
-.node .mark, .nodeOn .mark { fill: var(--color-accent); font-size: 9px; }
 .edge { fill: var(--color-accent-bg); stroke: var(--color-accent); stroke-width: 1.5; }
 line.edge { fill: none; }
 .neck { table-layout: fixed; }
@@ -56,5 +50,17 @@ line.edge { fill: none; }
 .legend i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; }
 .neck tbody tr:nth-child(n+4) td { background-size: 100% 2px; }
 .neck th:first-child { width: 24px; }
-.node circle { stroke: transparent; fill: transparent; }
 @media (max-width: 800px) { .layout { grid-template-columns: minmax(0, 1fr); } }
+.node { cursor: pointer; }
+.node circle { fill: transparent; stroke: transparent; stroke-width: 2; }
+.node text { fill: var(--color-text-muted); text-anchor: middle; font-size: 12px; }
+.inField circle { fill: var(--color-accent-bg); }
+.inField text { fill: var(--color-accent); }
+.tonicNode circle { fill: var(--color-accent-fill); }
+.tonicNode text { fill: var(--color-on-accent); }
+.node.chosen circle { stroke: var(--color-accent); stroke-dasharray: 3 2; }
+.node .mark { fill: var(--color-accent); font-size: 10px; font-weight: 500; }
+.edge { opacity: 0.8; }
+.input { width: 100%; box-sizing: border-box; font: inherit; color: inherit; background: var(--color-surface);
+  border: var(--border-width) solid var(--color-border-strong); border-radius: var(--radius-field); padding: 3px 6px; }
+.inlay { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--color-border-strong); }

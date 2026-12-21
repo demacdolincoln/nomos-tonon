@@ -10,7 +10,7 @@
 
 ## Em andamento
 
-- Modo Teoria essencial (parte de M6 e M7). Círculo quintas/tonal feito. Formas, CAGED e 3 por corda feitos. Layout em três colunas do esboço, arcos, comparação, dominantes e empréstimo feitos. Faltam: visão de celular e áudio.
+- Modo Teoria essencial (parte de M6 e M7). Círculo quintas/tonal feito. Formas, CAGED e 3 por corda feitos. Layout em três colunas do esboço, arcos, comparação, dominantes e empréstimo feitos. Faltam: visão de celular e áudio. Campo de texto de tom, caráter, marcações do braço e correção do círculo feitos.
 - M1 a M4 foram adiados a pedido; ADR-013 segue como proposta.
 
 ## Próximo passo exato
