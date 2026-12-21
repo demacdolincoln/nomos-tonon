@@ -6,16 +6,15 @@
 ## Feito
 
 - Documentação v2 incorporada ao repositório.
-- Fonte única de regras, plano, interface e processo criada.
-- Esboço v7 registrado como referência visual.
+- M0: projeto React + TypeScript + Vite, `npm run check` e lint de pureza do núcleo (`npm install`, `npm run dev`).
 
 ## Em andamento
 
-- Inicialização técnica ainda não realizada.
+- M0 aguarda revisão e aceite do ADR-013.
 
 ## Próximo passo exato
 
-- Executar [`docs/tasks/M0-base.md`](tasks/M0-base.md): criar o projeto TypeScript e o script `npm run check`.
+- Antes do M1: definir nota, voz e compasso em `docs/domain-model.md`, escrever os critérios de aceite do M1 no roadmap e adicionar a fixture MIDI.
 
 ## Decisões recentes
 
