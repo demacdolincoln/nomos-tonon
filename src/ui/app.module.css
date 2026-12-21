@@ -32,3 +32,7 @@
 line.edge { fill: none; }
 .neck { table-layout: fixed; }
 .neck th:first-child { width: 40px; }
+.neck .region { background-color: var(--color-accent-bg); }
+.diagram { margin: 0; text-align: center; }
+.diagram line { stroke: var(--color-border-staff); }
+.diagram circle, .diagram text { fill: var(--color-text); font-size: 10px; }
