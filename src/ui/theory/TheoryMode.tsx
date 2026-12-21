@@ -6,6 +6,8 @@ import { Circle } from "./Circle";
 import { cagedWindows, notesPerString } from "../../core/theory/positions";
 import { chordShapes } from "../../core/theory/shapes";
 import { ChordDiagram } from "./ChordDiagram";
+import { borrowedChords, functions, keySignature, secondaryDominants } from "../../core/theory/harmony";
+import { Compare, ScaleArcs } from "./SidePanels";
 import css from "../app.module.css";
 
 const MODE_NAMES: Record<Mode, string> = {
@@ -66,28 +68,67 @@ export function TheoryMode() {
     setShow("escala");
   };
 
+  const signature = keySignature(tonic, mode);
+  const count = Math.abs(signature);
+  const accidentals = (signature > 0 ? "F♯ C♯ G♯ D♯ A♯ E♯ B♯" : "B♭ E♭ A♭ D♭ G♭ C♭ F♭").split(" ").slice(0, count).join(" ");
+  const roles = functions(mode);
+  const current = selected ?? chords[0]!;
+
   return (
-    <>
-      <section className={css.card}>
-        <label>tom <select value={tonic} onChange={(e) => changeKey(Number(e.target.value), mode)}>
-          {Array.from({ length: 12 }, (_, pc) => <option key={pc} value={pc}>{noteName(pc, pc, mode)}</option>)}
-        </select></label>{" "}
-        <label>modo <select value={mode} onChange={(e) => changeKey(tonic, e.target.value as Mode)}>
-          {(Object.keys(MODES) as Mode[]).map((m) => <option key={m} value={m}>{MODE_NAMES[m]}</option>)}
-        </select></label>{" "}
-        <label>afinação <select value={tuning} onChange={(e) => setTuning(e.target.value as keyof typeof TUNINGS)}>
-          {Object.keys(TUNINGS).map((t) => <option key={t}>{t}</option>)}
-        </select></label>
-        <p>escala: {scale.map(name).join(" · ")}</p>
-        <div className={css.chips}>
-          {chords.map((c, i) => (
-            <button key={c.name} type="button" aria-pressed={chord === i} onClick={() => selectChord(i)}>
-              <small>{c.numeral}</small> {c.name}
-            </button>
-          ))}
-        </div>
-        <Circle tonic={tonic} mode={mode} chord={chord} onChange={changeKey} />
-      </section>
+    <div className={css.layout}>
+      <div>
+        <section className={css.card}>
+          <label>tom <select value={tonic} onChange={(e) => changeKey(Number(e.target.value), mode)}>
+            {Array.from({ length: 12 }, (_, pc) => <option key={pc} value={pc}>{noteName(pc, pc, mode)}</option>)}
+          </select></label>
+          <label>modo <select value={mode} onChange={(e) => changeKey(tonic, e.target.value as Mode)}>
+            {(Object.keys(MODES) as Mode[]).map((m) => <option key={m} value={m}>{MODE_NAMES[m]}</option>)}
+          </select></label>
+          <p>Armadura: {count === 0 ? "nenhum acidente" : `${count} ${signature > 0 ? (count > 1 ? "sustenidos" : "sustenido") : count > 1 ? "bemóis" : "bemol"} (${accidentals})`}</p>
+        </section>
+        <section className={css.card}>Escala<ScaleArcs tonic={tonic} mode={mode} /></section>
+        <Compare tonic={tonic} mode={mode} names={MODE_NAMES} />
+      </div>
+      <div className={css.center}>
+        <section className={css.card}>
+          <Circle tonic={tonic} mode={mode} chord={chord} onChange={changeKey} />
+        </section>
+        <section className={css.card}>
+          Campo harmônico
+          <div className={css.field}>
+            {chords.map((c, i) => (
+              <button key={c.name} type="button" aria-pressed={chord === i} onClick={() => selectChord(i)}>
+                <small>{c.numeral}</small><b>{c.name}</b><small>{roles?.[i] ?? "·"}</small>
+              </button>
+            ))}
+          </div>
+          <p className={css.legend}>{roles ? "T = tônica, S = subdominante, D = dominante" : "Funções T, S, D só em maior e menor natural."}</p>
+          <div className={css.extra}>
+            <div>Dominantes secundários<p>{secondaryDominants(tonic, mode).map((d) => <span key={d}>{d}</span>)}</p></div>
+            <div>Empréstimo modal<p>{borrowedChords(tonic, mode).map((c) => <span key={c.name}>{c.name} · {c.numeral}</span>)}</p></div>
+          </div>
+        </section>
+      </div>
+      <div className={css.right}>
+        <section className={css.card}>
+          <b>{current.name}</b>
+          <p>{current.numeral}{roles ? ` · ${{ T: "tônica", S: "subdominante", D: "dominante" }[roles[chord ?? 0] as "T" | "S" | "D"]}` : ""}</p>
+          <p>Notas: {current.tones.map(name).join(" – ")}</p>
+          <p>Graus: {current.tones.map((pc) => scale.indexOf(pc) + 1).join(" – ")}</p>
+        </section>
+        <section className={css.card}>
+          Formas no braço
+          <label>afinação <select value={tuning} onChange={(e) => setTuning(e.target.value as keyof typeof TUNINGS)}>
+            {Object.keys(TUNINGS).map((t) => <option key={t}>{t}</option>)}
+          </select></label>
+          <div className={css.chips}>
+            {chordShapes(TUNINGS[tuning], current.tones[0] ?? 0, /[m°+]$/.exec(current.name)?.[0] ?? "")
+              .map((shape) => <ChordDiagram key={shape.name} {...shape} />)}
+            {current.name.endsWith("+") && <span>Acorde aumentado: sem forma pronta.</span>}
+          </div>
+        </section>
+      </div>
+      <div className={css.full}>
       <section className={css.card}>
         <div className={css.bar}>
           <OptionGroup label="sistema" options={["todas", "CAGED", "3 por corda", "pentatônica"]} value={system}
@@ -99,10 +140,10 @@ export function TheoryMode() {
         </div>
         <div className={css.scroll}>
           <table className={css.neck} aria-label="braço do violão">
-            <thead><tr><th>corda</th>{Array.from({ length: 16 }, (_, f) => <th key={f} className={region(f) ? css.region : undefined}>{f}</th>)}</tr></thead>
+            <tfoot><tr><th />{Array.from({ length: 16 }, (_, f) => <th key={f} className={region(f) ? css.region : undefined}>{f}</th>)}</tr></tfoot>
             <tbody>
               {fretboard(TUNINGS[tuning], scale, 15).reverse().map((frets, s) => (
-                <tr key={s}><th>{s + 1}ª {name(TUNINGS[tuning][5 - s]! % 12)}</th>{frets.map(({ fret, pc, degree }) => (
+                <tr key={s}><th aria-label={`corda ${s + 1}`}>{name(TUNINGS[tuning][5 - s]! % 12)}</th>{frets.map(({ fret, pc, degree }) => (
                   <td key={fret} className={region(fret) ? css.region : undefined}>{visible(degree, pc, 5 - s, fret) && (
                     <span className={degree === 0 ? css.tonic : css.note} title={name(pc)}
                       style={{ background: DEGREE_COLORS[degree], color: degreeText(degree) }}>
@@ -115,18 +156,11 @@ export function TheoryMode() {
           </table>
         </div>
         <p className={css.legend}>
-          Número = grau da escala; anel duplo = tônica.
+          Graus: {scale.map((_, i) => <span key={i}><i style={{ background: DEGREE_COLORS[i] }} /> {i + 1} </span>)}· anel duplo = tônica.
           {show === "tríade" ? ` Tríade: ${chords[chord ?? 0]?.name}.` : ""}
         </p>
       </section>
-      <section className={css.card}>
-        <p>formas de {selected?.name}</p>
-        <div className={css.chips}>
-          {chordShapes(TUNINGS[tuning], selected?.tones[0] ?? 0, /[m°+]$/.exec(selected?.name ?? "")?.[0] ?? "")
-            .map((shape) => <ChordDiagram key={shape.name} {...shape} />)}
-          {selected?.name.endsWith("+") && <span>Acorde aumentado: sem forma pronta.</span>}
-        </div>
-      </section>
-    </>
+      </div>
+    </div>
   );
 }
