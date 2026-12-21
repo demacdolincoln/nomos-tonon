@@ -1,7 +1,11 @@
 /*
- * Fonte unica de cores, fontes e geometria.
- * Documentacao: docs/design-system.md
- * Componentes nao usam hexadecimais diretamente.
+ * Tokens de design. Fonte única de cores, fontes e geometria.
+ * Documentação: docs/design-system.md
+ * Regra: componentes usam apenas estas variáveis (sem hexadecimais).
+ *
+ * Uso:
+ *   <html data-theme="light|dark">      tema da interface (sem o atributo, segue o sistema)
+ *   <div data-score-bg="light|paper|dark">  fundo local da partitura
  */
 
 @font-face {
@@ -10,14 +14,12 @@
   font-weight: 400;
   font-display: swap;
 }
-
 @font-face {
   font-family: "Iosevka";
   src: url("/fonts/Iosevka-Medium.woff2") format("woff2");
   font-weight: 500;
   font-display: swap;
 }
-
 @font-face {
   font-family: "Bravura";
   src: url("/fonts/Bravura.woff2") format("woff2");
@@ -40,6 +42,7 @@
   font-feature-settings: "liga" 0, "calt" 0;
 }
 
+/* Claro (padrão quando não há preferência do sistema escura) */
 :root:not([data-theme]),
 [data-theme="light"],
 [data-score-bg="light"] {
@@ -64,6 +67,31 @@
   color: var(--color-text);
 }
 
+/* Sem escolha explícita, segue o sistema */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) {
+    --color-page: #1b1c2b;
+    --color-surface: #242638;
+    --color-surface-alt: #2e3147;
+    --color-text: #e9eaf2;
+    --color-text-2: #b4b8cf;
+    --color-text-muted: #9498b4;
+    --color-accent: #6fb8d6;
+    --color-accent-bg: #34406a;
+    --color-accent-fill: #6fb8d6;
+    --color-on-accent: #14152a;
+    --color-border: #3a3e5a;
+    --color-border-strong: #4d5275;
+    --color-border-staff: #6c7298;
+    --color-warn: #ff8a4c;
+    --color-warn-bg: #4a2a1e;
+    --color-success: #6ece58;
+    --color-voice-1: #9aa5f2;
+    --color-voice-2: #6ece58;
+  }
+}
+
+/* Escuro (sem preto puro) */
 [data-theme="dark"],
 [data-score-bg="dark"] {
   --color-page: #1b1c2b;
@@ -87,6 +115,7 @@
   color: var(--color-text);
 }
 
+/* Papel envelhecido (somente fundo local da partitura) */
 [data-score-bg="paper"] {
   --color-surface: #e9ddbf;
   --color-surface-alt: #e0d4b2;
@@ -106,29 +135,6 @@
   --color-voice-1: #3e4989;
   --color-voice-2: #1a7a68;
   color: var(--color-text);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme]) {
-    --color-page: #1b1c2b;
-    --color-surface: #242638;
-    --color-surface-alt: #2e3147;
-    --color-text: #e9eaf2;
-    --color-text-2: #b4b8cf;
-    --color-text-muted: #9498b4;
-    --color-accent: #6fb8d6;
-    --color-accent-bg: #34406a;
-    --color-accent-fill: #6fb8d6;
-    --color-on-accent: #14152a;
-    --color-border: #3a3e5a;
-    --color-border-strong: #4d5275;
-    --color-border-staff: #6c7298;
-    --color-warn: #ff8a4c;
-    --color-warn-bg: #4a2a1e;
-    --color-success: #6ece58;
-    --color-voice-1: #9aa5f2;
-    --color-voice-2: #6ece58;
-  }
 }
 
 [data-score-bg] {

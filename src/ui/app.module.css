@@ -1,4 +1,4 @@
-.page { max-width: 1000px; margin: auto; padding: 12px; font-size: var(--text-sm); }
+.page { max-width: 1100px; margin: auto; padding: 12px; font-size: var(--text-sm); }
 .page h1 { font-size: var(--text-lg); margin: 0; }
 .page button, .page select { font: inherit; color: inherit; cursor: pointer; }
 .page select { background: var(--color-surface); border: var(--border-width) solid var(--color-border); }
@@ -36,3 +36,25 @@ line.edge { fill: none; }
 .diagram { margin: 0; text-align: center; }
 .diagram line { stroke: var(--color-border-staff); }
 .diagram circle, .diagram text { fill: var(--color-text); font-size: 10px; }
+.layout { display: grid; grid-template-columns: 190px minmax(0, 1fr) 190px; gap: 0 10px; align-items: start; }
+.full { grid-column: 1 / -1; }
+.layout label { display: block; margin: 4px 0; }
+.layout select { max-width: 100%; }
+.circle { position: relative; margin-top: 0; max-width: 340px; }
+.circle .switch { display: block; text-align: right; }
+.arcs { width: 100%; }
+.arcs text { fill: var(--color-text); text-anchor: middle; font-size: 11px; }
+.arcs path { fill: none; stroke: var(--color-text-2); }
+.arcs .accent { fill: var(--color-accent); }
+.cells, .field { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 3px; }
+.cells span { background: var(--color-surface-alt); border-radius: 4px; text-align: center; font-size: var(--text-xs); }
+.cells .differs { background: var(--color-accent-bg); color: var(--color-accent); font-weight: 500; text-decoration: underline; }
+.page .field button { display: flex; flex-direction: column; align-items: center; padding: 4px 0; }
+.page .field button[aria-pressed="true"] { background: var(--color-accent-bg); }
+.extra { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; font-size: var(--text-xs); }
+.extra span { display: inline-block; background: var(--color-surface-alt); border-radius: var(--radius-chip); padding: 1px 5px; margin: 0 4px 4px 0; }
+.legend i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; }
+.neck tbody tr:nth-child(n+4) td { background-size: 100% 2px; }
+.neck th:first-child { width: 24px; }
+.node circle { stroke: transparent; fill: transparent; }
+@media (max-width: 800px) { .layout { grid-template-columns: minmax(0, 1fr); } }
