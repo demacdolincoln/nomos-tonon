@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { buildScale, diatonicChords, fretboard, MODES, noteName, pentatonic, STANDARD, type Mode } from "../../core/theory/theory";
 import { DEGREE_COLORS, degreeText } from "../shared/degreeColors";
 import { OptionGroup } from "../shared/OptionGroup";
@@ -11,6 +11,9 @@ import { Compare, ScaleArcs } from "./SidePanels";
 import { MOODS } from "../../core/theory/moods";
 import { parseKey } from "../../core/theory/parseKey";
 import { KeySignature } from "../shared/KeySignature";
+import { chordEvents, scaleEvents } from "../../services/audio";
+import { SHORTCUTS } from "../shared/shortcuts";
+import { usePlayback } from "./usePlayback";
 import css from "../app.module.css";
 
 const MODE_NAMES: Record<Mode, string> = {
@@ -82,6 +85,23 @@ export function TheoryMode() {
   const roles = functions(mode);
   const current = selected ?? chords[0]!;
 
+  const { playing, toggle, stop } = usePlayback();
+  const playChord = () => toggle("acorde", chordEvents(current.tones));
+  const playScale = () => toggle("escala", scaleEvents(scale));
+
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      const target = event.target as HTMLElement;
+      if (event.code !== SHORTCUTS.play.code || target.closest("input, select, button, textarea")) return;
+      event.preventDefault();
+      (chord === null ? playScale : playChord)();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  });
+  // o som para quando o tom muda
+  useEffect(() => stop, [tonic, mode, stop]);
+
   return (
     <div className={css.layout}>
       <div>
@@ -103,7 +123,8 @@ export function TheoryMode() {
           <p>Armadura: {count === 0 ? "nenhum acidente" : `${count} ${signature > 0 ? (count > 1 ? "sustenidos" : "sustenido") : count > 1 ? "bemóis" : "bemol"} (${accidentals})`}</p>
           <p className={css.legend}>{MOODS[mode]}</p>
         </section>
-        <section className={css.card}>Escala<ScaleArcs tonic={tonic} mode={mode} /></section>
+        <section className={css.card}>Escala <button type="button" className={css.play} onClick={playScale} title={`tocar a escala (${SHORTCUTS.play.label})`}
+              aria-label={playing === "escala" ? "parar" : "tocar a escala"}>{playing === "escala" ? "■" : "▶"}</button><ScaleArcs tonic={tonic} mode={mode} /></section>
         <Compare tonic={tonic} mode={mode} names={MODE_NAMES} />
       </div>
       <div className={css.center}>
@@ -128,7 +149,8 @@ export function TheoryMode() {
       </div>
       <div className={css.right}>
         <section className={css.card}>
-          <b>{current.name}</b>
+          <b>{current.name}</b> <button type="button" className={css.play} onClick={playChord} title={`tocar o acorde (${SHORTCUTS.play.label})`}
+              aria-label={playing === "acorde" ? "parar" : "tocar o acorde"}>{playing === "acorde" ? "■" : "▶"}</button>
           <p>{current.numeral}{roles ? ` · ${{ T: "tônica", S: "subdominante", D: "dominante" }[roles[chord ?? 0] as "T" | "S" | "D"]}` : ""}</p>
           <p>Notas: {current.tones.map(name).join(" – ")}</p>
           <p>Graus: {current.tones.map((pc) => scale.indexOf(pc) + 1).join(" – ")}</p>
