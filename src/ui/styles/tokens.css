@@ -38,6 +38,7 @@
   --radius-card: 12px;
   --border-width: 0.5px;
   --motion-fast: 150ms;
+  --color-knob: #ffffff;
   font-family: var(--font-ui);
   font-feature-settings: "liga" 0, "calt" 0;
 }
