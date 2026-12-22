@@ -2,7 +2,7 @@ import type { Note, Tuning } from "../model/score";
 
 const MAX_FRET = 19;
 type Spot = { string: number; fret: number };
-type State = { spots: Spot[]; cost: number; hand: number | null; previous?: State };
+type State = { spots: Spot[]; cost: number; hand: number | null; ringing: Record<number, number>; previous?: State };
 
 function candidates(pitches: number[], tuning: Tuning, capo: number): Spot[][] {
   let result: Spot[][] = [[]];
@@ -30,7 +30,7 @@ export function suggestFingering(notes: Note[], tuning: Tuning, capo: number): N
     groups.set(note.start, [...(groups.get(note.start) ?? []), note]);
   }
   const playable: Note[][] = [];
-  let states: State[] = [{ spots: [], cost: 0, hand: null }];
+  let states: State[] = [{ spots: [], cost: 0, hand: null, ringing: {} }];
   for (const group of groups.values()) {
     // posições escolhidas à mão são fixas
     const options = candidates(group.map((n) => n.pitch), tuning, capo).filter((spots) => group.every((n, i) =>
@@ -43,8 +43,15 @@ export function suggestFingering(notes: Note[], tuning: Tuning, capo: number): N
       let best: State | undefined;
       for (const previous of states) {
         const shift = hand === null || previous.hand === null ? 0 : Math.abs(hand - previous.hand);
-        const total = previous.cost + shift + cost(spots);
-        if (!best || total < best.cost) best = { spots, cost: total, hand: hand ?? previous.hand, previous };
+        // reutilizar uma corda que ainda soa interrompe a nota
+        const start = group[0]!.start;
+        const cut = spots.filter((s) => (previous.ringing[s.string] ?? 0) > start + 60).length;
+        const total = previous.cost + shift + cost(spots) + 2 * cut;
+        if (!best || total < best.cost) {
+          const ringing = { ...previous.ringing };
+          spots.forEach((s, n) => { ringing[s.string] = group[n]!.start + group[n]!.duration; });
+          best = { spots, cost: total, hand: hand ?? previous.hand, ringing, previous };
+        }
       }
       return best!;
     });

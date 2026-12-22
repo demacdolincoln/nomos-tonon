@@ -44,3 +44,5 @@ Limitar candidatos a aproximadamente 200 posições em acordes densos.
 3. Grupo sem candidato (nota fora do alcance ou acorde impossível) fica sem corda e casa e é sinalizado.
 
 Limitações: não considera dedos, notas ainda soando nem ligados. Os pesos são iniciais.
+
+4. Usar uma corda em que uma nota anterior ainda soa acrescenta custo `2`.

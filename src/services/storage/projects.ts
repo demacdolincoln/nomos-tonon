@@ -1,4 +1,4 @@
-import type { Score } from "../../core/model/score";
+import type { Note, Score } from "../../core/model/score";
 
 export interface Project {
   name: string;
@@ -6,6 +6,8 @@ export interface Project {
   octave: "uma abaixo" | "original" | "uma acima";
   tuning: "Padrão" | "Drop D";
   track?: number;
+  added?: Note[];
+  removed?: string[];
   edits: Record<string, { string: number; fret: number }>;
 }
 export interface Backend {
