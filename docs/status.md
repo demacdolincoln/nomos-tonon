@@ -15,7 +15,8 @@
 
 ## Próximo passo exato
 
-- Antes do M1: definir nota, voz e compasso em `docs/domain-model.md`, escrever os critérios de aceite do M1 no roadmap e adicionar a fixture MIDI.
+- M1 (modelo e importação MIDI) aguarda revisão. Depois: M3 (digitação, com transposição de oitava), que depende de definir o algoritmo em `docs/fingering.md`.
+- Teste local com o MIDI do usuário (An Dro): 561 notas, 48 compassos, uma voz, sem avisos. O arquivo não está no repositório.
 
 ## Decisões recentes
 
