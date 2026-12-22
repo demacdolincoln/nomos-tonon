@@ -38,3 +38,10 @@ it("escolhe a oitava com menos notas fora do violão, preferindo a original", ()
   expect(bestShift([58, 72, 84])).toBe(-12);
   expect(bestShift([28, 30, 50])).toBe(12);
 });
+
+it("evita a corda em que o baixo ainda soa", () => {
+  const list = [{ id: "bass", start: 0, duration: 1920, pitch: 45, voice: 2 as const }, ...notes([480, 48])];
+  const [bass, melody] = suggestFingering(list, STD, 0);
+  expect(bass?.string).toBe(5);
+  expect(melody?.string).toBe(6);
+});

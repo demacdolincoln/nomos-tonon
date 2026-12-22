@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { spans } from "../../core/model/rhythm";
+import { arrange } from "../../core/model/arrange";
 import { bestShift, suggestFingering } from "../../core/fingering/suggest";
 import { importMidi, type ImportResult } from "../../core/formats/midi";
 import { exportMusicXml } from "../../core/formats/musicxml";
@@ -8,7 +9,9 @@ import { selectionEvents } from "../../services/audio/selection";
 import { OptionGroup } from "../shared/OptionGroup";
 import { SHORTCUTS } from "../shared/shortcuts";
 import { Switch } from "../shared/Switch";
+import { BassPanel } from "./BassPanel";
 import { Rhythm, timeX } from "./Rhythm";
+import type { Note } from "../../core/model/score";
 import css from "../app.module.css";
 
 const TUNINGS = { "Padrão": [40, 45, 50, 55, 59, 64], "Drop D": [38, 45, 50, 55, 59, 64] };
@@ -23,6 +26,8 @@ const WARNINGS: Record<string, string> = {
   note_without_end: "Há notas sem fim no arquivo.",
 };
 export interface Loaded {
+  added?: Note[];
+  removed?: string[];
   track?: number;
   name: string; result: ImportResult;
   octave: keyof typeof OCTAVES; tuning: keyof typeof TUNINGS; edits: Record<string, Spot>;
@@ -42,11 +47,12 @@ export function Composer({ file, onLoad, saving }: Props) {
   const [playing, setPlaying] = useState(false);
   const score = file?.result.ok ? file.result.score : null;
   const notes = useMemo(() => suggestFingering(
-    (score?.tracks[file?.track ?? 0]?.notes ?? []).map((n) => {
+    arrange((score?.tracks[file?.track ?? 0]?.notes ?? []).map((n) => ({ ...n, pitch: n.pitch + OCTAVES[octave] })),
+      file?.added ?? [], file?.removed ?? []).map((n) => {
       const edit = file?.edits[n.id];
-      return { ...n, pitch: n.pitch + OCTAVES[octave], ...(edit && { ...edit, positionSource: "manual" as const }) };
+      return edit ? { ...n, ...edit, positionSource: "manual" as const } : n;
     }),
-    { name: tuning, strings: TUNINGS[tuning] }, 0), [score, octave, tuning, file?.edits, file?.track]);
+    { name: tuning, strings: TUNINGS[tuning] }, 0), [score, octave, tuning, file?.edits, file?.track, file?.added, file?.removed]);
   const current = notes.find((n) => n.id === note);
   const taken = notes.filter((n) => current && n.id !== current.id && n.start === current.start).map((n) => n.string);
   const alternatives = current ? TUNINGS[tuning].map((open, i) => ({ string: 6 - i, fret: current.pitch - open }))
@@ -83,6 +89,7 @@ export function Composer({ file, onLoad, saving }: Props) {
   };
   useEffect(() => () => player.stop(), []);
   useEffect(() => { player.stop(); setPlaying(false); }, [file, octave, tuning, selected, speed]);
+  const addedCount = (file?.added?.length ?? 0) + (file?.removed?.length ?? 0);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.code === "Escape") { setSelected([]); setNote(null); }
@@ -127,13 +134,19 @@ export function Composer({ file, onLoad, saving }: Props) {
             <button type="button" className={css.play} onClick={toggle} aria-label={playing ? "parar" : "tocar"}>{playing ? "■" : "▶"}</button>
             <OptionGroup label="andamento" options={["50%", "75%", "100%"]} value={speed} onChange={setSpeed} />
             {score.tracks.length > 1 && <OptionGroup label="faixa" options={score.tracks.map((_, i) => String(i + 1))}
-              value={String((file?.track ?? 0) + 1)} onChange={(v) => change({ track: Number(v) - 1 })} />}
+              value={String((file?.track ?? 0) + 1)} onChange={(v) => change({ track: Number(v) - 1, added: [], removed: [] })} />}
             <OptionGroup label="oitava" options={Object.keys(OCTAVES) as (keyof typeof OCTAVES)[]} value={octave} onChange={(v) => change({ octave: v })} />
             <OptionGroup label="afinação" options={["Padrão", "Drop D"]} value={tuning} onChange={(v) => change({ tuning: v })} />
             <button type="button" className={css.end} onClick={download}>⤓ exportar MusicXML</button>
           </div>
           {missing > 0 && <p role="alert" className={css.warn}>⚠ {missing} notas fora do alcance (marcadas com ×).</p>}
           <p className={css.legend}>{selected.length ? `Seleção: ${[...selected].sort((a, b) => a - b).map((i) => i + 1).join(", ")}. ` : ""}Clique num compasso; Shift+clique soma; Esc limpa.</p>
+          {file && selected.length > 0 && (
+            <BassPanel key={tuning} lowest={TUNINGS[tuning][0]!} measures={selected.flatMap((i) => score.measures[i] ?? [])} notes={notes}
+              added={file.added ?? []} removed={file.removed ?? []} flats={(score.keyHint?.fifths ?? 0) < 0}
+              onChange={(added, removed) => onLoad({ ...file, added, removed })} />
+          )}
+          {file && addedCount > 0 && <button type="button" onClick={() => onLoad({ ...file, added: [], removed: [] })}>desfazer todos os baixos</button>}
           <div className={css.picker}>
             {!current ? <span>Clique num número para escolher a corda (↑ ↓ trocam).</span> : (<>
               <span>Nota selecionada:</span>

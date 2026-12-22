@@ -109,3 +109,4 @@ line.edge { fill: none; }
 .tab .rhythm line { stroke: var(--color-text-2); }
 .rhythm .stroke { fill: none; stroke: var(--color-text-2); stroke-width: 1.2; }
 .tab .rhythm line.beam { stroke-width: 2.5; }
+.bass { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; font-size: var(--text-xs); margin: 4px 0; }

@@ -25,8 +25,8 @@ export function useSavedProject(file: Loaded | null, setFile: (f: Loaded) => voi
 
   useEffect(() => {
     if (!ready || !enabled || !file?.result.ok) return;
-    const { name, octave, tuning, edits, track, result } = file;
-    projects.save({ name, octave, tuning, edits, track, score: result.score }).then(() => setError(false)).catch(fail);
+    const { name, octave, tuning, edits, track, added, removed, result } = file;
+    projects.save({ name, octave, tuning, edits, track, added, removed, score: result.score }).then(() => setError(false)).catch(fail);
   }, [ready, enabled, file]);
 
   const toggle = (on: boolean) => {
