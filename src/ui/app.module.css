@@ -91,3 +91,8 @@ line.edge { fill: none; }
 .fret, .lost { font-size: 11px; text-anchor: middle; fill: var(--color-text); paint-order: stroke; stroke: var(--color-surface); stroke-width: 3px; }
 .lost, .warn { fill: var(--color-warn); color: var(--color-warn); }
 .number { font-size: 9px; fill: var(--color-text-muted); }
+.picker { position: sticky; top: 0; z-index: 1; display: flex; flex-wrap: wrap; gap: 10px; padding: 6px 0;
+  background: var(--color-surface); font-size: var(--text-xs); }
+.tab text.fret { cursor: pointer; }
+.tab text.manual { text-decoration: underline; font-weight: 500; }
+.tab text.picked { fill: var(--color-accent); font-size: 15px; font-weight: 500; }

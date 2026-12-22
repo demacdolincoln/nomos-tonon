@@ -24,3 +24,11 @@ describe("suggestFingering", () => {
     expect(positions(suggestFingering(notes([0, 30], [480, 90]), STD, 0))).toEqual([[undefined, undefined], [undefined, undefined]]);
   });
 });
+
+it("mantém a posição escolhida à mão e recalcula o resto em volta", () => {
+  const list = notes([0, 64], [480, 65]);
+  const locked = [{ ...list[0]!, string: 2, fret: 5, positionSource: "manual" as const }, list[1]!];
+  const result = suggestFingering(locked, STD, 0);
+  expect(positions(result)).toEqual([[2, 5], [2, 6]]);
+  expect(result.map((n) => n.positionSource)).toEqual(["manual", "suggested"]);
+});

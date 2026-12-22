@@ -32,7 +32,9 @@ export function suggestFingering(notes: Note[], tuning: Tuning, capo: number): N
   const playable: Note[][] = [];
   let states: State[] = [{ spots: [], cost: 0, hand: null }];
   for (const group of groups.values()) {
-    const options = candidates(group.map((n) => n.pitch), tuning, capo);
+    // posições escolhidas à mão são fixas
+    const options = candidates(group.map((n) => n.pitch), tuning, capo).filter((spots) => group.every((n, i) =>
+      n.positionSource !== "manual" || (spots[i]?.string === n.string && spots[i]?.fret === n.fret)));
     if (options.length === 0) continue;
     playable.push(group);
     states = options.map((spots) => {
@@ -53,6 +55,7 @@ export function suggestFingering(notes: Note[], tuning: Tuning, capo: number): N
     playable[i]?.forEach((note, n) => chosen.set(note.id, state!.spots[n]!));
   }
   return notes.map((original) => {
+    if (original.positionSource === "manual") return original;
     const note = { ...original };
     delete note.string;
     delete note.fret;

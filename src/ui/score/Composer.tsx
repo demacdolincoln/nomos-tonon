@@ -9,17 +9,38 @@ import css from "../app.module.css";
 
 const TUNINGS = { "Padrão": [40, 45, 50, 55, 59, 64], "Drop D": [38, 45, 50, 55, 59, 64] };
 const OCTAVES = { "uma abaixo": -12, original: 0, "uma acima": 12 };
-export interface Loaded { name: string; result: ImportResult }
+type Spot = { string: number; fret: number };
+export interface Loaded {
+  name: string; result: ImportResult;
+  octave: keyof typeof OCTAVES; tuning: keyof typeof TUNINGS; edits: Record<string, Spot>;
+}
 
 export function Composer({ file, onLoad }: { file: Loaded | null; onLoad: (f: Loaded) => void }) {
-  const [octave, setOctave] = useState<keyof typeof OCTAVES>("uma abaixo");
-  const [tuning, setTuning] = useState<keyof typeof TUNINGS>("Padrão");
+  const octave = file?.octave ?? "uma abaixo";
+  const tuning = file?.tuning ?? "Padrão";
+  const [note, setNote] = useState<string | null>(null);
+  // mudar oitava ou afinação invalida as posições escolhidas
+  const change = (patch: Partial<Loaded>) => { if (file) onLoad({ ...file, edits: {}, ...patch }); };
   const [selected, setSelected] = useState<number | null>(null);
   const [playing, setPlaying] = useState(false);
   const score = file?.result.ok ? file.result.score : null;
   const notes = useMemo(() => suggestFingering(
-    (score?.tracks[0]?.notes ?? []).map((n) => ({ ...n, pitch: n.pitch + OCTAVES[octave] })),
-    { name: tuning, strings: TUNINGS[tuning] }, 0), [score, octave, tuning]);
+    (score?.tracks[0]?.notes ?? []).map((n) => {
+      const edit = file?.edits[n.id];
+      return { ...n, pitch: n.pitch + OCTAVES[octave], ...(edit && { ...edit, positionSource: "manual" as const }) };
+    }),
+    { name: tuning, strings: TUNINGS[tuning] }, 0), [score, octave, tuning, file?.edits]);
+  const current = notes.find((n) => n.id === note);
+  const taken = notes.filter((n) => current && n.id !== current.id && n.start === current.start).map((n) => n.string);
+  const alternatives = current ? TUNINGS[tuning].map((open, i) => ({ string: 6 - i, fret: current.pitch - open }))
+    .filter((a) => a.fret >= 0 && a.fret <= 19 && !taken.includes(a.string)).reverse() : [];
+  const choose = (spot?: Spot) => {
+    if (!file || !current) return;
+    const edits = { ...file.edits };
+    if (spot) edits[current.id] = spot;
+    else delete edits[current.id];
+    onLoad({ ...file, edits });
+  };
   const missing = notes.filter((n) => n.fret === undefined).length;
 
   const toggle = () => {
@@ -45,7 +66,13 @@ export function Composer({ file, onLoad }: { file: Loaded | null; onLoad: (f: Lo
   useEffect(() => { player.stop(); setPlaying(false); }, [file, octave, tuning, selected]);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.code === "Escape") setSelected(null);
+      if (e.code === "Escape") { setSelected(null); setNote(null); }
+      if (current && (e.code === "ArrowUp" || e.code === "ArrowDown")) {
+        e.preventDefault();
+        const step = e.code === "ArrowUp" ? -1 : 1;
+        const next = alternatives[alternatives.findIndex((a) => a.string === current.string) + step];
+        if (next) choose(next);
+      }
       if (e.code !== SHORTCUTS.play.code || (e.target as HTMLElement).closest("input, select, button")) return;
       e.preventDefault();
       toggle();
@@ -60,7 +87,9 @@ export function Composer({ file, onLoad }: { file: Loaded | null; onLoad: (f: Lo
         const chosen = e.target.files?.[0];
         if (!chosen) return;
         setSelected(null);
-        onLoad({ name: chosen.name, result: importMidi(new Uint8Array(await chosen.arrayBuffer())) });
+        setNote(null);
+        const result = importMidi(new Uint8Array(await chosen.arrayBuffer()));
+        onLoad({ name: chosen.name, result, octave: "uma abaixo", tuning: "Padrão", edits: {} });
       }} /></label>
       <p className={css.legend}>O arquivo é lido no navegador e não é enviado. <a href={`${import.meta.env.BASE_URL}esboco.html`}>Ver o esboço do editor</a>.</p>
       {file && !file.result.ok && <p role="alert">Não foi possível abrir: {file.result.error.code}.</p>}
@@ -70,11 +99,22 @@ export function Composer({ file, onLoad }: { file: Loaded | null; onLoad: (f: Lo
             {score.tracks.length > 1 && ` · mostrando só a 1ª de ${score.tracks.length} faixas`}</p>
           <div className={css.bar}>
             <button type="button" className={css.play} onClick={toggle} aria-label={playing ? "parar" : "tocar"}>{playing ? "■" : "▶"}</button>
-            <OptionGroup label="oitava" options={Object.keys(OCTAVES) as (keyof typeof OCTAVES)[]} value={octave} onChange={setOctave} />
-            <OptionGroup label="afinação" options={["Padrão", "Drop D"]} value={tuning} onChange={setTuning} />
+            <OptionGroup label="oitava" options={Object.keys(OCTAVES) as (keyof typeof OCTAVES)[]} value={octave} onChange={(v) => change({ octave: v })} />
+            <OptionGroup label="afinação" options={["Padrão", "Drop D"]} value={tuning} onChange={(v) => change({ tuning: v })} />
             <button type="button" className={css.end} onClick={download}>⤓ exportar MusicXML</button>
           </div>
           {missing > 0 && <p role="alert" className={css.warn}>⚠ {missing} notas fora do alcance (marcadas com ×).</p>}
+          <div className={css.picker}>
+            {!current ? <span>Clique num número para escolher a corda (↑ ↓ trocam).</span> : (<>
+              <span>Nota selecionada:</span>
+              {alternatives.map((a) => (
+                <button key={a.string} type="button" aria-pressed={a.string === current.string} onClick={() => choose(a)}>
+                  {a.string}ª · casa {a.fret}
+                </button>
+              ))}
+              {file?.edits[current.id] && <button type="button" onClick={() => choose()}>voltar à sugestão</button>}
+            </>)}
+          </div>
           <div className={css.tab}>
             {score.measures.map((m, i) => (
               <button key={m.start} type="button" aria-pressed={selected === i} aria-label={`compasso ${i + 1}`}
@@ -85,7 +125,10 @@ export function Composer({ file, onLoad }: { file: Loaded | null; onLoad: (f: Lo
                   <line x1="220" x2="220" y1="20" y2="75" />
                   {notes.filter((n) => n.start >= m.start && n.start < m.start + m.duration).map((n) => (
                     <text key={n.id} x={8 + ((n.start - m.start) / m.duration) * 205}
-                      y={n.string ? 13 + n.string * 11 : 10} className={n.fret === undefined ? css.lost : css.fret}>
+                      y={n.string ? 13 + n.string * 11 : 10}
+                      onClick={(e) => { e.stopPropagation(); setNote(n.id); }}
+                      className={[n.fret === undefined ? css.lost : css.fret, n.id === note ? css.picked : "",
+                        n.positionSource === "manual" ? css.manual : ""].join(" ")}>
                       {n.fret ?? "×"}
                     </text>
                   ))}

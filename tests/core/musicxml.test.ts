@@ -30,7 +30,6 @@ describe("exportMusicXml", () => {
     expect(xml).toContain("<sign>TAB</sign>");
     expect(xml).toContain("<step>B</step><alter>-1</alter><octave>4</octave>");
     expect(xml).toContain("<string>1</string><fret>1</fret>");
-    expect(xml).toContain("<part-name>A &amp; B</part-name>");
     expect(xml).not.toContain("<print");
   });
   it("liga a nota que atravessa a barra", () => {
@@ -44,4 +43,12 @@ describe("exportMusicXml", () => {
     expect(voiceTotals(xml)).toEqual([1920, 1920, 1920, 1920]);
     expect(xml.match(/<chord\/>/g)).toHaveLength(2);
   });
+});
+
+it("declara violão clássico, não o instrumento do arquivo de origem", () => {
+  const xml = exportMusicXml(score([note(0, 1920, 65)]));
+  expect(xml).toContain("<part-name>Violão clássico</part-name>");
+  expect(xml).toContain("<instrument-sound>pluck.guitar.nylon-string</instrument-sound>");
+  expect(xml).toContain("<midi-program>25</midi-program>");
+  expect(xml).not.toContain("A &amp; B");
 });
