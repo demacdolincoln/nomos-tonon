@@ -71,3 +71,15 @@ line.edge { fill: none; }
 .neck.compact { min-width: 0; }
 .header { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; }
 .page .play { font-size: var(--text-sm); color: var(--color-accent); }
+.views { display: flex; justify-content: flex-end; }
+.borrowed circle { stroke: var(--color-text-2); stroke-dasharray: 4 3; }
+.borrowed text { fill: var(--color-text); }
+.dominant { cursor: pointer; }
+.dominant line { stroke: var(--color-text-muted); }
+.dominant rect { fill: var(--color-surface-alt); stroke: transparent; }
+.dominant text { fill: var(--color-text); font-size: 10px; text-anchor: middle; }
+.dominant.chosen rect, .node.chosen circle { stroke: var(--color-accent); stroke-width: 2; }
+.head { fill: var(--color-text-muted); }
+.note[data-out] { background: var(--color-warn-bg); color: var(--color-text); outline: 1px dashed var(--color-warn); }
+.page .extra button { background: var(--color-surface-alt); border-radius: var(--radius-chip); padding: 1px 5px; margin: 0 4px 4px 0; }
+.page .extra button[aria-pressed="true"] { background: var(--color-accent-bg); }

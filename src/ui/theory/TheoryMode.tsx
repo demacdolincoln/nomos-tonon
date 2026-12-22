@@ -6,7 +6,7 @@ import { Circle } from "./Circle";
 import { cagedWindows, compactRange, notesPerString } from "../../core/theory/positions";
 import { chordShapes } from "../../core/theory/shapes";
 import { ChordDiagram } from "./ChordDiagram";
-import { borrowedChords, functions, keySignature, secondaryDominants } from "../../core/theory/harmony";
+import { borrowedChords, functions, keySignature, secondaryDominantChords } from "../../core/theory/harmony";
 import { Compare, ScaleArcs } from "./SidePanels";
 import { MOODS } from "../../core/theory/moods";
 import { parseKey } from "../../core/theory/parseKey";
@@ -14,6 +14,7 @@ import { KeySignature } from "../shared/KeySignature";
 import { chordEvents, scaleEvents } from "../../services/audio";
 import { SHORTCUTS } from "../shared/shortcuts";
 import { usePlayback } from "./usePlayback";
+import type { ExtraChord } from "./ChordCircle";
 import css from "../app.module.css";
 
 const MODE_NAMES: Record<Mode, string> = {
@@ -36,6 +37,7 @@ export function TheoryMode() {
   const [show, setShow] = useState<"escala" | "tríade" | "fundamental">("escala");
   const [label, setLabel] = useState<"grau" | "nota">("grau");
   const [compact, setCompact] = useState(false);
+  const [extra, setExtra] = useState<ExtraChord | null>(null);
   const scale = buildScale(tonic, mode);
   const chords = diatonicChords(tonic, mode);
   const name = (pc: number) => noteName(pc, tonic, mode);
@@ -58,11 +60,17 @@ export function TheoryMode() {
   const systemFrets = windows[0] ?? chosen.map((c) => c[1]);
   const [first, last] = compact ? compactRange([...systemFrets]) : [0, 15];
   const shown = (fret: number) => fret >= first && fret <= last;
+  const selectExtra = (c: ExtraChord) => {
+    const same = extra?.name === c.name && extra.role === c.role;
+    setExtra(same ? null : c);
+    setChord(null);
+    setShow(same ? "escala" : "tríade");
+  };
   // O sistema filtra só a exibição "escala"; tríade e fundamental mostram todas as suas notas.
   const visible = (degree: number, pc: number, s: number, fret: number) => {
+    if (show === "tríade") return (extra ?? selected ?? chords[0])?.tones.includes(pc) ?? false;
     if (degree < 0) return false;
     if (show === "fundamental") return degree === 0;
-    if (show === "tríade") return chords[chord ?? 0]?.tones.includes(pc) ?? false;
     return inSystem(s, fret);
   };
 
@@ -70,12 +78,14 @@ export function TheoryMode() {
   const selectChord = (i: number) => {
     const next = chord === i ? null : i;
     setChord(next);
+    setExtra(null);
     setShow(next === null ? "escala" : "tríade");
   };
   const changeKey = (t: number, m: Mode) => {
     setTonic(t);
     setMode(m);
     setChord(null);
+    setExtra(null);
     setShow("escala");
   };
 
@@ -83,7 +93,8 @@ export function TheoryMode() {
   const count = Math.abs(signature);
   const accidentals = (signature > 0 ? "F♯ C♯ G♯ D♯ A♯ E♯ B♯" : "B♭ E♭ A♭ D♭ G♭ C♭ F♭").split(" ").slice(0, count).join(" ");
   const roles = functions(mode);
-  const current = selected ?? chords[0]!;
+  const current = extra ?? selected ?? chords[0]!;
+  const quality = /(m|°|\+)7?$/.exec(current.name)?.[1] ?? "";
 
   const { playing, toggle, stop } = usePlayback();
   const playChord = () => toggle("acorde", chordEvents(current.tones));
@@ -129,7 +140,8 @@ export function TheoryMode() {
       </div>
       <div className={css.center}>
         <section className={css.card}>
-          <Circle tonic={tonic} mode={mode} chord={chord} onChange={changeKey} />
+          <Circle tonic={tonic} mode={mode} chord={chord} extra={extra} onChange={changeKey}
+            onChord={selectChord} onExtra={selectExtra} />
         </section>
         <section className={css.card}>
           Campo harmônico
@@ -142,8 +154,16 @@ export function TheoryMode() {
           </div>
           <p className={css.legend}>{roles ? "T = tônica, S = subdominante, D = dominante" : "Funções T, S, D só em maior e menor natural."}</p>
           <div className={css.extra}>
-            <div>Dominantes secundários<p>{secondaryDominants(tonic, mode).map((d) => <span key={d}>{d}</span>)}</p></div>
-            <div>Empréstimo modal<p>{borrowedChords(tonic, mode).map((c) => <span key={c.name}>{c.name} · {c.numeral}</span>)}</p></div>
+            <div>Dominantes secundários<p>{secondaryDominantChords(tonic, mode).map((d) => {
+              const role = `dominante de ${chords[d.target]?.name}`;
+              return <button key={d.target} type="button" aria-pressed={extra?.role === role}
+                onClick={() => selectExtra({ name: d.name, tones: d.tones, role })}>{d.name}→{chords[d.target]?.name}</button>;
+            })}</p></div>
+            <div>Empréstimo modal<p>{borrowedChords(tonic, mode).map((c) => {
+              const role = `empréstimo ${c.numeral}`;
+              return <button key={c.name} type="button" aria-pressed={extra?.role === role}
+                onClick={() => selectExtra({ name: c.name, tones: c.tones, role })}>{c.name} · {c.numeral}</button>;
+            })}</p></div>
           </div>
         </section>
       </div>
@@ -151,9 +171,9 @@ export function TheoryMode() {
         <section className={css.card}>
           <b>{current.name}</b> <button type="button" className={css.play} onClick={playChord} title={`tocar o acorde (${SHORTCUTS.play.label})`}
               aria-label={playing === "acorde" ? "parar" : "tocar o acorde"}>{playing === "acorde" ? "■" : "▶"}</button>
-          <p>{current.numeral}{roles ? ` · ${{ T: "tônica", S: "subdominante", D: "dominante" }[roles[chord ?? 0] as "T" | "S" | "D"]}` : ""}</p>
+          <p>{extra ? extra.role : `${chords[chord ?? 0]?.numeral}${roles ? ` · ${{ T: "tônica", S: "subdominante", D: "dominante" }[roles[chord ?? 0] as "T" | "S" | "D"]}` : ""}`}</p>
           <p>Notas: {current.tones.map(name).join(" – ")}</p>
-          <p>Graus: {current.tones.map((pc) => scale.indexOf(pc) + 1).join(" – ")}</p>
+          <p>Graus: {current.tones.map((pc) => scale.indexOf(pc) + 1 || "fora").join(" – ")}</p>
         </section>
         <section className={css.card}>
           Formas no braço
@@ -161,9 +181,10 @@ export function TheoryMode() {
             {Object.keys(TUNINGS).map((t) => <option key={t}>{t}</option>)}
           </select></label>
           <div className={css.chips}>
-            {chordShapes(TUNINGS[tuning], current.tones[0] ?? 0, /[m°+]$/.exec(current.name)?.[0] ?? "")
+            {chordShapes(TUNINGS[tuning], current.tones[0] ?? 0, quality)
               .map((shape) => <ChordDiagram key={shape.name} {...shape} />)}
-            {current.name.endsWith("+") && <span>Acorde aumentado: sem forma pronta.</span>}
+            {current.name.endsWith("7") && <span>Formas sem a 7ª.</span>}
+            {quality === "+" && <span>Acorde aumentado: sem forma pronta.</span>}
           </div>
         </section>
       </div>
@@ -189,9 +210,9 @@ export function TheoryMode() {
                   <td key={fret} data-nut={fret === 0 || undefined} className={region(fret) ? css.region : undefined}>
                     {((s === 2 && [3, 5, 7, 9, 15].includes(fret)) || ((s === 1 || s === 3) && fret === 12)) &&
                       !visible(degree, pc, 5 - s, fret) && <i className={css.inlay} />}{visible(degree, pc, 5 - s, fret) && (
-                    <span className={degree === 0 ? css.tonic : css.note} title={name(pc)}
-                      style={{ background: DEGREE_COLORS[degree], color: degreeText(degree) }}>
-                      {label === "grau" ? degree + 1 : name(pc)}
+                    <span className={degree === 0 ? css.tonic : css.note} title={name(pc)} data-out={degree < 0 || undefined}
+                      style={degree < 0 ? undefined : { background: DEGREE_COLORS[degree], color: degreeText(degree) }}>
+                      {label === "grau" && degree >= 0 ? degree + 1 : name(pc)}
                     </span>
                   )}</td>
                 ))}</tr>
@@ -201,7 +222,7 @@ export function TheoryMode() {
         </div>
         <p className={css.legend}>
           Graus: {scale.map((_, i) => <span key={i}><i style={{ background: DEGREE_COLORS[i] }} /> {i + 1} </span>)}· anel duplo = tônica.
-          {show === "tríade" ? ` Tríade: ${chords[chord ?? 0]?.name}.` : ""}
+          {show === "tríade" ? ` Acorde: ${current.name}. Contorno tracejado = fora da escala.` : ""}
         </p>
       </section>
       </div>
