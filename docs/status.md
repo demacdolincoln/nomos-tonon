@@ -15,7 +15,7 @@
 
 ## Próximo passo exato
 
-- M3: digitação sugerida e visualização em tablatura feitas (sem ritmo, sem edição, sem salvar). Avaliar a digitação tocando. Depois: exportação MusicXML (M4).
+- M3: digitação sugerida e visualização em tablatura feitas (sem ritmo, sem edição, sem salvar). Avaliar a digitação tocando. M4: exportação MusicXML feita; falta conferir no MuseScore 4 e Mobile.
 - Teste local com o MIDI do usuário (An Dro): 561 notas, 48 compassos, uma voz, sem avisos. O arquivo não está no repositório.
 
 ## Decisões recentes
@@ -30,5 +30,7 @@
 - Ver a lista P1–P9 em `docs/roadmap.md`.
 
 ## Verificações manuais
+
+- MusicXML lido pelo music21: 48 compassos completos, 561 notas por pauta. MuseScore ainda não testado.
 
 Nenhuma realizada nesta fase.

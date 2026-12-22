@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { suggestFingering } from "../../core/fingering/suggest";
 import { importMidi, type ImportResult } from "../../core/formats/midi";
+import { exportMusicXml } from "../../core/formats/musicxml";
 import { player } from "../../services/audio";
 import { OptionGroup } from "../shared/OptionGroup";
 import { SHORTCUTS } from "../shared/shortcuts";
@@ -29,6 +30,16 @@ export function Composer({ file, onLoad }: { file: Loaded | null; onLoad: (f: Lo
     const from = measure?.start ?? 0;
     player.play(chosen.map((n) => ({ midi: n.pitch, tick: n.start - from, duration: n.duration })), score?.tempos[0]?.bpm);
     setPlaying(true);
+  };
+  const download = () => {
+    if (!score?.tracks[0] || !file) return;
+    const title = file.name.replace(/\.midi?$/i, "");
+    const xml = exportMusicXml({ ...score, tracks: [{ ...score.tracks[0], tuning: { name: tuning, strings: TUNINGS[tuning] }, notes }] }, title);
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(new Blob([xml], { type: "application/vnd.recordare.musicxml+xml" }));
+    link.download = `${title}.musicxml`;
+    link.click();
+    URL.revokeObjectURL(link.href);
   };
   useEffect(() => () => player.stop(), []);
   useEffect(() => { player.stop(); setPlaying(false); }, [file, octave, tuning, selected]);
@@ -61,6 +72,7 @@ export function Composer({ file, onLoad }: { file: Loaded | null; onLoad: (f: Lo
             <button type="button" className={css.play} onClick={toggle} aria-label={playing ? "parar" : "tocar"}>{playing ? "■" : "▶"}</button>
             <OptionGroup label="oitava" options={Object.keys(OCTAVES) as (keyof typeof OCTAVES)[]} value={octave} onChange={setOctave} />
             <OptionGroup label="afinação" options={["Padrão", "Drop D"]} value={tuning} onChange={setTuning} />
+            <button type="button" className={css.end} onClick={download}>⤓ exportar MusicXML</button>
           </div>
           {missing > 0 && <p role="alert" className={css.warn}>⚠ {missing} notas fora do alcance (marcadas com ×).</p>}
           <div className={css.tab}>
