@@ -96,7 +96,7 @@ export function exportMusicXml(score: Score, title = "Sem título"): string {
     return `<measure number="${i + 1}">${head}${parts.join(`<backup><duration>${m.duration}</duration></backup>`)}</measure>`;
   });
   return `<?xml version="1.0" encoding="UTF-8"?>
-<score-partwise version="4.0"><work><work-title>${escape(title)}</work-title></work><part-list><score-part id="P1"><part-name>${escape(track.name)}</part-name></score-part></part-list><part id="P1">
+<score-partwise version="4.0"><work><work-title>${escape(title)}</work-title></work><part-list><score-part id="P1"><part-name>Violão clássico</part-name><part-abbreviation>Vl.</part-abbreviation><score-instrument id="P1-I1"><instrument-name>Violão clássico</instrument-name><instrument-sound>pluck.guitar.nylon-string</instrument-sound></score-instrument><midi-instrument id="P1-I1"><midi-channel>1</midi-channel><midi-program>25</midi-program></midi-instrument></score-part></part-list><part id="P1">
 ${measures.join("\n")}
 </part></score-partwise>
 `;
