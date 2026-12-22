@@ -105,3 +105,7 @@ line.edge { fill: none; }
   border-radius: 50%; background: var(--color-knob); transition: transform var(--motion-fast); }
 .toggle input:checked { background: var(--color-success); }
 .toggle input:checked::after { transform: translateX(10px); }
+.rhythm { fill: var(--color-text-2); }
+.tab .rhythm line { stroke: var(--color-text-2); }
+.rhythm .stroke { fill: none; stroke: var(--color-text-2); stroke-width: 1.2; }
+.tab .rhythm line.beam { stroke-width: 2.5; }

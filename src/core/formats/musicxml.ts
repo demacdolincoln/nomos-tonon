@@ -1,68 +1,32 @@
-import { PPQ, type Note, type Score, type Track } from "../model/score";
+import { measureRhythm, spans, type Span } from "../model/rhythm";
+import { PPQ, type Score, type Track } from "../model/score";
 
-const GRID = 60; // fusa; quiálteras ainda não são tratadas
-const VALUES: [number, string, boolean][] = [
-  [1920, "whole", false], [1440, "half", true], [960, "half", false], [720, "quarter", true], [480, "quarter", false],
-  [360, "eighth", true], [240, "eighth", false], [180, "16th", true], [120, "16th", false], [60, "32nd", false],
-];
 const SHARPS = "C C# D D# E F F# G G# A A# B".split(" ");
 const FLATS = "C Db D Eb E F Gb G Ab A Bb B".split(" ");
 // XML não aceita caracteres de controle, comuns em nomes de faixa de MIDI.
 const escape = (text: string) => [...text].filter((c) => c >= " ").join("")
   .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-const snap = (tick: number) => Math.round(tick / GRID) * GRID;
-
 function pitchXml(midi: number, flats: boolean) {
   const [step = "C", sign] = (flats ? FLATS : SHARPS)[midi % 12] ?? "C";
   const alter = sign ? `<alter>${sign === "#" ? 1 : -1}</alter>` : "";
   return `<pitch><step>${step}</step>${alter}<octave>${Math.floor(midi / 12) - 1}</octave></pitch>`;
 }
 
-interface Span { start: number; end: number; notes: Note[] }
-
-/** Grupos de uma voz, ajustados à grade e sem sobreposição. */
-function spans(notes: Note[]): Span[] {
-  const byStart = new Map<number, Span>();
-  for (const note of notes) {
-    const start = snap(note.start);
-    const end = Math.max(start + GRID, snap(note.start + note.duration));
-    const span = byStart.get(start) ?? { start, end, notes: [] };
-    span.end = Math.min(span.end, end);
-    span.notes.push(note);
-    byStart.set(start, span);
-  }
-  const list = [...byStart.values()].sort((a, b) => a.start - b.start);
-  list.forEach((span, i) => { span.end = Math.min(span.end, list[i + 1]?.start ?? span.end); });
-  return list;
-}
-
 /** Uma voz de um compasso, numa das pautas (1 = notação, 2 = tablatura). */
 function voiceXml(list: Span[], from: number, to: number, voice: number, staff: 1 | 2, flats: boolean) {
   let out = "";
-  const write = (begin: number, end: number, span?: Span) => {
-    for (let at = begin; at < end; ) {
-      const [length, type, dot] = VALUES.find(([v]) => v <= end - at) ?? VALUES[VALUES.length - 1]!;
-      const tail = `<duration>${length}</duration>`;
-      const shape = `<voice>${voice}</voice><type>${type}</type>${dot ? "<dot/>" : ""}`;
-      if (!span) out += `<note><rest/>${tail}${shape}<staff>${staff}</staff></note>`;
-      span?.notes.forEach((note, i) => {
-        const ties = [...(at > span.start ? ["stop"] : []), ...(at + length < span.end ? ["start"] : [])];
-        const position = staff === 2 && note.string !== undefined
-          ? `<technical><string>${note.string}</string><fret>${note.fret}</fret></technical>` : "";
-        const notations = ties.map((t) => `<tied type="${t}"/>`).join("") + position;
-        out += `<note>${i ? "<chord/>" : ""}${pitchXml(note.pitch, flats)}${tail}${ties.map((t) => `<tie type="${t}"/>`).join("")}${shape}<staff>${staff}</staff>${notations ? `<notations>${notations}</notations>` : ""}</note>`;
-      });
-      at += length;
-    }
-  };
-  let cursor = from;
-  for (const span of list.filter((s) => s.end > from && s.start < to)) {
-    const begin = Math.max(span.start, from);
-    write(cursor, begin);
-    write(begin, Math.min(span.end, to), span);
-    cursor = Math.min(span.end, to);
+  for (const item of measureRhythm(list, from, to)) {
+    const tail = `<duration>${item.length}</duration>`;
+    const shape = `<voice>${voice}</voice><type>${item.type}</type>${item.dot ? "<dot/>" : ""}`;
+    if (item.rest) out += `<note><rest/>${tail}${shape}<staff>${staff}</staff></note>`;
+    item.notes.forEach((note, i) => {
+      const ties = [...(item.tied ? ["stop"] : []), ...(item.tieNext ? ["start"] : [])];
+      const position = staff === 2 && note.string !== undefined
+        ? `<technical><string>${note.string}</string><fret>${note.fret}</fret></technical>` : "";
+      const notations = ties.map((t) => `<tied type="${t}"/>`).join("") + position;
+      out += `<note>${i ? "<chord/>" : ""}${pitchXml(note.pitch, flats)}${tail}${ties.map((t) => `<tie type="${t}"/>`).join("")}${shape}<staff>${staff}</staff>${notations ? `<notations>${notations}</notations>` : ""}</note>`;
+    });
   }
-  write(cursor, to);
   return out;
 }
 

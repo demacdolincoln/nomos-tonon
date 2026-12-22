@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { spans } from "../../core/model/rhythm";
 import { suggestFingering } from "../../core/fingering/suggest";
 import { importMidi, type ImportResult } from "../../core/formats/midi";
 import { exportMusicXml } from "../../core/formats/musicxml";
@@ -6,6 +7,7 @@ import { player } from "../../services/audio";
 import { OptionGroup } from "../shared/OptionGroup";
 import { SHORTCUTS } from "../shared/shortcuts";
 import { Switch } from "../shared/Switch";
+import { Rhythm, timeX } from "./Rhythm";
 import css from "../app.module.css";
 
 const TUNINGS = { "Padrão": [40, 45, 50, 55, 59, 64], "Drop D": [38, 45, 50, 55, 59, 64] };
@@ -45,6 +47,7 @@ export function Composer({ file, onLoad, saving }: Props) {
     else delete edits[current.id];
     onLoad({ ...file, edits });
   };
+  const voices = useMemo(() => [spans(notes.filter((n) => n.voice === 1)), spans(notes.filter((n) => n.voice === 2))] as const, [notes]);
   const missing = notes.filter((n) => n.fret === undefined).length;
 
   const toggle = () => {
@@ -127,12 +130,13 @@ export function Composer({ file, onLoad, saving }: Props) {
             {score.measures.map((m, i) => (
               <button key={m.start} type="button" aria-pressed={selected === i} aria-label={`compasso ${i + 1}`}
                 onClick={() => setSelected(selected === i ? null : i)}>
-                <svg viewBox="0 0 220 84">
-                  <text x="2" y="9" className={css.number}>{i + 1}</text>
+                <svg viewBox={voices[1].length ? "0 -24 220 132" : "0 0 220 108"}>
+                  <Rhythm voices={voices} measure={m} />
+                  <text x="2" y={voices[1].length ? -14 : 9} className={css.number}>{i + 1}</text>
                   {[0, 1, 2, 3, 4, 5].map((s) => <line key={s} x1="0" x2="220" y1={20 + s * 11} y2={20 + s * 11} />)}
                   <line x1="220" x2="220" y1="20" y2="75" />
                   {notes.filter((n) => n.start >= m.start && n.start < m.start + m.duration).map((n) => (
-                    <text key={n.id} x={8 + ((n.start - m.start) / m.duration) * 205}
+                    <text key={n.id} x={timeX(n.start, m)}
                       y={n.string ? 13 + n.string * 11 : 10}
                       onClick={(e) => { e.stopPropagation(); setNote(n.id); }}
                       className={[n.fret === undefined ? css.lost : css.fret, n.id === note ? css.picked : "",
