@@ -36,3 +36,11 @@ Limitar candidatos a aproximadamente 200 posições em acordes densos.
 - Mudar a afinação não altera notas ou pitches.
 - Posição manual incompatível é sinalizada.
 - MIDI não fornece corda ou casa.
+
+## Algoritmo (primeira versão)
+
+1. Agrupar as notas por início. Cada grupo recebe até 200 candidatos: uma posição por nota, cordas distintas, extensão máxima de 4 casas (cordas soltas não contam). Casas de 0 a 19, relativas ao capo.
+2. Programação dinâmica (Viterbi). Custo do candidato: `0,15 × soma das casas + extensão`, mais `0,3` por casa acima da 7ª. Custo da troca: distância entre as posições da mão (menor casa pressionada); grupos só com cordas soltas mantêm a posição anterior.
+3. Grupo sem candidato (nota fora do alcance ou acorde impossível) fica sem corda e casa e é sinalizado.
+
+Limitações: não considera dedos, notas ainda soando nem ligados. Os pesos são iniciais.

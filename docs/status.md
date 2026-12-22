@@ -15,7 +15,7 @@
 
 ## Próximo passo exato
 
-- M1 (modelo e importação MIDI) aguarda revisão. Depois: M3 (digitação, com transposição de oitava), que depende de definir o algoritmo em `docs/fingering.md`.
+- M3: digitação sugerida e visualização em tablatura feitas (sem ritmo, sem edição, sem salvar). Avaliar a digitação tocando. Depois: exportação MusicXML (M4).
 - Teste local com o MIDI do usuário (An Dro): 561 notas, 48 compassos, uma voz, sem avisos. O arquivo não está no repositório.
 
 ## Decisões recentes

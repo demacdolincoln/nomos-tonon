@@ -1,0 +1,26 @@
+import { describe, expect, it } from "vitest";
+import { suggestFingering } from "../../src/core/fingering/suggest";
+
+const STD = { name: "Padrão", strings: [40, 45, 50, 55, 59, 64] };
+const notes = (...list: [number, number][]) =>
+  list.map(([start, pitch], i) => ({ id: String(i), start, duration: 480, pitch, voice: 1 as const }));
+const positions = (r: ReturnType<typeof suggestFingering>) => r.map((n) => [n.string, n.fret]);
+
+describe("suggestFingering", () => {
+  it("prefere casas baixas e cordas soltas", () => {
+    expect(positions(suggestFingering(notes([0, 64], [480, 65], [960, 67]), STD, 0))).toEqual([[1, 0], [1, 1], [1, 3]]);
+  });
+  it("usa cordas distintas num acorde", () => {
+    expect(positions(suggestFingering(notes([0, 48], [0, 52], [0, 55]), STD, 0))).toEqual([[5, 3], [4, 2], [3, 0]]);
+  });
+  it("respeita afinação e capo, e a altura sempre confere", () => {
+    const dropD = { name: "Drop D", strings: [38, 45, 50, 55, 59, 64] };
+    expect(positions(suggestFingering(notes([0, 38]), dropD, 0))).toEqual([[6, 0]]);
+    for (const n of suggestFingering(notes([0, 60], [480, 72]), STD, 2)) {
+      expect((STD.strings[6 - n.string!] ?? 0) + 2 + n.fret!).toBe(n.pitch);
+    }
+  });
+  it("deixa sem posição o que não cabe no violão", () => {
+    expect(positions(suggestFingering(notes([0, 30], [480, 90]), STD, 0))).toEqual([[undefined, undefined], [undefined, undefined]]);
+  });
+});
