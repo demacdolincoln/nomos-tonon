@@ -97,14 +97,14 @@ function read(data: Uint8Array): { score: Score; warnings: ImportWarning[] } {
     }
     for (const [key, starts] of open) for (const start of starts) {
       warnings.push({ code: "note_without_end", tick: start });
-      close(key % 128, start);
+      part.notes.push({ pitch: key % 128, start, duration: Math.max(PPQ, tick() - start) });
     }
     at = end;
     if (part.notes.length > 0) parts.push(part);
   }
   if (parts.length === 0) throw new ImportError("no_notes", at);
 
-  const tracks: Track[] = parts.map((part, t) => ({
+  const tracks: Track[] = withDurations(parts, warnings).map((part, t) => ({
     name: part.name,
     tuning: { name: "Padrão", strings: [40, 45, 50, 55, 59, 64] },
     capo: 0,
@@ -125,24 +125,44 @@ function read(data: Uint8Array): { score: Score; warnings: ImportWarning[] } {
   };
 }
 
-/** Voz 1, salvo sobreposição; notas com mesmo início e duração formam acorde. */
-function voices(notes: Raw[], warnings: ImportWarning[]): (Raw & { voice: 1 | 2 })[] {
-  const active: (Raw | undefined)[] = [];
-  let warned = false;
-  return [...notes].sort((a, b) => a.start - b.start || a.pitch - b.pitch).map((note) => {
-    const free = (v: number) => {
-      const other = active[v];
-      return !other || other.start + other.duration <= note.start ||
-        (other.start === note.start && other.duration === note.duration);
-    };
-    const index = free(0) ? 0 : 1;
-    if (index === 1 && !free(1) && !warned) {
-      warnings.push({ code: "extra_voices", tick: note.start });
-      warned = true;
-    }
-    active[index] = note;
-    return { ...note, voice: index === 0 ? 1 : 2 };
+type Part = { name: string; notes: Raw[] };
+
+/** Alguns exportadores desligam cada nota no instante em que ela liga. */
+function withDurations(parts: Part[], warnings: ImportWarning[]): Part[] {
+  const broken = (p: Part) => p.notes.filter((n) => n.duration <= 1).length > p.notes.length / 2;
+  const valid = parts.filter((p) => !broken(p));
+  if (valid.length === parts.length) return parts;
+  if (valid.length > 0) {
+    warnings.push({ code: "track_without_durations", tick: 0 });
+    return valid;
+  }
+  warnings.push({ code: "durations_estimated", tick: 0 });
+  return parts.map((p) => {
+    const starts = [...new Set(p.notes.map((n) => n.start))].sort((a, b) => a - b);
+    return { ...p, notes: p.notes.map((n) => ({ ...n, duration: (starts[starts.indexOf(n.start) + 1] ?? n.start + PPQ) - n.start })) };
   });
+}
+
+/** Entre notas que soam juntas sem serem um acorde, as graves vão para a voz 2. */
+function voices(notes: Raw[], warnings: ImportWarning[]): (Raw & { voice: 1 | 2 })[] {
+  const snap = (tick: number) => Math.round(tick / 60) * 60;
+  const spans = [...notes].sort((a, b) => a.start - b.start || a.pitch - b.pitch)
+    .map((note) => ({ note, start: snap(note.start), end: Math.max(snap(note.start) + 60, snap(note.start + note.duration)) }));
+  const result = spans.map((a) => {
+    let higher = 0;
+    let lower = 0;
+    for (const b of spans) {
+      const chord = a.start === b.start && a.end === b.end;
+      if (chord || b.start >= a.end || a.start >= b.end) continue;
+      if (b.note.pitch > a.note.pitch) higher++;
+      if (b.note.pitch < a.note.pitch) lower++;
+    }
+    return { ...a, voice: (higher > lower ? 2 : 1) as 1 | 2 };
+  });
+  const clash = result.find((a, i) => result.slice(i + 1).some((b) =>
+    a.voice === b.voice && a.start < b.start && b.start < a.end));
+  if (clash) warnings.push({ code: "extra_voices", tick: clash.note.start });
+  return result.map(({ note, voice }) => ({ ...note, voice }));
 }
 
 /** Mudanças de fórmula no meio de um compasso valem a partir do seguinte. */

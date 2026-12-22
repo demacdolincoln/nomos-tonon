@@ -18,7 +18,7 @@ function Rest({ item, x, y }: { item: Item; x: number; y: number }) {
   );
 }
 
-/** Voz 1 abaixo da tablatura; voz 2 acima. */
+/** Com duas vozes: melodia acima da tablatura e baixo abaixo. */
 export function Rhythm({ voices, measure }: { voices: readonly Span[][]; measure: Measure }) {
   const end = measure.start + measure.duration;
   const [beats, unit] = measure.timeSignature;
@@ -30,7 +30,7 @@ export function Rhythm({ voices, measure }: { voices: readonly Span[][]; measure
         const items = measureRhythm(list, measure.start, end);
         const groups = beamGroups(items, measure.start, beat);
         const beamed = new Set(groups.flat());
-        const up = voice === 1;
+        const up = voice === 0 && voices[1]!.length > 0;
         const tip = up ? -6 : 101;
         const base = up ? 8 : 82;
         const step = up ? 4 : -4;
@@ -38,7 +38,7 @@ export function Rhythm({ voices, measure }: { voices: readonly Span[][]; measure
           <g key={voice}>
             {items.map((item) => {
               const x = timeX(item.start, measure);
-              if (item.rest) return <Rest key={item.start} item={item} x={x} y={(base + tip) / 2} />;
+              if (item.rest) return voice === 1 ? null : <Rest key={item.start} item={item} x={x} y={(base + tip) / 2} />;
               return (
                 <g key={item.start}>
                   {item.length < 1920 && <line x1={x} x2={x} y1={item.length >= 960 ? (base + tip) / 2 : base} y2={tip} />}

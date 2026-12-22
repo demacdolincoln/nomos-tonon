@@ -5,6 +5,7 @@ export interface Project {
   score: Score;
   octave: "uma abaixo" | "original" | "uma acima";
   tuning: "Padrão" | "Drop D";
+  track?: number;
   edits: Record<string, { string: number; fret: number }>;
 }
 export interface Backend {

@@ -64,3 +64,9 @@ export function suggestFingering(notes: Note[], tuning: Tuning, capo: number): N
     return spot ? { ...note, ...spot, positionSource: "suggested" as const } : note;
   });
 }
+
+/** Deslocamento de oitava (-12, 0, +12) com menos notas fora do violão. */
+export function bestShift(pitches: number[]): -12 | 0 | 12 {
+  const outside = (shift: number) => pitches.filter((p) => p + shift < 40 || p + shift > 64 + MAX_FRET).length;
+  return ([0, -12, 12] as const).reduce<-12 | 0 | 12>((best, s) => (outside(s) < outside(best) ? s : best), 0);
+}

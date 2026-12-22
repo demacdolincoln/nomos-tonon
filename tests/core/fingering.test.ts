@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { suggestFingering } from "../../src/core/fingering/suggest";
+import { bestShift, suggestFingering } from "../../src/core/fingering/suggest";
 
 const STD = { name: "Padrão", strings: [40, 45, 50, 55, 59, 64] };
 const notes = (...list: [number, number][]) =>
@@ -31,4 +31,10 @@ it("mantém a posição escolhida à mão e recalcula o resto em volta", () => {
   const result = suggestFingering(locked, STD, 0);
   expect(positions(result)).toEqual([[2, 5], [2, 6]]);
   expect(result.map((n) => n.positionSource)).toEqual(["manual", "suggested"]);
+});
+
+it("escolhe a oitava com menos notas fora do violão, preferindo a original", () => {
+  expect(bestShift([40, 64, 83])).toBe(0);
+  expect(bestShift([58, 72, 84])).toBe(-12);
+  expect(bestShift([28, 30, 50])).toBe(12);
 });
