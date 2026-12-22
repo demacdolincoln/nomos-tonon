@@ -5,6 +5,7 @@ import { exportMusicXml } from "../../core/formats/musicxml";
 import { player } from "../../services/audio";
 import { OptionGroup } from "../shared/OptionGroup";
 import { SHORTCUTS } from "../shared/shortcuts";
+import { Switch } from "../shared/Switch";
 import css from "../app.module.css";
 
 const TUNINGS = { "Padrão": [40, 45, 50, 55, 59, 64], "Drop D": [38, 45, 50, 55, 59, 64] };
@@ -15,7 +16,10 @@ export interface Loaded {
   octave: keyof typeof OCTAVES; tuning: keyof typeof TUNINGS; edits: Record<string, Spot>;
 }
 
-export function Composer({ file, onLoad }: { file: Loaded | null; onLoad: (f: Loaded) => void }) {
+interface Saving { enabled: boolean; toggle: (on: boolean) => void; error: boolean }
+interface Props { file: Loaded | null; onLoad: (f: Loaded) => void; saving: Saving }
+
+export function Composer({ file, onLoad, saving }: Props) {
   const octave = file?.octave ?? "uma abaixo";
   const tuning = file?.tuning ?? "Padrão";
   const [note, setNote] = useState<string | null>(null);
@@ -73,7 +77,7 @@ export function Composer({ file, onLoad }: { file: Loaded | null; onLoad: (f: Lo
         const next = alternatives[alternatives.findIndex((a) => a.string === current.string) + step];
         if (next) choose(next);
       }
-      if (e.code !== SHORTCUTS.play.code || (e.target as HTMLElement).closest("input, select, button")) return;
+      if (e.code !== SHORTCUTS.play.code || (e.target as HTMLElement).closest("input, select, button, label")) return;
       e.preventDefault();
       toggle();
     };
@@ -83,6 +87,10 @@ export function Composer({ file, onLoad }: { file: Loaded | null; onLoad: (f: Lo
 
   return (
     <section className={css.card}>
+      <div className={css.save}>
+        <Switch label="salvar no navegador" checked={saving.enabled} onChange={saving.toggle} />
+        {saving.error && <span role="alert" className={css.warn}>Não foi possível usar o armazenamento.</span>}
+      </div>
       <label>abrir MIDI <input type="file" accept=".mid,.midi,audio/midi" onChange={async (e) => {
         const chosen = e.target.files?.[0];
         if (!chosen) return;
