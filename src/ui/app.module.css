@@ -83,3 +83,11 @@ line.edge { fill: none; }
 .note[data-out] { background: var(--color-warn-bg); color: var(--color-text); outline: 1px dashed var(--color-warn); }
 .page .extra button { background: var(--color-surface-alt); border-radius: var(--radius-chip); padding: 1px 5px; margin: 0 4px 4px 0; }
 .page .extra button[aria-pressed="true"] { background: var(--color-accent-bg); }
+.tab { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 4px 0; margin-top: 8px; }
+.page .tab button { border: 2px solid transparent; padding: 0; }
+.page .tab button[aria-pressed="true"] { background: var(--color-accent-bg); border-color: var(--color-accent); }
+.tab svg { display: block; width: 100%; }
+.tab line { stroke: var(--color-border-staff); }
+.fret, .lost { font-size: 11px; text-anchor: middle; fill: var(--color-text); paint-order: stroke; stroke: var(--color-surface); stroke-width: 3px; }
+.lost, .warn { fill: var(--color-warn); color: var(--color-warn); }
+.number { font-size: 9px; fill: var(--color-text-muted); }

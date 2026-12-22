@@ -1,0 +1,63 @@
+import type { Note, Tuning } from "../model/score";
+
+const MAX_FRET = 19;
+type Spot = { string: number; fret: number };
+type State = { spots: Spot[]; cost: number; hand: number | null; previous?: State };
+
+function candidates(pitches: number[], tuning: Tuning, capo: number): Spot[][] {
+  let result: Spot[][] = [[]];
+  for (const pitch of pitches) {
+    result = result.flatMap((spots) => tuning.strings.flatMap((open, i) => {
+      const spot = { string: 6 - i, fret: pitch - open - capo };
+      if (spot.fret < 0 || spot.fret > MAX_FRET - capo || spots.some((s) => s.string === spot.string)) return [];
+      const next = [...spots, spot];
+      const pressed = next.map((s) => s.fret).filter((f) => f > 0);
+      return pressed.length && Math.max(...pressed) - Math.min(...pressed) > 4 ? [] : [next];
+    })).slice(0, 200);
+  }
+  return result;
+}
+
+function cost(spots: Spot[]) {
+  const pressed = spots.map((s) => s.fret).filter((f) => f > 0);
+  const span = pressed.length ? Math.max(...pressed) - Math.min(...pressed) : 0;
+  return spots.reduce((sum, s) => sum + 0.15 * s.fret + 0.3 * Math.max(0, s.fret - 7), span);
+}
+
+export function suggestFingering(notes: Note[], tuning: Tuning, capo: number): Note[] {
+  const groups = new Map<number, Note[]>();
+  for (const note of [...notes].sort((a, b) => a.start - b.start || a.pitch - b.pitch)) {
+    groups.set(note.start, [...(groups.get(note.start) ?? []), note]);
+  }
+  const playable: Note[][] = [];
+  let states: State[] = [{ spots: [], cost: 0, hand: null }];
+  for (const group of groups.values()) {
+    const options = candidates(group.map((n) => n.pitch), tuning, capo);
+    if (options.length === 0) continue;
+    playable.push(group);
+    states = options.map((spots) => {
+      const pressed = spots.map((s) => s.fret).filter((f) => f > 0);
+      const hand = pressed.length ? Math.min(...pressed) : null;
+      let best: State | undefined;
+      for (const previous of states) {
+        const shift = hand === null || previous.hand === null ? 0 : Math.abs(hand - previous.hand);
+        const total = previous.cost + shift + cost(spots);
+        if (!best || total < best.cost) best = { spots, cost: total, hand: hand ?? previous.hand, previous };
+      }
+      return best!;
+    });
+  }
+  const chosen = new Map<string, Spot>();
+  let state: State | undefined = states.reduce((a, b) => (b.cost < a.cost ? b : a));
+  for (let i = playable.length - 1; i >= 0 && state; i--, state = state.previous) {
+    playable[i]?.forEach((note, n) => chosen.set(note.id, state!.spots[n]!));
+  }
+  return notes.map((original) => {
+    const note = { ...original };
+    delete note.string;
+    delete note.fret;
+    delete note.positionSource;
+    const spot = chosen.get(note.id);
+    return spot ? { ...note, ...spot, positionSource: "suggested" as const } : note;
+  });
+}
