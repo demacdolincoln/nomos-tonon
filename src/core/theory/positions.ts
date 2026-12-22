@@ -23,3 +23,10 @@ export function cagedWindows(shape: number, parentPc: number, maxFret: number): 
   const start = (a + parentPc) % 12;
   return [start, start + 12].filter((s) => s + b - a <= maxFret).map((s) => [s, s + b - a]);
 }
+
+/** Casas mostradas na visão de celular (theory.md, 7.5). */
+export function compactRange(frets: number[]): [number, number] {
+  if (frets.length === 0) return [0, 4];
+  const low = Math.min(...frets);
+  return [low <= 2 ? 0 : low, Math.max(...frets)];
+}

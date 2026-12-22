@@ -3,13 +3,14 @@ import { buildScale, diatonicChords, fretboard, MODES, noteName, pentatonic, STA
 import { DEGREE_COLORS, degreeText } from "../shared/degreeColors";
 import { OptionGroup } from "../shared/OptionGroup";
 import { Circle } from "./Circle";
-import { cagedWindows, notesPerString } from "../../core/theory/positions";
+import { cagedWindows, compactRange, notesPerString } from "../../core/theory/positions";
 import { chordShapes } from "../../core/theory/shapes";
 import { ChordDiagram } from "./ChordDiagram";
 import { borrowedChords, functions, keySignature, secondaryDominants } from "../../core/theory/harmony";
 import { Compare, ScaleArcs } from "./SidePanels";
 import { MOODS } from "../../core/theory/moods";
 import { parseKey } from "../../core/theory/parseKey";
+import { KeySignature } from "../shared/KeySignature";
 import css from "../app.module.css";
 
 const MODE_NAMES: Record<Mode, string> = {
@@ -31,6 +32,7 @@ export function TheoryMode() {
   const [position, setPosition] = useState("1");
   const [show, setShow] = useState<"escala" | "tríade" | "fundamental">("escala");
   const [label, setLabel] = useState<"grau" | "nota">("grau");
+  const [compact, setCompact] = useState(false);
   const scale = buildScale(tonic, mode);
   const chords = diatonicChords(tonic, mode);
   const name = (pc: number) => noteName(pc, tonic, mode);
@@ -50,6 +52,9 @@ export function TheoryMode() {
   const region = (fret: number) =>
     windows.some(([a, b]) => fret >= a && fret <= b) ||
     (chosen.length > 0 && fret > 0 && fret >= Math.min(...chosen.map((c) => c[1])) && fret <= Math.max(...chosen.map((c) => c[1])));
+  const systemFrets = windows[0] ?? chosen.map((c) => c[1]);
+  const [first, last] = compact ? compactRange([...systemFrets]) : [0, 15];
+  const shown = (fret: number) => fret >= first && fret <= last;
   // O sistema filtra só a exibição "escala"; tríade e fundamental mostram todas as suas notas.
   const visible = (degree: number, pc: number, s: number, fret: number) => {
     if (degree < 0) return false;
@@ -94,6 +99,7 @@ export function TheoryMode() {
           <label>modo <select value={mode} onChange={(e) => changeKey(tonic, e.target.value as Mode)}>
             {(Object.keys(MODES) as Mode[]).map((m) => <option key={m} value={m}>{MODE_NAMES[m]}</option>)}
           </select></label>
+          <KeySignature value={signature} />
           <p>Armadura: {count === 0 ? "nenhum acidente" : `${count} ${signature > 0 ? (count > 1 ? "sustenidos" : "sustenido") : count > 1 ? "bemóis" : "bemol"} (${accidentals})`}</p>
           <p className={css.legend}>{MOODS[mode]}</p>
         </section>
@@ -148,14 +154,17 @@ export function TheoryMode() {
             onChange={(v) => { setPosition(v); setShow("escala"); }} />}
           <OptionGroup label="exibir" options={["escala", "tríade", "fundamental"]} value={show} onChange={setShow} />
           <OptionGroup label="rótulo" options={["grau", "nota"]} value={label} onChange={setLabel} />
+          <button type="button" className={css.end} aria-pressed={compact} aria-label="visão de celular"
+            title="visão de celular" onClick={() => setCompact(!compact)}>▯</button>
         </div>
         <div className={css.scroll}>
-          <table className={css.neck} aria-label="braço do violão">
-            <tfoot><tr><th />{Array.from({ length: 16 }, (_, f) => <th key={f} className={region(f) ? css.region : undefined}>{f}</th>)}</tr></tfoot>
+          <table className={compact ? `${css.neck} ${css.compact}` : css.neck}
+            style={compact ? { maxWidth: (last - first + 1) * 80 + 24 } : undefined} aria-label="braço do violão">
+            <tfoot><tr><th />{Array.from({ length: 16 }, (_, f) => shown(f) && <th key={f} className={region(f) ? css.region : undefined}>{f}</th>)}</tr></tfoot>
             <tbody>
               {fretboard(TUNINGS[tuning], scale, 15).reverse().map((frets, s) => (
-                <tr key={s}><th aria-label={`corda ${s + 1}`}>{name(TUNINGS[tuning][5 - s]! % 12)}</th>{frets.map(({ fret, pc, degree }) => (
-                  <td key={fret} className={region(fret) ? css.region : undefined}>
+                <tr key={s}><th aria-label={`corda ${s + 1}`}>{name(TUNINGS[tuning][5 - s]! % 12)}</th>{frets.filter((n) => shown(n.fret)).map(({ fret, pc, degree }) => (
+                  <td key={fret} data-nut={fret === 0 || undefined} className={region(fret) ? css.region : undefined}>
                     {((s === 2 && [3, 5, 7, 9, 15].includes(fret)) || ((s === 1 || s === 3) && fret === 12)) &&
                       !visible(degree, pc, 5 - s, fret) && <i className={css.inlay} />}{visible(degree, pc, 5 - s, fret) && (
                     <span className={degree === 0 ? css.tonic : css.note} title={name(pc)}
