@@ -3,17 +3,23 @@ import { chordPositions, majorAt, minorAt } from "../../core/theory/circle";
 import { keySignature } from "../../core/theory/harmony";
 import { MOODS } from "../../core/theory/moods";
 import { buildScale, diatonicChords, noteName, type Mode } from "../../core/theory/theory";
+import { OptionGroup } from "../shared/OptionGroup";
+import { ChordCircle, type ExtraChord } from "./ChordCircle";
 import css from "../app.module.css";
 
-interface Props { tonic: number; mode: Mode; chord: number | null; onChange: (tonic: number, mode: Mode) => void }
+interface Props {
+  tonic: number; mode: Mode; chord: number | null; extra: ExtraChord | null;
+  onChange: (tonic: number, mode: Mode) => void; onChord: (i: number) => void; onExtra: (c: ExtraChord) => void;
+}
 
 const INTERVALS = ["uníssono", "2ª menor", "2ª maior", "3ª menor", "3ª maior", "4ª justa", "trítono",
   "5ª justa", "6ª menor", "6ª maior", "7ª menor", "7ª maior"];
 const point = (i: number, r: number): [number, number] =>
   [150 + r * Math.sin((i * Math.PI) / 6), 150 - r * Math.cos((i * Math.PI) / 6)];
 
-export function Circle({ tonic, mode, chord, onChange }: Props) {
-  const [tonal, setTonal] = useState(false);
+export function Circle({ tonic, mode, chord, extra, onChange, onChord, onExtra }: Props) {
+  const [view, setView] = useState<"quintas" | "tonal" | "acordes">("quintas");
+  const tonal = view === "tonal";
   const [tip, setTip] = useState("");
   const scale = buildScale(tonic, mode);
   const chords = diatonicChords(tonic, mode);
@@ -40,10 +46,13 @@ export function Circle({ tonic, mode, chord, onChange }: Props) {
 
   return (
     <div className={css.circle}>
-      <label className={css.switch}>
-        quintas <input type="checkbox" role="switch" checked={tonal}
-          onChange={(e) => { setTonal(e.target.checked); setTip(""); }} /> tonal
-      </label>
+      <div className={css.views}>
+        <OptionGroup label="vista" options={["quintas", "tonal", "acordes"]} value={view}
+          onChange={(v) => { setView(v); setTip(""); }} />
+      </div>
+      {view === "acordes" ? (
+        <ChordCircle tonic={tonic} mode={mode} chord={chord} extra={extra} onChord={onChord} onExtra={onExtra} />
+      ) : (<>
       <svg viewBox="-10 -10 320 320" aria-label={tonal ? "círculo tonal" : "círculo de quintas"}>
         {triangle}
         {tonal ? (
@@ -83,6 +92,7 @@ export function Circle({ tonic, mode, chord, onChange }: Props) {
       <p className={css.legend} aria-live="polite">{tip || (tonal
         ? "Clique numa nota para trocar a tônica. Linha cheia = tom, tracejada = semitom."
         : "Clique numa tonalidade para trocá-la. Os graus marcam os acordes do campo harmônico.")}</p>
+      </>)}
     </div>
   );
 }
