@@ -18,7 +18,7 @@
   background: linear-gradient(var(--color-border-staff), var(--color-border-staff)) center / 100% 1px no-repeat; }
 .note, .tonic { display: inline-block; width: 20px; line-height: 20px; border-radius: 50%; outline: 1px solid var(--color-text); }
 .tonic { box-shadow: 0 0 0 3px var(--color-surface), 0 0 0 4px var(--color-text); }
-.neck td:nth-child(2) { border-right: 4px solid var(--color-text-2); }
+.neck td[data-nut] { border-right: 4px solid var(--color-text-2); }
 .legend { color: var(--color-text-muted); margin: 6px 0 0; }
 .circle { max-width: 320px; margin: 10px auto 0; text-align: center; }
 .switch { font-size: var(--text-xs); }
@@ -64,3 +64,9 @@ line.edge { fill: none; }
 .input { width: 100%; box-sizing: border-box; font: inherit; color: inherit; background: var(--color-surface);
   border: var(--border-width) solid var(--color-border-strong); border-radius: var(--radius-field); padding: 3px 6px; }
 .inlay { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--color-border-strong); }
+.end { margin-left: auto; }
+.staff { display: block; width: 90px; margin-top: 6px; }
+.staff line { stroke: var(--color-border-staff); }
+.staff text { fill: var(--color-text); font-size: 13px; }
+.neck.compact { min-width: 0; }
+.header { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; }
