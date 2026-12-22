@@ -23,11 +23,22 @@ describe("importMidi", () => {
     expect(score.tracks[0]?.notes[0]?.string).toBeUndefined();
     expect(warnings).toEqual([]);
   });
-  it("põe a nota sobreposta na voz 2 e mantém acordes na mesma voz", () => {
-    const { score } = load(midi([[on(0, 48), on(0, 64), off(96, 64), on(0, 67), off(96, 67), off(0, 48)]]));
-    expect(score.tracks[0]?.notes.map((n) => n.voice)).toEqual([1, 2, 1].map((_, i) => [1, 2, 2][i]));
-    const chord = load(midi([[on(0, 60), on(0, 64), off(96, 60), off(0, 64)]]));
-    expect(chord.score.tracks[0]?.notes.map((n) => n.voice)).toEqual([1, 1]);
+  const voicesOf = (track: number[][]) => load(midi([track])).score.tracks[0]!.notes.map((n) => [n.pitch, n.voice]);
+  it("separa o baixo sustentado (voz 2) da melodia (voz 1)", () => {
+    expect(voicesOf([on(0, 48), on(0, 64), off(96, 64), on(0, 67), off(96, 67), off(0, 48)])).toEqual([[48, 2], [64, 1], [67, 1]]);
+    expect(voicesOf([on(0, 48), on(96, 64), off(96, 48), off(0, 64), on(0, 50), off(96, 50)])).toEqual([[48, 2], [64, 1], [50, 1]]);
+    expect(voicesOf([on(0, 60), on(0, 64), off(96, 60), off(0, 64)])).toEqual([[60, 1], [64, 1]]);
+  });
+  it("descarta a faixa sem durações quando há outra válida", () => {
+    const { score, warnings } = load(midi([[on(0, 60), off(0, 60), on(96, 62), off(0, 62)], [on(0, 60), off(96, 60), on(0, 62), off(96, 62)]]));
+    expect(score.tracks).toHaveLength(1);
+    expect(score.tracks[0]?.notes.map((n) => n.duration)).toEqual([480, 480]);
+    expect(warnings.map((w) => w.code)).toEqual(["track_without_durations"]);
+  });
+  it("estima as durações se nenhuma faixa as tiver", () => {
+    const { score, warnings } = load(midi([[on(0, 60), off(0, 60), on(96, 62), off(0, 62)]]));
+    expect(score.tracks[0]?.notes.map((n) => n.duration)).toEqual([480, 480]);
+    expect(warnings.map((w) => w.code)).toEqual(["durations_estimated"]);
   });
   it("avisa sobre percussão e nota sem fim", () => {
     const { warnings, score } = load(midi([[on(0, 36, 9), off(96, 36, 9), on(0, 60)]]));

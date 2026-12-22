@@ -6,4 +6,4 @@ export class ImportError extends Error {
     this.name = "ImportError";
   }
 }
-export interface ImportWarning { code: "percussion_ignored" | "note_without_end" | "extra_voices"; tick: number }
+export interface ImportWarning { code: "percussion_ignored" | "note_without_end" | "extra_voices" | "track_without_durations" | "durations_estimated"; tick: number }
