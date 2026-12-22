@@ -35,6 +35,8 @@ Convenção: cada marco termina só quando todos os critérios passam e a docume
 - Implementar modelo básico e importação MIDI.
 - Testes de propriedade antes de regressões por valor exato.
 
+**Aceite:** importar um MIDI (formato 0 ou 1) devolve partitura válida, com até duas vozes, sem cordas nem casas; percussão e notas sem fim geram avisos; arquivo inválido devolve `ImportError` tipado. Sem quantização (P8).
+
 ### M2 — GP3–GP5 e afinação
 
 - ADR-002: alphaTab ou parser próprio.
