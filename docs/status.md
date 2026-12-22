@@ -15,7 +15,7 @@
 
 ## Próximo passo exato
 
-- M3: digitação sugerida e visualização em tablatura feitas (sem ritmo, sem edição, sem salvar). Avaliar a digitação tocando. M4: exportação MusicXML feita; falta conferir no MuseScore 4 e Mobile. Correção de corda por nota feita (parte do M10; salvar no navegador é opcional (ADR-015)). MuseScore: figuras, tempos e alturas conferidos pelo usuário; instrumento corrigido para violão clássico.
+- M3: digitação sugerida e visualização em tablatura feitas (sem ritmo, sem edição, sem salvar). Avaliar a digitação tocando. M4: exportação MusicXML feita; falta conferir no MuseScore 4 e Mobile. Correção de corda por nota feita (parte do M10; salvar no navegador é opcional (ADR-015)). MuseScore: figuras, tempos e alturas conferidos pelo usuário; instrumento corrigido para violão clássico. Ritmo (figuras, barras e pausas) desenhado sob a tablatura; quiálteras não tratadas.
 - Teste local com o MIDI do usuário (An Dro): 561 notas, 48 compassos, uma voz, sem avisos. O arquivo não está no repositório.
 
 ## Decisões recentes
