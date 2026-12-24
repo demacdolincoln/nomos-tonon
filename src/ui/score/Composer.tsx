@@ -3,6 +3,7 @@ import { spans } from "../../core/model/rhythm";
 import { arrange } from "../../core/model/arrange";
 import { bestShift, suggestFingering } from "../../core/fingering/suggest";
 import { importMidi, type ImportResult } from "../../core/formats/midi";
+import { ScoreView } from "./ScoreView";
 import { exportMusicXml } from "../../core/formats/musicxml";
 import { player } from "../../services/audio";
 import { selectionEvents } from "../../services/audio/selection";
@@ -77,13 +78,16 @@ export function Composer({ file, onLoad, saving }: Props) {
     timer.current = window.setTimeout(() => setPlaying(false), seconds * 1000 + 100);
     setPlaying(true);
   };
+  const xml = useMemo(() => {
+    if (!score?.tracks[file?.track ?? 0] || !file) return null;
+    return exportMusicXml({ ...score, tracks: [{ ...score.tracks[file.track ?? 0]!, tuning: { name: tuning, strings: TUNINGS[tuning] }, notes }] },
+      file.name.replace(/\.midi?$/i, ""));
+  }, [score, file, tuning, notes]);
   const download = () => {
-    if (!score?.tracks[file?.track ?? 0] || !file) return;
-    const title = file.name.replace(/\.midi?$/i, "");
-    const xml = exportMusicXml({ ...score, tracks: [{ ...score.tracks[file.track ?? 0]!, tuning: { name: tuning, strings: TUNINGS[tuning] }, notes }] }, title);
+    if (!xml) return;
     const link = document.createElement("a");
     link.href = URL.createObjectURL(new Blob([xml], { type: "application/vnd.recordare.musicxml+xml" }));
-    link.download = `${title}.musicxml`;
+    link.download = `${file?.name.replace(/\.midi?$/i, "")}.musicxml`;
     link.click();
     URL.revokeObjectURL(link.href);
   };
@@ -158,6 +162,7 @@ export function Composer({ file, onLoad, saving }: Props) {
               {file?.edits[current.id] && <button type="button" onClick={() => choose()}>voltar à sugestão</button>}
             </>)}
           </div>
+          {xml && <ScoreView xml={xml} />}
           <div className={css.tab}>
             {score.measures.map((m, i) => (
               <button key={m.start} type="button" aria-pressed={selected.includes(i)} aria-label={`compasso ${i + 1}`}

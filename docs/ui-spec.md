@@ -68,6 +68,12 @@ Prioridade:
 
 Os atalhos vivem em `shortcuts.ts` e devem ser refletidos pela ajuda.
 
+## Nota de implementação: pauta (M9)
+
+A pauta e a tablatura centrais são desenhadas pelo alphaTab (ADR-008), a partir do MusicXML que o
+próprio app exporta. Pendência: destacar os compassos selecionados também nessa pauta (hoje o
+destaque só aparece na tablatura própria do app, logo abaixo dela).
+
 - Espaco: tocar/pausar.
 - 1/2: voz.
 - Setas: movimento de nota, corda e oitava.
