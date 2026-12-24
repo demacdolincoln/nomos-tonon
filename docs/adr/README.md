@@ -11,7 +11,7 @@ Decisões estruturais devem ser registradas antes da implementação.
 | 005 | CSS Modules e variáveis CSS | M5 |
 | 006 | Fontes e licenças | M5 |
 | 007 | Tema e tokens | M5 |
-| 008 | Integração alphaTab | M9 |
+| [008](ADR-008-integracao-alphatab.md) | Integração alphaTab (aceito, só leitura) | M9 |
 | 009 | Motor de áudio | M8 |
 | 010 | Estado de visualização separado | M5 |
 | 011 | Detecção de tom | M12 |

@@ -3,7 +3,7 @@
 ## Camadas
 
 - `src/core/`: TypeScript puro. Modelo, teoria, formatos, digitação e exportação.
-- `src/services/`: integração com áudio, alphaTab e Dexie.
+- `src/services/`: integração com áudio (Web Audio), alphaTab (pauta e tablatura) e IndexedDB nativo.
 - `src/state/`: stores de projeto, seleção, visualização, teoria e áudio.
 - `src/ui/`: componentes React e estilos.
 
@@ -38,7 +38,16 @@ docs/
 
 ## Dependências existentes
 
-Somente dependências listadas e aprovadas por ADR podem ser adicionadas. React, TypeScript e Vitest são escolhas técnicas a confirmar na inicialização do projeto.
+Somente dependências listadas e aprovadas por ADR podem ser adicionadas.
+
+| Dependência | Para quê | ADR |
+|---|---|---|
+| react, react-dom | interface | 013 |
+| typescript, vite, @vitejs/plugin-react, vitest, eslint, typescript-eslint | base técnica | 013 |
+| @coderline/alphatab, @coderline/alphatab-vite | pauta e tablatura (leitura) | 008 |
+
+Sem dependência para áudio (Web Audio API do navegador, ADR-009) nem para o projeto salvo
+(IndexedDB nativo, ADR-015).
 
 ## Separação de dados
 
