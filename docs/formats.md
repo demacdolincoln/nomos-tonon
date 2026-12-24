@@ -10,7 +10,7 @@
 
 ## MIDI
 
-- Quantização inicial segue P8.
+- Quantização inicial padrão: 1/16 (120 ticks), configurável depois (P8).
 - Nota MIDI não contém corda ou casa.
 - Não usar MIDI como fonte de digitação.
 
@@ -22,7 +22,7 @@
 
 ## MusicXML
 
-- Exportar a pauta final, tablatura, cifras e dados de notas.
+- Exportar a pauta final, tablatura, cifras (`Annotation`), marcas de ensaio dos rótulos de seção (P1) e dados de notas.
 - Não exportar quebras de linha.
 - Não exportar fundo da partitura, seleção ou prévias.
 - M4 testa abertura no MuseScore 4 e MuseScore Mobile.

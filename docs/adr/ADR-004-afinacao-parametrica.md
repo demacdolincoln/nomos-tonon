@@ -1,5 +1,6 @@
 # ADR-004: Afinação parametrizada
 
+Status: aceita
 Data: 2026-12-21
 
 ## Contexto

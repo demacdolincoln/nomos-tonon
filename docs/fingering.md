@@ -46,3 +46,7 @@ Limitar candidatos a aproximadamente 200 posições em acordes densos.
 Limitações: não considera dedos, notas ainda soando nem ligados. Os pesos são iniciais.
 
 4. Usar uma corda em que uma nota anterior ainda soa acrescenta custo `2`.
+
+## Notas repetidas (P7)
+
+Sem preferência fixa por corda mais aguda ou mais grave: o custo decide. A fórmula exata desse custo será definida e aprovada em tarefa própria antes de codificar.

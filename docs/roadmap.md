@@ -1,111 +1,297 @@
-# Roadmap v2
+# Roadmap (numeração hierárquica)
 
-Convenção: cada marco termina só quando todos os critérios passam e a documentação afetada é atualizada. Trabalhe apenas no marco ativo.
+Substitui o esquema `M0`–`M13`. A numeração `N.N` é estável para referência em tarefas, commits, ADRs e pendências (ex.: `7.6`, `11.2`). Os marcos antigos permanecem apenas como correspondência no apêndice.
 
-## Marcos
+Legenda: **Feito** · **Parcial** · **Pendente** · **Decisão** (fechada e registrada; implementação pode estar pendente). A documentação original (`AGENTS.md`, `docs/ui-spec.md`, `docs/design-system.md`, `docs/theory.md`, `docs/implementation-plan.md`, `docs/templates.md`, `docs/vibecoding.md`) é a fonte da verdade; desvios reais ficam registrados em ADR/`docs/status.md`.
 
-| Marco | Tarefa | Tamanho |
-|---|---|---|
-| M0 | Base do projeto | S |
-| M1 | Modelo e importação MIDI | M |
-| M2 | GP3–GP5 e afinação | M |
-| M3 | Digitação sugerida | L |
-| M4 | Exportação MusicXML | M |
-| M5 | Shell e design system | M |
-| M6 | Núcleo de teoria | L |
-| M7 | Interface do modo teoria | L |
-| M8 | Áudio básico | M |
-| M9 | Renderização e seleção | L |
-| M10 | Edição | L |
-| M11 | Painéis do modo composição | L |
-| M12 | Sugestões | L |
-| M13 | Polimento e PWA | M |
+## Regras de trabalho
 
-### M0 — Base do projeto
+1. Uma tarefa por vez; uma tarefa cabe em um PR pequeno.
+2. Um marco/fase só fecha quando **todos** os critérios de aceite passarem, os testes existirem e a documentação afetada (incluindo `docs/status.md`) estiver atualizada.
+3. Não iniciar a fase seguinte com pendências de aceite da fase anterior sem registro explícito em `docs/status.md`.
+4. Teste antes do código em `src/core/`; nada em `src/core/` importa React, DOM, rede ou IndexedDB.
+5. Decisão musical, visual ou de produto não escolhida em silêncio: registrar em `docs/roadmap.md` (seção 14) e perguntar.
+6. Cada spike (S1–S4) termina em ADR. S1 (alphaTab, ADR-008), S3 (áudio, ADR-009) e S4 (MuseScore 4) estão fechados; **S2 (fontes offline)** continua pendente.
 
-- Criar o projeto web com TypeScript strict.
-- Adicionar `npm run check` (typecheck, lint, testes).
-- Criar a estrutura descrita em `architecture.md`.
-- Criar `docs/status.md` pelo modelo.
+---
 
-**Aceite:** projeto inicializa, testes executam e `npm run check` passa.
+## Fases e portões de aceite
 
-### M1 — Modelo e importação MIDI
+### Fase 1 — Regularização documental e correções de regra
 
-- Implementar modelo básico e importação MIDI.
-- Testes de propriedade antes de regressões por valor exato.
+Itens: `1.1`–`1.5`, `5.3`, `6.4`, `11.2`.
 
-**Aceite:** importar um MIDI (formato 0 ou 1) devolve partitura válida, com até duas vozes, sem cordas nem casas; percussão e notas sem fim geram avisos; arquivo inválido devolve `ImportError` tipado. Sem quantização (P8).
+Aceite:
+- [ ] Documentos originais completos restaurados em `docs/`; nenhuma versão resumida divergente.
+- [ ] ADRs 001–015 indexados; propostas pendentes identificadas; desvios reais registrados.
+- [ ] `npm run check` passa no estado atual (item 1.4).
+- [ ] Troca de afinação/oitava nunca descarta posição manual em silêncio, com teste (item 5.3).
+- [ ] Cores e fundo do alphaTab seguem tema e escolha manual (item 6.4).
+- [ ] Fontes Iosevka 400/500 carregam no build e no caminho do GitHub Pages; `@font-face` morto de Bravura removido (item 11.2).
 
-### M2 — GP3–GP5 e afinação
+### Fase 2 — Fechar M9/M10 com foco em autoria
 
-- ADR-002: alphaTab ou parser próprio.
-- Importar GP3, GP4 e GP5.
-- Tuning e capo por trilha.
+Itens: `2.2`, `2.3`, `6.2`, `6.3`, `6.7`, `7.4`, `7.6`–`7.10`, `7.14`.
 
-### M3 — Digitação sugerida
+Aceite:
+- [ ] Nova composição em branco com padrões (4/4, 8 compassos, 90 BPM), e “levar tom, modo e escala para a composição”.
+- [ ] Entrada de notas pela pauta alphaTab e pela tablatura; vozes 1 e 2; editar altura/duração; apagar.
+- [ ] Seleção de um ou vários compassos visível na pauta e na tablatura; Shift+clique soma; Esc limpa.
+- [ ] Rótulos de seção e quebras de linha funcionando; rótulos saem no MusicXML como marcas de ensaio (P1); quebras de linha nunca saem.
+- [ ] Desfazer/refazer para todas as edições; `ViewState`, seleção e preferências separados de `Score` (2.2).
+- [ ] Recarregar a página mantém o projeto e o `ViewState`; invariantes válidas após cada operação.
+- [ ] Tablatura própria aposentada após a migração (6.7); alvo `Esc`, `Enter`, `1/2`, setas, `Ctrl+Enter`, `R` e `Ctrl+Z` no registro de atalhos.
+- [ ] `npm run check`, testes de UI e revisão visual nos dois temas/três fundos.
 
-- Implementar o algoritmo em `docs/fingering.md`.
-- Recalcular quando a afinação mudar.
-- Sinalizar posições manuais impossíveis sem alterá-las.
+### Fase 3 — Fechar M11 (painéis, reprodução e afinação)
 
-### M4 — Exportação MusicXML
+Itens: `2.8`, `5.4`, `7.11`–`7.13`, `9.2`.
 
-- Exportar partitura válida para MuseScore.
-- Não exportar quebras de linha ou estado de visualização.
+Aceite:
+- [ ] Checklist manual da seção 5 do `ui-spec.md`.
+- [ ] Coluna esquerda (visão geral, tons com dicas, círculo com os cinco estados, escala, campo harmônico, progressões) e direita (nota, alternativas, acorde do compasso, dificuldade).
+- [ ] Barra de mídia: voltar ao início, tocar/pausar, seleção ou tudo, voz 1/2/ambas com a outra esmaecida.
+- [ ] Velocidade de reprodução ajustável ao vivo e cursor sincronizado na pauta/tablatura com rolagem automática.
+- [ ] Painel de afinação/capo (Padrão, Drop D, DADGAD, personalizada) e braço sincronizado.
+- [ ] Projeto + `ViewState` + preferências persistidos em IndexedDB (um projeto; backup fica na Fase 6).
 
-### M5 — Shell e design system
+### Fase 4 — M12 (sugestões de composição)
 
-- Empacotar Iosevka e Bravura.
-- Implementar tema claro/escuro e tokens.
-- Criar `/dev/gallery`.
-- Testar contraste.
+Itens: `3.7`, `10.1`–`10.5`, `4.5`, `9.3`.
 
-### M6 — Núcleo de teoria
+Aceite:
+- [ ] ADR-011 detalhado e aceito antes do código; detecção de tom/modo é sugestão, nunca sobrescreve a armadura declarada.
+- [ ] Acordes por compasso e próximos acordes com pontuação/razão; prévia tocada com notas fantasmas.
+- [ ] `Enter` efetiva e `Esc` descarta; efetivar acorde grava cifra (`Annotation`) + bloco de acompanhamento na voz 2 do tempo 1 ao fim do compasso, sem sobrescrever notas existentes, desfazível (P2).
+- [ ] Cifras e rótulos aparecem no MusicXML; descartar não altera o modelo.
+- [ ] Alternativas de digitação de nota e de acorde com `ChordDiagram`; progressão tocável no modo Teoria.
+- [ ] Checklist manual e revisão auditiva registrados.
 
-- Implementar `core/theory` usando os vetores de `theory.md`.
+### Fase 5 — Completar teoria, afinação e importações
 
-### M7 — Interface do modo teoria
+Itens: `2.5`–`2.7`, `3.4`–`3.6`, `4.8`, `5.5`–`5.6`, `7.2`, `8.2`–`8.3`.
 
-- Implementar a seção 4 de `ui-spec.md`.
-- Testar interação e afinação.
+Aceite:
+- [ ] MIDI quantizado por padrão em 1/16 (120 ticks).
+- [ ] GP3/GP4/GP5 importados com afinação/capo por trilha e avisos; MusicXML importado; erros tipados.
+- [ ] CAGED pelas cinco formas reais (P4); grafia enarmônica completa aceitando dobrados (P5); capô aplicado ao braço e às formas no modo Teoria (P9).
+- [ ] Custo de notas repetidas definido e aprovado antes do código (P7).
+- [ ] Exportação com cifras e rótulos validada no MuseScore Mobile; P6 analisada quando o arquivo estiver disponível, sem virar critério de aceite.
 
-### M8 — Áudio básico
+### Fase 6 — M13 (PWA, backup, acabamento e qualidade)
 
-- ADR-009.
-- Escalas, acordes, progressões e prévias.
+Itens: `2.9`, `11.3`–`11.8`, `12.2`–`12.6`, `13.1`–`13.6`.
 
-### M9 — Renderização e seleção
+Aceite:
+- [ ] Manifest, service worker e cache offline funcionando em modo avião; S2 (fontes no PWA instalado) verificado.
+- [ ] Backup exporta/importa um único JSON com projeto + `ViewState` + preferências.
+- [ ] Galeria `/dev/gallery` completa; teste de contraste dos tokens; testes de UI com jsdom/Testing Library; fixtures e testes de propriedade.
+- [ ] Interface de celular com alvos de 44 px; revisão visual/auditiva registrada; documentação final consolidada.
 
-- Spike S1 antes da implementação.
-- Integrar alphaTab e seleção de compassos.
+---
 
-### M10 — Edição
+## 1. Fundações, processo e documentação
 
-- Entrada pela pauta e tablatura.
-- Vozes, oitavas, quebras de linha, rótulos e desfazer/refazer.
+- **1.1 Base técnica e CI** — **Feito.** React 19, TypeScript strict, Vite, Vitest, ESLint; `npm run check`; lint de pureza do núcleo; workflow GitHub Pages.
+- **1.2 Fechar e indexar ADRs** — **Feito.** 013 e 014 aceitos; criados 002, 005, 006, 007, 010, 011 e 012; 008 e 015 atualizados; índice com 001–015.
+- **1.3 Restaurar e sincronizar a documentação** — **Feito.** Documentos completos originais em `docs/` e `AGENTS.md`; `README.md` corrigido; desvios registrados em `status.md`; vista `acordes` oficializada em `ui-spec.md`.
+- **1.4 Reexecutar `npm run check` no estado atual** — **Pendente.** Não foi possível na auditoria (sem Node/npm no ambiente).
+- **1.5 Procedimento de fechamento de fase** — **Feito.** Critérios de aceite explícitos por fase acima e regra de não avançar com pendência de aceite.
 
-### M11 — Modo composição
+## 2. Modelo de domínio, formatos e persistência
 
-- Painéis laterais, círculo, mídia, afinação e braço sincronizado.
+- **2.1 `Score` e invariantes** — **Feito.** `Measure`, `Track`, `Tuning`, `Note`, `tempos`, `keyHint`, `sections`; PPQ 480; C4 = 60; `assertValidScore`.
+- **2.2 `ViewState` e estado separado** — **Pendente.** Criar tipo e persistência (`lineBreaksAfter`, `scoreBackground`); levar seleção/tema/fundo/afinação para `src/state/`; remover `localStorage` de estado de visualização (ADR-003, ADR-010).
+- **2.3 Cifras/anotações (`Annotation`)** — **Pendente.** Definir campos e persistência em `Score`; exportar no MusicXML.
+- **2.4 Importação MIDI** — **Feito.** Formatos 0/1, PPQ, tempos, compassos, armadura, até duas vozes heurísticas, avisos e `ImportError` tipado (ADR-014).
+- **2.5 Quantização MIDI** — **Pendente.** Padrão 1/16 (120 ticks), decidido em P8.
+- **2.6 Importação GP3–GP5** — **Pendente.** ADR-002; importar trilhas/notas/afinação/capo por trilha; avisos de efeitos ignorados; versão não suportada devolve `ImportError`. Incluir helper de afinações (Padrão, Drop D, DADGAD, personalizada).
+- **2.7 Importação MusicXML** — **Pendente.** Conforme `docs/formats.md`.
+- **2.8 Persistência** — **Parcial.** IndexedDB nativo com um projeto e interruptor funciona (ADR-015); faltam `ViewState`/preferências em IndexedDB, restauração coerente de edições e backup (13.3).
+- **2.9 Fixtures e testes de propriedade** — **Pendente.** Colocar fixtures somente leitura em `tests/fixtures` (hoje só `.gitkeep`); propriedades dos importadores separadas de regressões por valor.
 
-### M12 — Sugestões
+## 3. Teoria (núcleo)
 
-- ADR-011.
-- Detecção de tom, acordes por compasso e próximos acordes.
+- **3.1 Escalas, modos, grafia simplificada e armadura** — **Feito.** Sete modos, `noteName`, `keySignature`, `signatureSteps`; coberto por testes.
+- **3.2 Acordes diatônicos, funções, dominantes e empréstimo modal** — **Feito.** Vetores principais em testes.
+- **3.3 Círculo (quintas/tonal) e posições** — **Feito.** `fifthsIndex`, `majorAt`, `minorAt`, `chordPositions`, polígono tonal na UI.
+- **3.4 Braço, pentatônica, 3NPS, CAGED e formas** — **Parcial.** Sistemas atuais implementados; CAGED aproximado deve passar às cinco formas reais (P4); faltam formas de sétima/aumentada completas; 3 notas por corda é o sistema 3NPS, numeração por altura a partir da corda grave (P3 encerrada).
+- **3.5 Cobertura completa dos vetores de `theory.md`** — **Parcial.** Ampliar testes para todos os vetores e casos de borda.
+- **3.6 Grafia enarmônica completa** — **Pendente.** Por tom, aceitando acidentes dobrados quando a grafia teórica exigir (P5).
+- **3.7 Funções de análise/composição (`theory.md` §9)** — **Pendente.** Detecção de tom, acordes por compasso, próximos acordes e dificuldade; ADR-011.
 
-### M13 — Polimento e PWA
+## 4. Modo Teoria (interface e áudio)
 
-- Offline, backup, desempenho e interface celular.
+- **4.1 Tela, colunas, tom/modo e comparação** — **Feito.** Campo de texto, seletores, mini pauta, arcos, comparação de modos.
+- **4.2 Círculo e campo harmônico** — **Feito.** Três vistas (quintas, tonal, acordes — oficializadas em `ui-spec.md`), seleção, funções, dominantes e empréstimo sempre visíveis.
+- **4.3 Formas e braço** — **Feito.** Formas adaptadas, sistemas do braço, posições, exibição escala/tríade/fundamental, rótulo grau/nota, visão de celular, controles em uma linha.
+- **4.4 Áudio de escala e acorde** — **Feito.** Botões, `Espaço`, Karplus-Strong; aprovado na escuta.
+- **4.5 Áudio de progressão** — **Pendente.** Tocar progressão no modo Teoria.
+- **4.6 Conformidade e dicas** — **Parcial.** Faltam dica explicativa dos arcos (`?`), atalhos `1`–`7`/`Esc`/setas, `MusicGlyph` na mini pauta e revisão visual formal nos dois temas.
+- **4.7 Testes de interação** — **Pendente.** Seleção, troca de tônica e troca de afinação com jsdom/Testing Library (ADR-012).
+- **4.8 Capô no modo Teoria** — **Pendente.** Aplicar ao braço e às formas (P9).
 
-## Pendências
+## 5. Afinação, capo e digitação sugerida
 
-- [ ] **P1.** Rótulos de seção vão ao MusicXML ou ficam só no app? Padrão: só no app.
-- [ ] **P2.** Efetivar uma sugestão grava cifra (`Annotation`) ou notas também? Padrão: só cifra.
-- [ ] **P3.** Numeração de “3 notas por corda”: por altura ou pela tônica?
-- [ ] **P4.** CAGED: janelas aproximadas ou formas reais derivadas?
-- [ ] **P5.** Grafia enarmônica completa ou regra simplificada?
-- [ ] **P6.** Tonalidade real de `song-of-storms.gp5`.
-- [ ] **P7.** Preferência entre corda alta ou baixa em notas repetidas.
-- [ ] **P8.** Quantização padrão para MIDI.
-- [ ] **P9.** Capo no modo teoria: aplicar ao braço e formas?
+- **5.1 `Tuning` e capo como parâmetros** — **Feito.** Núcleo não assume afinação padrão (ADR-004).
+- **5.2 Algoritmo Viterbi** — **Feito.** Candidatos, custos, corda ainda soando, posição manual fixa, oitava automática.
+- **5.3 Troca de afinação/oitava com posições manuais** — **Pendente.** Preservar alturas; posições manuais válidas permanecem; incompatíveis são recalculadas pelo custo com aviso e opção de desfazer, nunca em silêncio; manter a operação explícita “manter casas” separada e “voltar às sugestões”. Hoje `change()` zera `edits` silenciosamente.
+- **5.4 Painel de afinação e capo** — **Pendente.** Predefinições, nota por corda, personalizada, capo e persistência; hoje só Padrão/Drop D na composição; usar helper do 2.6.
+- **5.5 Custo para notas repetidas (P7)** — **Pendente.** Sem preferência fixa entre corda aguda/grave: o custo decide; definir e aprovar a fórmula antes de codificar.
+- **5.6 Revisão humana da digitação** — **Pendente.** Olhar a sugestão em 2–3 peças reais e registrar em `docs/status.md`.
+
+## 6. Partitura e renderização (alphaTab)
+
+- **6.1 Integração alphaTab** — **Feito.** ADR-008, plugin Vite, Bravura offline no build, render somente leitura do MusicXML exportado, três fundos (S1 concluído).
+- **6.2 Destaque de seleção na pauta** — **Pendente.** Hoje só na tablatura própria.
+- **6.3 Camada de sobreposição** — **Pendente.** Rótulos, quebras de linha, notas fora da escala e seleção alinhados à pauta alphaTab, inclusive após redimensionar.
+- **6.4 Tema × fundo × cores do alphaTab** — **Pendente.** `dark` hoje só segue `prefers-color-scheme` e ignora tema manual; cores só recarregam quando o fundo muda. Garantir padrão claro no tema claro e papel no escuro, e atualização ao trocar tema/fundo.
+- **6.5 Verificação ampliada** — **Pendente.** Firefox/Safari, celular, três fundos nos dois temas; registrar estratégia de teste.
+- **6.6 Quiálteras e figuras** — **Pendente.** Hoje não tratadas (grade de fusa); decidir escopo.
+- **6.7 Migrar interação para alphaTab e aposentar tablatura própria** — **Decisão/Pendente.** Decidido migrar (opção 3a); a tablatura própria em SVG é dívida temporária documentada no ADR-008, não solução final. Executar após 6.2, 6.3, 7.6–7.9 e 9.2.
+
+## 7. Composição: tablatura, edição e painéis
+
+- **7.1 Abrir MIDI e visualizar** — **Feito.** Arquivo local, faixa, oitava, afinação, avisos, notas fora do alcance.
+- **7.2 Edição manual de corda/casa** — **Parcial.** Picker e ↑/↓ funcionam; corrigir 5.3; faltam alternativas de acorde (10.5).
+- **7.3 Tablatura própria com ritmo** — **Feito (temporária).** Figuras, pausas, ligaduras, barras, numeração; será substituída/retirada conforme 6.7.
+- **7.4 Seleção de compassos** — **Parcial.** Clique/Shift/Esc funciona; falta refletir na pauta (6.2) e ações sobre a seleção.
+- **7.5 Vozes e baixos** — **Parcial.** Separação de vozes e inclusão/remoção de baixos (voz 2) funcionam; faltam entrada de notas, troca de voz e tocar por voz (9.2).
+- **7.6 Entrada de notas** — **Pendente.** Clique na pauta e número de casa sobre a corda; editar altura/duração; mover notas; subir/descer oitava por seleção; apagar.
+- **7.7 Rótulos de seção** — **Pendente.** `SectionLabel`, colchete, cor derivada do texto, faixa de estrutura opcional, edição com `R`; exportar como marcas de ensaio (P1).
+- **7.8 Quebras de linha** — **Pendente.** `ViewState.lineBreaksAfter`, marcador `↵`, `Ctrl+Enter`; nunca exportar.
+- **7.9 Desfazer/refazer** — **Pendente.** `Ctrl+Z`/`Ctrl+Shift+Z`; hoje só existe “desfazer todos os baixos”.
+- **7.10 Nova composição** — **Pendente.** Nova composição em branco sem diálogo: padrões 4/4, 8 compassos, 90 BPM; “levar para composição” cria já com tom, modo e escala da Teoria.
+- **7.11 Coluna esquerda da Composição** — **Pendente.** Visão geral, tom com dicas/sugestões, círculo com os cinco estados, escala, campo harmônico e progressões.
+- **7.12 Coluna direita da Composição** — **Pendente.** Nota selecionada, alternativas de digitação, acorde do compasso, dificuldade.
+- **7.13 Barra de mídia e braço sincronizado** — **Parcial.** Hoje há play/parar, andamento 50/75/100%, faixa, oitava, afinação, exportar; faltam voltar ao início, voz 1/2/ambas, esmaecer voz inativa e faixa do braço sincronizada.
+- **7.14 Atalhos e ajuda** — **Parcial.** Registro único tem só `Espaço`; faltam `1/2`, setas, `Ctrl+Enter`, `R`, `Enter`, `Esc`, `Ctrl+Z` e a tela de ajuda que lê o registro.
+
+## 8. Exportação MusicXML
+
+- **8.1 Exportação básica** — **Feito.** Pauta 8vb + tablatura, vozes, acordes, ligaduras, armadura, fórmula, andamento, violão clássico; sem quebras de linha; validado no MuseScore 4.
+- **8.2 Cifras e rótulos** — **Pendente.** `Annotation` (2.3) e rótulos como marcas de ensaio (P1); não exportar estado de visualização.
+- **8.3 Ajustes e validação** — **Parcial.** Escolhas P5/P6; mudanças de fórmula no meio do compasso só valem a partir do seguinte; validar no MuseScore Mobile. P6 (`song-of-storms.gp5`) será analisada quando o arquivo estiver disponível, sem critério de aceite.
+
+## 9. Áudio da Composição e prévias
+
+- **9.1 Reprodução da seleção/peça** — **Feito.** Compassos selecionados em sequência ou tudo; andamento ajustável; teste de agendamento.
+- **9.2 Reprodução por voz, velocidade ao vivo e cursor** — **Pendente.** Voz 1, voz 2, ambas; esmaecer a outra; velocidade de reprodução ajustável ao vivo (batidas por segundo/BPM); cursor sincronizado ao longo da pauta/tablatura com rolagem automática; pausa/retomada.
+- **9.3 Prévias com notas fantasmas** — **Pendente.** Depende de 10.4.
+- **9.4 Verificação auditiva** — **Parcial.** Escala/acorde aprovados; faltam progressões, seleção com duas vozes e escuta no celular.
+- **9.5 Soundfont de violão** — **Futuro.** Opcional, com ADR.
+
+## 10. Sugestões de composição (M12)
+
+- **10.1 ADR-011 (detecção de tom e heurísticas)** — **Pendente.** Detalhar e aceitar antes do código.
+- **10.2 Detecção de tom e modo como sugestão** — **Pendente.** Nunca sobrescrever a armadura declarada; tom é sugestão.
+- **10.3 Acorde por compasso e próximos acordes** — **Pendente.** Lista ordenada com pontuação, razão e função.
+- **10.4 Prévia, efetivar (`Enter`) e descartar (`Esc`)** — **Pendente.** Efetivar acorde grava cifra + bloco de acompanhamento na voz 2 do tempo 1 ao fim do compasso, sem sobrescrever notas existentes, desfazível (P2).
+- **10.5 Alternativas de digitação de nota e acorde** — **Pendente.** `ChordDiagram` com ações de efetivar/descartar; atalhos associados.
+
+## 11. Design system, shell e tema
+
+- **11.1 Tokens, três contextos e contraste de graus** — **Feito.** `tokens.css`, claro/escuro/papel, viridis, CSS Modules, `degreeColors` testado.
+- **11.2 Fontes Iosevka no build** — **Pendente.** Corrigir URL/caixa (`iosevka-regular.woff2`, `iosevka-medium.woff2`) e caminho com a base do Pages; remover `@font-face` morto de Bravura em `tokens.css`; empacotar só 400/500; registrar licenças SIL OFL no ADR-006; verificar S2 offline.
+- **11.3 Componentes compartilhados** — **Parcial.** Existem `OptionGroup`, `Switch`, `KeySignature`, `ChordDiagram`, `degreeColors`; faltam `Tooltip`, `IconButton`, `Chip`, `MusicGlyph`, `ChordDiagram` de nota única/com ações e dicas em hover/toque.
+- **11.4 Shell e barra superior** — **Pendente.** Ajuda de atalhos, título contextual, ação “levar tom, modo e escala para a composição”, menu de tema + esquema de cores (hoje só seletor simples), ligação real entre modos.
+- **11.5 Galeria `/dev/gallery`** — **Pendente.** Todos os componentes nos três fundos e dois temas.
+- **11.6 Teste automático de contraste dos tokens** — **Pendente.** Ler `tokens.css` e verificar texto ≥ 4,5:1 e gráficos ≥ 3:1 nos três contextos (design system §8).
+- **11.7 Celular** — **Parcial.** Existe visão compacta do braço e media query; faltam alvos de 44 px e desenho mobile das demais telas.
+- **11.8 Revisão visual formal** — **Pendente.** Galeria e telas nos dois temas/três fundos; hoje só há registro da verificação do alphaTab.
+
+## 12. Qualidade e testes
+
+- **12.1 Testes de núcleo e serviços** — **Feito.** 17 arquivos em `tests/core`: pureza, áudio simulado, MIDI sintético, MusicXML, teoria, digitação, ritmo, seleção, storage.
+- **12.2 ADR-012 + infraestrutura de testes de interface** — **Pendente.** jsdom + Testing Library.
+- **12.3 Testes de UI** — **Pendente.** Zero arquivos em `tests/ui`; cobrir seleção, atalhos, troca de tônica/afinação.
+- **12.4 Fixtures e testes de propriedade** — **Pendente.** Ver 2.9.
+- **12.5 Cobertura dos vetores de teoria e digitação** — **Parcial.** Completar 3.5 e 5.5/5.6.
+- **12.6 Verificações manuais** — **Parcial.** Feitas: MuseScore 4 e alphaTab/Chromium. Faltam: MuseScore Mobile, PWA em modo avião, escuta no celular, outros navegadores, revisão humana da digitação em 2–3 peças.
+
+## 13. PWA, backup e acabamento (M13)
+
+- **13.1 Manifest + service worker + cache offline** — **Pendente.**
+- **13.2 Recursos 100% offline no build** — **Parcial.** Bravura/alphaTab ok; Iosevka quebrada (11.2); remover dependência de CDN do esboço copiado para `dist` ou retirar o link.
+- **13.3 Backup exportar/importar** — **Pendente.** Um único arquivo JSON com projeto + `ViewState` + preferências.
+- **13.4 Interface de celular** — **Pendente.** Gavetas/abas, alvos de 44 px, dicas ao toque, braço em visão reduzida.
+- **13.5 Desempenho** — **Pendente.**
+- **13.6 Documentação final** — **Parcial.** Consolidar após as fases.
+
+## 14. Decisões
+
+### 14.1 Abertas
+
+- Nenhuma decisão musical, visual ou de produto está em aberto.
+- **Definição técnica pendente (não é escolha de produto):** fórmula do custo para notas repetidas (P7), a ser proposta e aprovada antes de codificar (item 5.5); campos de `Annotation` (item 2.3); detalhamento do ADR-011 (item 10.1).
+
+### 14.2 Decisões registradas (P1–P9)
+
+| ID | Decisão |
+|---|---|
+| **P1** | Rótulos de seção são exportados no MusicXML como **marcas de ensaio**. |
+| **P2** | Efetivar sugestão de acorde grava a cifra (`Annotation`) **e** um bloco de acompanhamento na voz 2, do tempo 1 até o fim do compasso, sem sobrescrever notas existentes, desfazível. |
+| **P3** | Encerrada como não-pendência: “3 notas por corda” é o sistema **3NPS**, compreendido como forma de entender o braço; numeração por altura a partir da corda grave. |
+| **P4** | CAGED: derivar as **cinco formas reais** do acorde (substitui a aproximação atual). |
+| **P5** | Grafia enarmônica **completa por tom**, aceitando acidentes dobrados (F𝄪, B𝄫 etc.) quando a grafia teórica exigir. |
+| **P6** | `song-of-storms.gp5`: analisar quando o arquivo estiver disponível, **sem virar critério de aceite**. |
+| **P7** | Notas repetidas: **sem preferência fixa** por corda aguda/grave; o custo decide. A fórmula do custo será definida em tarefa própria e aprovada antes de codificar. |
+| **P8** | Quantização padrão do MIDI: **1/16 (120 ticks)**. A velocidade de reprodução pode ser ajustada ao vivo (batidas por segundo/BPM), com cursor sincronizado ao longo da pauta/tablatura e rolagem automática. |
+| **P9** | Capô no modo Teoria: aplicar **ao braço e às formas**. |
+
+### 14.3 Decisões do processo e do produto
+
+| Tema | Decisão |
+|---|---|
+| Fonte da verdade | Documentação original completa restaurada em `docs/`; desvios vão para ADR/`status.md`. |
+| Foco | Estudo e rascunho de música continuam o objetivo. Adaptar peças existentes mantém a mesma prioridade do rascunho (decisão 9b); a próxima frente é fechar M9/M10 com foco em autoria (decisão 2a). |
+| Tablatura própria × alphaTab | Migrar a interação para o alphaTab e aposentar a tablatura própria; a própria é dívida temporária (ADR-008). |
+| Vista `acordes` do círculo | Mantida e oficializada em `docs/ui-spec.md` (teoria e composição). |
+| Persistência | Manter IndexedDB nativo (ADR-015): um projeto por vez, opcional; backup em um único JSON com projeto + `ViewState` + preferências. |
+| Fontes | Iosevka 400/500 em woff2, licença SIL OFL confirmada; Bravura via alphaTab; Fira Code/Fantasque apenas futuras. |
+| Nova composição | Sem diálogo: 4/4, 8 compassos, 90 BPM; “levar para composição” cria com tom, modo e escala da Teoria. |
+| Troca de afinação/oitava | Alturas preservadas; posições manuais válidas permanecem; incompatíveis recalculadas pelo custo com aviso e desfazer; “manter casas” permanece como operação explícita separada. |
+| Spikes | S1 (alphaTab), S3 (áudio) e S4 (MuseScore 4) fechados; S2 (fontes offline) pendente. |
+
+### 14.4 Desvios registrados (dívida)
+
+- `src/state/` vazio; estado visual em componentes/`localStorage` (2.2).
+- `ViewState` e `Annotation` ainda não existem no código (2.2, 2.3).
+- Troca de afinação/oitava descarta `edits` em silêncio (5.3).
+- Tablatura própria em SVG em paralelo ao alphaTab (6.7, ADR-008).
+- Fontes Iosevka com caixa/caminho errados; `@font-face` de Bravura inexistente em `tokens.css` (11.2).
+- `README.md` corrigido nesta regularização; índice de ADRs completo.
+- Sem testes de UI, sem galeria, sem teste de contraste dos tokens (11.5, 11.6, 12.3).
+- PWA/backup/offline completos ausentes (13.1–13.4).
+- `npm run check` não foi reexecutado na regularização (1.4).
+
+## 15. Depois desta fase (opcional, cada um com ADR)
+
+- **15.1** Uso completo por teclado e leitor de tela.
+- **15.2** Esquemas de alto contraste/daltonismo.
+- **15.3** Soundfont de violão.
+- **15.4** Entrada rápida em ABC.
+- **15.5** Importador de PDF por OMR.
+- **15.6** Android (Capacitor).
+- **15.7** Troca da fonte musical.
+
+---
+
+## Apêndice — correspondência com os marcos antigos
+
+| Antigo | Itens do novo roadmap |
+|---|---|
+| M0 | 1.1, 1.2 |
+| M1 | 2.1, 2.4, 2.5 |
+| M2 | 2.6, 5.4 |
+| M3 | 5.1–5.3, 5.5, 5.6 |
+| M4 | 8.1–8.3 |
+| M5 | 1.2, 1.3, 11.1–11.8, 12.2 |
+| M6 | 3.1–3.7 |
+| M7 | 4.1–4.8 |
+| M8 | 4.4, 4.5, 9.1, 9.4 |
+| M9 | 6.1–6.7 |
+| M10 | 2.2, 2.3, 7.1–7.10, 7.14 |
+| M11 | 2.8, 7.11–7.13, 9.2, 9.3 |
+| M12 | 3.7, 10.1–10.5 |
+| M13 | 2.9, 12.3–12.6, 13.1–13.6 |

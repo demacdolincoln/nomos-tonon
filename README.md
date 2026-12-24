@@ -14,11 +14,12 @@ O índice completo está em [`docs/README.md`](docs/README.md).
 
 ## Desenvolvimento
 
-O projeto ainda não possui código de aplicação. Os documentos desta fase definem o produto, a arquitetura, os marcos e o fluxo de trabalho.
-
-Quando o projeto estiver inicializado:
+O projeto já possui a aplicação (React + TypeScript + Vite). Os comandos principais:
 
 ```sh
-npm run dev
-npm run check
+npm run dev          # servidor local
+npm run check        # typecheck + lint + testes
+npm run build        # build de produção (PWA offline)
 ```
+
+O marco ativo, as fases e as pendências estão em [`docs/roadmap.md`](docs/roadmap.md); o estado atual e o próximo passo, em [`docs/status.md`](docs/status.md).

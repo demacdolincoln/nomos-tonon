@@ -22,6 +22,6 @@
 ## Decisões e referência
 
 - [`adr/README.md`](adr/README.md) — índice de ADRs.
-- [`implementation-plan.md`](implementation-plan.md) — plano consolidado v2.
+- [`implementation-plan.md`](implementation-plan.md) — plano original v2 (referência histórica; o ativo é `roadmap.md`).
 - [`reference/esboco-v7.md`](reference/esboco-v7.md) — referência do esboço v7.
 - [`reference/esboco-v8.md`](reference/esboco-v8.md) — esboço atual ([HTML](reference/esboco-v8.html)).

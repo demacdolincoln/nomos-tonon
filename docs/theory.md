@@ -1,76 +1,173 @@
-# Teoria
+# Teoria: algoritmos e vetores de teste
 
-Todas as operações são funções puras em `src/core/theory/`.
-Afinação é parâmetro. Alturas usam MIDI; classes de altura usam C = 0.
+Especificação de `src/core/theory/`. Tudo é função pura, sem React e sem acesso a rede. **Afinação é sempre parâmetro.** Cada função nasce com teste (`tests/core/theory/`) usando os vetores abaixo.
 
-## Modos
+Convenções: classe de altura (pc) é um inteiro de 0 a 11 (C = 0). Altura MIDI: C4 = 60. Nomes de nota no código em inglês; textos da interface em português.
+
+## 1. Modos e escala
 
 ```ts
 const MAJOR = [0,2,4,5,7,9,11];
 const MODES = {
-  ionian: [0,2,4,5,7,9,11],
-  dorian: [0,2,3,5,7,9,10],
-  phrygian: [0,1,3,5,7,8,10],
-  lydian: [0,2,4,6,7,9,11],
+  ionian:     [0,2,4,5,7,9,11],
+  dorian:     [0,2,3,5,7,9,10],
+  phrygian:   [0,1,3,5,7,8,10],
+  lydian:     [0,2,4,6,7,9,11],
   mixolydian: [0,2,4,5,7,9,10],
-  aeolian: [0,2,3,5,7,8,10],
-  locrian: [0,1,3,5,6,8,10],
+  aeolian:    [0,2,3,5,7,8,10],
+  locrian:    [0,1,3,5,6,8,10],
 };
+// índice do modo k (0 a 6): o modo começa no grau k+1 do maior "pai"
+parentMajorPc = (tonic - MAJOR[k] + 12) % 12
+scale = intervals.map(i => (tonic + i) % 12)
 ```
 
-Vetores: Mi eólio = `[4,6,7,9,11,0,2]`; Ré dórico = `[2,4,5,7,9,11,0]`.
+Passos entre notas vizinhas: `intervals[i+1] - intervals[i]` (e `12 - intervals[6]` para fechar a oitava). Passo 2 = tom; passo 1 = semitom.
 
-## Grafia e armadura
+**Vetores:**
+- Mi eólio: `[4,6,7,9,11,0,2]` (E F♯ G A B C D). Passos: T S T T S T T.
+- Ré dórico: `[2,4,5,7,9,11,0]`.
 
-- Sustenídos: `C C♯ D D♯ E F F♯ G G♯ A A♯ B`.
-- Bemóis: `C D♭ D E♭ E F G♭ G A♭ A B♭ B`.
-- Regras simplificadas ficam em P5 até decisão registrada.
-- Armadura positiva usa sustenidos; negativa, bemóis.
+## 2. Grafia (♯ ou ♭) — regra simplificada
 
-Vetores: Mi eólio `n = 1`, Fá jônio `n = -1`, Dó jônio `n = 0`, Ré jônio `n = 2`.
+```
+pidx = (parentMajorPc * 7) % 12        // posição do maior pai no círculo de quintas
+usar bemóis  se pidx >= 7              // Db, Ab, Eb, Bb, F... (F maior: pidx = 11)
+usar sustenidos caso contrário         // inclui F♯ (pidx = 6)
+nomes sustenidos: C C♯ D D♯ E F F♯ G G♯ A A♯ B
+nomes bemóis:     C D♭ D E♭ E F G♭ G A♭ A B♭ B
+```
 
-## Acordes diatônicos
+Limitação conhecida: não trata enarmonias raras (E♯, B♯, dobrados). P5 decidida: grafia enarmônica completa por tom, aceitando acidentes dobrados quando a grafia teórica exigir; implementação pendente (roadmap 3.6).
 
-Para cada grau: terça `scale[(i+2)%7]` e quinta `scale[(i+4)%7]`.
+**Vetores:** Mi eólio → sustenidos (pai = Sol, pidx 1). Fá jônio → bemóis (pidx 11). Ré♭ jônio → bemóis (pidx 7).
 
-- Maior `(4,7)`, menor `(3,7)`, diminuto `(3,6)`, aumentado `(4,8)`.
-- Vetores de referência: C jônio `C Dm Em F G Am B°`; E eólio `Em F♯° G Am Bm C D`.
+## 3. Armadura
 
-Funções T/S/D existem somente para jônio e eólio.
+`n = pidx <= 6 ? pidx : pidx - 12` (positivo = sustenidos, negativo = bemóis).
+Ordem dos sustenidos: F C G D A E B. Ordem dos bemóis: B E A D G C F.
 
-## Dominantes secundários e empréstimo modal
+**Vetores:** Mi eólio → `n = 1` (F♯). Fá jônio → `n = -1` (B♭). Dó jônio → `n = 0`. Ré jônio → `n = 2`.
 
-- Dominante secundário: acorde maior com sétima menor na raiz `(scale[i] + 7) % 12`, exceto grau 0 e acordes diminutos/aumentados.
-- Modos de terça maior emprestam do eólio nos graus iv, ♭VI e ♭VII.
-- Modos de terça menor emprestam do jônio nos graus I, IV e V.
+## 4. Acordes diatônicos
 
-## Círculo
+Para cada grau `i` (0 a 6): raiz `r = scale[i]`, terça `scale[(i+2)%7]`, quinta `scale[(i+4)%7]`.
 
-- Índice externo por quintas: `(pc * 7) % 12`.
-- Tônica menor interna: `(((r + 3) % 12) * 7) % 12`.
-- No círculo tonal, índice cromático é o próprio pc.
-- Escala vira polígono: tom usa linha cheia; semitom usa tracejada.
+```
+t3 = (terça - r + 12) % 12 ; t5 = (quinta - r + 12) % 12
+maior (4,7) | menor (3,7) | diminuto (3,6) | aumentado (4,8)
+cifra: nome da raiz + ("" | "m" | "°" | "+")
+romano: maiúsculo para maior/aumentado; minúsculo para menor/diminuto, com "°" ou "+"
+```
 
-Vetores: E maior externo 4; E menor interno 1; C maior externo 0; A menor interno 0.
+**Vetores:**
+- Mi eólio: `Em F♯° G Am Bm C D` (i ii° III iv v VI VII).
+- Mi dórico: `Em F♯m G A Bm C♯° D`.
+- Dó jônio: `C Dm Em F G Am B°`.
 
-## Braço
+**Funções (T, S, D)** só para jônio e eólio:
+- Jônio: `T S T S D T D`.
+- Eólio: `T S T S D S D`.
+Outros modos: sem função (mostrar apenas o grau).
 
-Entrada `Tuning.strings`, corda 1 à mais aguda, até a casa 15.
+## 5. Dominantes secundários e empréstimo modal
 
-Sistemas:
+- **Dominante secundário** de cada grau `i` (exceto o grau 0, diminutos e aumentados): acorde maior com sétima menor, raiz em `(scale[i] + 7) % 12`. Cifra `X7`, rótulo `X7→alvo`.
+  - Dó jônio: `A7→Dm`, `B7→Em`, `C7→F`, `D7→G`, `E7→Am`.
+- **Empréstimo modal:** acordes do modo paralelo (mesma tônica).
+  - Modos de terça maior (jônio, lídio, mixolídio): empresta do eólio, graus iv, ♭VI, ♭VII (índices 3, 5, 6). Dó: `Fm`, `A♭`, `B♭`.
+  - Modos de terça menor (dórico, frígio, eólio, lócrio): empresta do jônio, graus I, IV, V (índices 0, 3, 4). Mi eólio: `E`, `A`, `B`.
 
-- Todas as notas.
-- Pentatônica.
-- 3 ou 2 notas por corda.
-- CAGED aproximado.
-- Exibir escala, tríade ou fundamental.
+## 6. Círculo
 
-Afinação é parâmetro em todas as formas móveis.
+Posições por **quintas** (índice no anel, 0 a 11, no sentido horário a partir do topo):
+- Anel externo (tons maiores) para o pc `p`: `idx = (p * 7) % 12`. Ordem: C G D A E B F♯ D♭ A♭ E♭ B♭ F.
+- Anel interno (menores): para a tônica menor `r`: `idx = (((r + 3) % 12) * 7) % 12`. Ordem: a e b f♯ c♯ g♯ e♭ b♭ f c g d.
+- Acorde maior ou aumentado vai ao anel externo; menor e diminuto, ao interno.
+- Pc do nó externo `i`: `(i * 7) % 12`. Pc da tônica menor do nó interno `i`: `((i * 7) % 12 + 9) % 12`.
 
-## Composição
+Posições **tonais** (cromáticas): índice = pc (C no topo, 30° por semitom). Escala vira polígono: aresta entre notas vizinhas da escala, **cheia** se a distância é de 2 semitons e **tracejada** se for 1.
 
-- Detecção de tom: histograma por duração e perfis maior/menor; resultado é sugestão.
-- Acorde por compasso: tríades e tétrades candidatas.
-- Próximos acordes: função harmônica e razão.
-- Dificuldade: extensão, saltos e trocas de corda.
-- Nota fora da escala gera aviso, nunca bloqueio.
+**Vetores:** E maior → externo 4; E menor → interno 1; C maior → externo 0; A menor → interno 0.
+
+Nomes de intervalo para a dica (semitons de 0 a 11): uníssono, 2ª menor, 2ª maior, 3ª menor, 3ª maior, 4ª justa, trítono, 5ª justa, 6ª menor, 6ª maior, 7ª menor, 7ª maior.
+
+## 7. Braço: sistemas de visualização
+
+Entrada: `tuning.strings` (MIDI da corda 1, a mais aguda, até a 6), casas 0 a 15 (ou `maxFret`).
+
+Cada nota do braço: `pc = (open + fret) % 12`; se `pc` está na escala, tem `degree = índice na escala`.
+
+### 7.1 Todas as notas
+Todas as posições cuja nota está na escala.
+
+### 7.2 Pentatônica
+Graus usados: se a terça da escala é menor (`(scale[2]-scale[0]+12)%12 == 3`), graus `[0,2,3,4,6]`; senão `[0,1,2,4,5]`.
+
+### 7.3 Posições de N notas por corda (3 notas por corda; pentatônica usa 2)
+```
+posições de 3 notas: 7 (índice 0 a 6); de pentatônica: 5 (índice 0 a 4)
+corda grave: notas do conjunto, em ordem crescente de casa; começar no índice "sub"
+cada corda seguinte: começar na primeira nota do conjunto cuja altura (MIDI)
+  é maior que a última nota tomada na corda anterior
+tomar "per" notas consecutivas da corda
+interromper se a corda não tiver notas suficientes ou passar do limite de casas
+```
+
+Numeração por altura a partir da corda grave. Sistema também conhecido como 3NPS; P3 encerrada como não-pendência.
+
+**Vetores (afinação padrão):**
+- Dó maior, `sub = 0`, 3 por corda: corda 6 casas 0,1,3 (E F G); corda 5 casas 0,2,3 (A B C); corda 4 casas 0,2,3 (D E F); corda 3 casas 0,2,4 (G A B); corda 2 casas 1,3,5 (C D E); corda 1 casas 1,3,5 (F G A).
+- Lá menor pentatônica, `sub = 2`: corda 6 casas 5,8; corda 5 casas 5,7; corda 4 casas 5,7; corda 3 casas 5,7; corda 2 casas 5,8; corda 1 casas 5,8.
+
+### 7.4 CAGED (aproximado)
+Usa o **maior pai** da escala. Janelas de casas para o Dó maior, em ordem C A G E D: `[0,3] [2,5] [4,8] [7,10] [9,12]`. Para outra tônica, somar `parentMajorPc` ao início (módulo 12), mantendo a largura; mostrar também a janela uma oitava acima (+12) se couber em 15 casas. Mostrar as notas da escala dentro da janela. P4 decidida: derivar as cinco formas reais do acorde; a aproximação atual permanece até implementar (roadmap 3.4).
+
+### 7.5 Exibição
+- `escala`: tudo do sistema; `tríade`: só notas do acorde selecionado (ou do acorde do grau I se nenhum); `fundamental`: só o grau 0.
+- Região realçada: do menor ao maior traste usado (exceto corda solta), com numeração das casas em destaque.
+- Visão de celular: mostrar apenas as casas da região (incluir a pestana se a região começa em casa ≤ 2); largura da casa ampliada (máximo 80 px).
+
+## 8. Formas de acorde e adaptação à afinação
+
+Formas móveis (frets da corda 6 à 1, `-1` = não toca), com `n` = casa da raiz:
+
+| Qualidade | Forma | Fórmula | `n` |
+|---|---|---|---|
+| maior | E | `[n, n+2, n+2, n+1, n, n]` | `(root - 4 + 12) % 12` |
+| maior | A | `[-1, n, n+2, n+2, n+2, n]` | `(root - 9 + 12) % 12` |
+| maior | D | `[-1, -1, n, n+2, n+3, n+2]` | `(root - 2 + 12) % 12` |
+| menor | Em | `[n, n+2, n+2, n, n, n]` | `(root - 4 + 12) % 12` |
+| menor | Am | `[-1, n, n+2, n+2, n+1, n]` | `(root - 9 + 12) % 12` |
+| menor | Dm | `[-1, -1, n, n+2, n+3, n+1]` | `(root - 2 + 12) % 12` |
+| diminuto | D | `[-1, -1, n, n-2, n-3, n-2]` | `(root - 2 + 12) % 12`, somar 12 se `n < 4` |
+| aumentado | — | sem forma pronta | — |
+
+**Adaptação à afinação:** as formas acima assumem a afinação padrão (`STD = [40,45,50,55,59,64]`, da corda 6 à 1). Para a afinação `T` (também da corda 6 à 1):
+
+```
+novaCasa[i] = (STD[i] + casa[i]) - T[i]
+se casa[i] == -1, ou novaCasa < 0, ou novaCasa > 15  →  -1 (não toca)
+```
+
+Casa base do diagrama: 0 se a maior casa for ≤ 4; senão `(menor casa positiva) - 1`.
+
+**Vetores:**
+- G maior, forma de E: `n = 3` → `[3,5,5,4,3,3]`.
+- C maior, forma de A: `n = 3` → `[-1,3,5,5,5,3]`.
+- A maior, forma de D: `n = 7` → `[-1,-1,7,9,10,9]`.
+- Mi maior, forma de E (`n = 0`) em Drop D (corda 6 = 38): `[2,2,2,1,0,0]`.
+
+## 9. Funções para o modo composição (M12)
+
+Especificações de partida; as escolhas finais vão para ADR-011.
+
+- **Detecção de tom:** histograma de classes de altura ponderado pela duração; correlação com perfis de maior e menor (algoritmo de Krumhansl-Schmuckler ou equivalente), testando as 24 tonalidades. Resultado = lista ordenada com pontuação. Sempre **sugestão**, nunca verdade (o campo de armadura do arquivo é só uma pista).
+- **Acordes por compasso:** para cada compasso, histograma ponderado; compara com tríades e tétrades candidatas (diatônicas do tom e empréstimos comuns). Pontuação = cobertura das notas do compasso menos penalização das notas estranhas ao acorde. Devolve os melhores N.
+- **Próximos acordes:** a partir do acorde atual, candidatos por função (resolução, dominante, subdominante, empréstimo), com rótulo da razão.
+- **Dificuldade por compasso:** combina extensão (span) máxima da mão, saltos de posição e trocas de corda (reutiliza os custos de `docs/fingering.md`).
+- **Nota fora da escala:** `pc` não pertence à escala do tom atual. Gera aviso visual, nunca bloqueio.
+
+## 10. Comentários de caráter (dicas de tom)
+
+Cada tom/modo tem um comentário curto de caráter (ex.: "Melancólico e introspectivo"). A lista vive em um módulo de dados (`core/theory/moods.ts`) e pode ser editada sem tocar em algoritmos.

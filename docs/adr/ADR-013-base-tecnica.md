@@ -1,6 +1,6 @@
 # ADR-013: Base técnica
 
-Status: proposta
+Status: aceita
 Data: 2026-12-21
 
 ## Contexto
