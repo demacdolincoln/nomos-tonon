@@ -56,4 +56,8 @@ Sem dependência para áudio (Web Audio API do navegador, ADR-009) nem para o pr
 - `SelectionStore`: seleção, prévias e estado efêmero.
 - Preferências globais: tema, esquema de cores, modo e opções do braço.
 
-Mudança de afinação recalcula posições sugeridas. Posições manuais impossíveis são sinalizadas; mudar casas é uma operação explícita.
+Mudança de afinação ou oitava mantém as alturas: posições manuais válidas permanecem, posições manuais incompatíveis são recalculadas pelo custo com aviso e opção de desfazer (nunca em silêncio). "Manter casas" e "voltar às sugestões" são operações explícitas separadas.
+
+## Estado atual (dívida registrada)
+
+`src/state/` está vazio: seleção, tema, fundo e edição vivem em `useState` e `localStorage`. O tipo `ViewState` e `Annotation` ainda não existem no código; ver `docs/domain-model.md` e `docs/roadmap.md` (itens 2.2 e 2.3). A persistência usa IndexedDB nativo (ADR-015), não Dexie. A tablatura própria em SVG é dívida temporária: a decisão é migrar a interação para o alphaTab (ADR-008, item 6.7).

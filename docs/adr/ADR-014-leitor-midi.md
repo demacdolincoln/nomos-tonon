@@ -1,6 +1,6 @@
 # ADR-014: Leitor de MIDI próprio
 
-Status: proposta
+Status: aceita
 Data: 2026-12-22
 
 ## Contexto

@@ -1,43 +1,98 @@
 # Design system
 
-Os valores oficiais vivem em `src/ui/styles/tokens.css`.
-Componentes não usam hexadecimais diretos.
+Fonte única de cores, tipografia e glifos. Os valores vivem em `src/ui/styles/tokens.css`. **Componentes não usam cores hexadecimais**: só variáveis de `tokens.css` (exceção: o gerador de cores de grau, abaixo).
 
-## Fundamentos
+## 1. Princípios
 
-- Base viridis azul/indigo/verde.
-- Tema escuro sem preto puro.
-- Fundos claro, papel e escuro.
-- Cor nunca é a única informação.
-- Texto ≥ 4,5:1; elementos gráficos ≥ 3:1.
+- Base de cor derivada do **viridis** (azul, índigo e verde-azulado). Fundos são versões muito dessaturadas dessa família.
+- Tema escuro **sem preto puro**: fundo azul-arroxeado acinzentado; camadas por luminosidade, não por sombra.
+- Três "fundos" de contexto: **claro**, **escuro** e **papel** (envelhecido). O papel serve à partitura.
+- **Cor nunca é a única informação** (seção 5).
+- Contraste: texto ≥ 4,5:1; elementos gráficos ≥ 3:1 (ou reforçados por contorno).
 
-## Tipografia
+## 2. Tokens
 
-- Interface: Iosevka.
-- Monoespaços alternativas futuras: Fira Code e Fantasque Sans Mono.
-- Ligaduras desligadas.
-- Tamanhos: 11, 12, 13 e 16 px.
-- Cifras e rótulos usam Iosevka.
-- Símbolos de pauta usam Bravura por código SMuFL.
+| Token | Claro | Escuro | Papel |
+|---|---|---|---|
+| `--color-page` | `#F4F5FA` | `#1B1C2B` | — |
+| `--color-surface` | `#FFFFFF` | `#242638` | `#E9DDBF` |
+| `--color-surface-alt` | `#E9EBF5` | `#2E3147` | `#E0D4B2` |
+| `--color-text` | `#1B1D33` | `#E9EAF2` | `#2B2118` |
+| `--color-text-2` | `#4A4E6E` | `#B4B8CF` | `#5A4A36` |
+| `--color-text-muted` | `#666B8C` | `#9498B4` | `#6B5A44` |
+| `--color-accent` | `#31688E` | `#6FB8D6` | `#245377` |
+| `--color-accent-bg` (seleção) | `#DDE3F3` | `#34406A` | `#D6C9A5` |
+| `--color-accent-fill` | `#31688E` | `#6FB8D6` | `#245377` |
+| `--color-on-accent` | `#FFFFFF` | `#14152A` | `#FFFFFF` |
+| `--color-border` | `#D5D8E6` | `#3A3E5A` | `#CFC2A0` |
+| `--color-border-strong` | `#B9BDD3` | `#4D5275` | `#B3A583` |
+| `--color-border-staff` | `#8E93B0` | `#6C7298` | `#7A6A52` |
+| `--color-warn` (fora da escala) | `#C2410C` | `#FF8A4C` | `#A63A00` |
+| `--color-warn-bg` | `#FBE4DA` | `#4A2A1E` | `#EFCFB8` |
+| `--color-success` | `#1A7A4C` | `#6ECE58` | `#2F6B33` |
+| `--color-voice-1` | `#3E4989` | `#9AA5F2` | `#3E4989` |
+| `--color-voice-2` | `#1A8A77` | `#6ECE58` | `#1A7A68` |
 
-## Tokens principais
+Contrastes verificados (WCAG): texto principal 15,2 / 14,0 / 11,7; secundário 7,4 / 8,6 / 6,3; discreto 4,8 / 5,9 / 4,9; acento 5,5 / 7,6 / 6,0; vozes ≥ 3,9; distância entre as duas vozes ≥ 21 (ΔE) mesmo sob protanopia, deuteranopia e tritanopia.
 
-Consultar `src/ui/styles/tokens.css` para a fonte única de valores.
-Os contextos claro, escuro e papel redefinem os mesmos nomes de variáveis.
+**Aplicação:** `data-theme="light|dark"` na raiz do app; `data-score-bg="light|paper|dark"` no cartão da partitura (redefine os mesmos tokens localmente). Sem `data-theme`, segue `prefers-color-scheme`.
 
-## Cores dos graus
+## 3. Cores dos graus da escala
 
-Usar uma função pura `ui/shared/degreeColors.ts`.
-Cada nota por grau possui contorno, número dentro e, na tônica, anel duplo.
-O texto interno é branco ou escuro conforme o maior contraste.
+Sete amostras do mapa viridis, **aparadas nas pontas por tema** (as pontas perdem contraste):
 
-## Canais adicionais
+- Claro e papel: faixa `t ∈ [0, 0,85]`.
+- Escuro: faixa `t ∈ [0,12, 1,0]`.
+- Pontos-chave do viridis (interpolação linear em RGB): `#440154 #482878 #3e4989 #31688e #26828e #1f9e89 #35b779 #6ece58 #b5de2b #fde725`.
+- Grau *i* (0 a 6) usa `t = a + (b − a) · i / 6`.
+- A cor sozinha é insuficiente (graus vizinhos ficam com ΔE entre 11 e 15 sob daltonismo). Por isso **toda nota colorida por grau** tem:
+  1. contorno fino na cor do texto;
+  2. o **número do grau** (ou o nome da nota) dentro;
+  3. texto interno **branco ou escuro**, escolhido pelo maior contraste com o preenchimento (≥ 4,5:1 em todos os casos verificados);
+  4. **anel duplo** na tônica.
+
+Implementar em `ui/shared/degreeColors.ts` (função pura, testada).
+
+## 4. Tipografia
+
+- **Fonte da interface:** Iosevka (padrão). Opções nas configurações: Fira Code e Fantasque Sans Mono. Todas com licença livre (SIL OFL; confirmar nos repositórios antes de empacotar). Empacotar apenas **woff2**, no build, sem carregar nada de rede (PWA offline).
+- **Ligaduras desligadas** por padrão (`font-feature-settings: "liga" 0, "calt" 0`).
+- Verificado: Iosevka (padrão e Nerd Font) contém `♯ ♭ ♮ °`. **Não** contém a clave de sol (U+1D11E) nem outros símbolos musicais.
+- Tamanhos: 11 px (secundário, rótulos), 12 px (corpo), 13 px (destaque), 16 px (acorde selecionado). Pesos: 400 e 500.
+- **Cifras e rótulos são texto** (`F♯m`, `B♭`, `Am7`, `F♯°`) na fonte da interface. Mantêm alinhamento em células monoespaçadas.
+
+## 5. Glifos musicais
+
+- **Na partitura e na tablatura:** tudo é desenhado pelo alphaTab com a **Bravura** (padrão SMuFL). Não há configuração a fazer para os símbolos; só empacotar os arquivos e apontar o diretório de fontes do alphaTab (ver ADR-008).
+- **Na interface, fora da partitura**, símbolos de pauta (clave, armadura, acidente ao lado de nota) usam a mesma Bravura por código SMuFL: clave de sol `U+E050`, clave de sol com 8 abaixo `U+E052`, bemol `U+E260`, bequadro `U+E261`, sustenido `U+E262`. Componente `MusicGlyph`.
+- Regra de ouro: **texto de cifra = Iosevka; símbolo de pauta = Bravura.**
+
+## 6. Regras de "cor não é a única informação"
 
 | Informação | Cor | Canal adicional |
 |---|---|---|
-| Voz 1/2 | voice-1/2 | Haste para cima/baixo |
-| Fora da escala | warn | Tracejado, acidente |
-| Grau | viridis | Número e contorno |
-| Seleção | accent-bg | Contorno |
-| Opção ativa | accent | Sublinhado |
-| Rótulo | derivada do texto | Texto e colchete |
+| Voz 1 e voz 2 | `voice-1`, `voice-2` | Direção da haste (cima e baixo); rótulo "Voz 1/2" |
+| Nota fora da escala | `warn` | Contorno tracejado e bequadro/acidente |
+| Grau da escala | Viridis | Número dentro, contorno, anel duplo na tônica |
+| Seção (rótulo) | Cor derivada do texto | Colchete e texto do rótulo |
+| Seleção | `accent-bg` | Contorno tracejado na nota selecionada |
+| Opção ativa | `accent` | Sublinhado |
+
+## 7. Geometria e movimento
+
+- Raios: 6 px (chips), 8 px (campos), 12 px (cartões).
+- Bordas de 0,5 px. Sem sombras.
+- Animações curtas (≤ 150 ms) e desligadas com `prefers-reduced-motion`.
+- Alvos de toque de 44 px apenas na interface de celular.
+
+## 8. Teste automático de contraste
+
+`tests/ui/contrast.test.ts` lê `tokens.css` e verifica:
+- texto, texto secundário e discreto sobre `page`/`surface`/`surface-alt`: ≥ 4,5:1 nos três contextos;
+- `accent` sobre `surface` e sobre `accent-bg`: ≥ 4,5:1;
+- `voice-1`, `voice-2`, `warn` sobre `surface`: ≥ 3:1;
+- texto interno das notas de grau sobre cada cor de grau: ≥ 4,5:1.
+
+## 9. Futuro
+
+Esquemas de cor alternativos (alto contraste, daltonismo) entram como novos blocos de tokens, sem mudar componentes. Navegação só por teclado e leitor de tela ficam para uma versão posterior.

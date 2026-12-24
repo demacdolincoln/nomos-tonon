@@ -1,6 +1,6 @@
 # ADR-008: Integração com alphaTab
 
-Status: aceito (primeira fatia: só leitura)
+Status: aceito (só leitura; migração da interação decidida em 2026-12-24)
 Data: 2026-12-23
 
 ## Contexto
@@ -40,6 +40,12 @@ existente (`services/audio`), como o spike S3 já tinha decidido.
   alphaTab, só na tablatura ASCII abaixo dela. Pendência para uma próxima fatia.
 - Quiálteras continuam sem tratamento (herdado do MusicXML exportado).
 - O ícone de tocar do alphaTab e o cursor de reprodução não são usados.
+
+## Decisão posterior (2026-12-24)
+
+A interação principal (seleção, entrada de notas, rótulos, quebras de linha e cursor de reprodução) será migrada para o alphaTab, e a tablatura própria em SVG (`Rhythm.tsx`) será aposentada. Enquanto a migração não termina, a tablatura própria é dívida técnica temporária documentada, não a solução final. O caminho padrão é o alphaTab; qualquer exceção exigiria novo ADR.
+
+Ordem de migração: destacar seleção na pauta alphaTab (6.2), camada de sobreposição para rótulos/quebras de linha/fora da escala (6.3), entrada de notas e edição (7.6–7.9), cursor e rolagem da reprodução (9.2), e só então remover a tablatura própria (6.7).
 
 ## Verificação
 

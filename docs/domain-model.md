@@ -47,6 +47,14 @@ interface ViewState {
 }
 ```
 
+## Anotações de cifra (previsto)
+
+`Annotation` representa cifras e anotações por compasso/tempo, parte de `Score` e exportável no MusicXML. Os campos exatos e onde efetivar uma sugestão os grava serão definidos na tarefa 2.3 do roadmap; até lá, a exportação de cifras fica pendente. Rótulos de seção (`SectionLabel`) são exportados como marcas de ensaio (P1).
+
+## Estado de visualização (previsto)
+
+`ViewState` (ADR-003, ADR-010) ainda não existe no código: hoje fundo, tema e seleção vivem em componentes/`localStorage`. A implementação prevista é `src/state/` com stores, `ViewState` persistido junto ao projeto e preferências globais em IndexedDB. `ViewState` nunca é exportado.
+
 ## Invariantes
 
 - A partitura contém pelo menos uma trilha válida.
@@ -63,4 +71,4 @@ interface ViewState {
 
 ## Afinação
 
-Trocar a afinação mantém alturas e recalcula posições sugeridas. Posições manuais não são alteradas silenciosamente. Uma operação explícita pode manter casas após sinalizar incompatibilidades.
+Trocar a afinação/oitava mantém as alturas. Posições manuais válidas permanecem; posições manuais incompatíveis são recalculadas pelo custo, com aviso e opção de desfazer — nunca em silêncio. A ação explícita "manter casas" continua disponível como operação separada, e "voltar às sugestões" recalcula todas as posições.
