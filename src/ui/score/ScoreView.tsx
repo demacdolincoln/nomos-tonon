@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState } from "react";
-import { createScoreRenderer } from "../../services/render/scoreRenderer";
+import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from "react";
+import { createScoreRenderer, type NoteClick, type Rect } from "../../services/render/scoreRenderer";
 import { OptionGroup } from "../shared/OptionGroup";
 import css from "../app.module.css";
 
@@ -16,9 +16,30 @@ function themeVars(container: HTMLElement) {
   };
 }
 
-export function ScoreView({ xml }: { xml: string }) {
+export interface ScoreActions {
+  playPause: () => void;
+}
+
+interface Props {
+  xml: string;
+  selected: number[];
+  speed: number;
+  pickedNote: string | null;
+  onSelect: (measure: number, additive: boolean) => void;
+  onPickNote: (hit: NoteClick) => void;
+  onPlayingChange: (playing: boolean) => void;
+}
+
+export const ScoreView = forwardRef<ScoreActions, Props>(function ScoreView(
+  { xml, selected, speed, pickedNote, onSelect, onPickNote, onPlayingChange }, ref,
+) {
   const containerRef = useRef<HTMLDivElement>(null);
   const rendererRef = useRef<ReturnType<typeof createScoreRenderer> | null>(null);
+  const latest = useRef({ onSelect, onPickNote, onPlayingChange });
+  latest.current = { onSelect, onPickNote, onPlayingChange };
+  const [renderVersion, setRenderVersion] = useState(0);
+  const [rects, setRects] = useState<Rect[]>([]);
+  const [pickedRect, setPickedRect] = useState<Rect | null>(null);
   const [manual, setManual] = useState<Background | null>(() => {
     try {
       const value = localStorage.getItem(KEY);
@@ -40,10 +61,23 @@ export function ScoreView({ xml }: { xml: string }) {
 
   useEffect(() => {
     if (!containerRef.current) return;
-    const renderer = createScoreRenderer(containerRef.current);
+    const renderer = createScoreRenderer(containerRef.current, {
+      onMeasureClick: (measure, additive) => latest.current.onSelect(measure, additive),
+      onNoteClick: (hit) => {
+        setPickedRect(hit.rect ?? null);
+        latest.current.onPickNote(hit);
+      },
+      onPlayingChange: (playing) => latest.current.onPlayingChange(playing),
+      onRender: () => setRenderVersion((v) => v + 1),
+    });
     rendererRef.current = renderer;
-    return () => renderer.destroy();
+    return () => {
+      renderer.destroy();
+      rendererRef.current = null;
+    };
   }, []);
+
+  useImperativeHandle(ref, () => ({ playPause: () => rendererRef.current?.playPause() }), []);
 
   useEffect(() => {
     const card = containerRef.current?.closest(`.${css.card}`) as HTMLElement | null;
@@ -53,6 +87,19 @@ export function ScoreView({ xml }: { xml: string }) {
   }, [background]);
 
   useEffect(() => {
+    rendererRef.current?.setSpeed(speed);
+  }, [speed]);
+
+  useEffect(() => {
+    rendererRef.current?.setSelection(selected);
+  }, [selected]);
+
+  useEffect(() => {
+    setRects(rendererRef.current?.measureRects(selected) ?? []);
+  }, [selected, renderVersion]);
+
+  useEffect(() => {
+    setPickedRect(null);
     rendererRef.current?.loadMusicXml(xml);
   }, [xml]);
 
@@ -64,7 +111,21 @@ export function ScoreView({ xml }: { xml: string }) {
   return (
     <section className={css.card} data-score-bg={ATTR[background]}>
       <OptionGroup label="fundo" options={["claro", "papel", "escuro"]} value={background} onChange={choose} />
-      <div ref={containerRef} className={css.score} />
+      <div className={css.score}>
+        <div className={css.scoreStage}>
+          <div ref={containerRef} className={css.scoreHost} />
+          <div className={css.scoreOverlay} aria-hidden="true">
+            {rects.map((r, i) => (
+              <div key={i} className={css.scoreSelected} style={{ left: r.x, top: r.y, width: r.w, height: r.h }} />
+            ))}
+            {pickedRect && pickedNote && (
+              <div className={css.scorePicked} style={{
+                left: pickedRect.x, top: pickedRect.y, width: pickedRect.w, height: pickedRect.h,
+              }} />
+            )}
+          </div>
+        </div>
+      </div>
     </section>
   );
-}
+});

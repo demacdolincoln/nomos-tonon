@@ -1,6 +1,6 @@
 # ADR-008: Integração com alphaTab
 
-Status: aceito (só leitura; migração da interação decidida em 2026-12-24)
+Status: aceito (migração concluída em 2026-12-25; substitui a primeira fatia só-leitura)
 Data: 2026-12-23
 
 ## Contexto
@@ -26,20 +26,24 @@ Bravura e o soundfont para `dist/font/` e `dist/soundfont/` no build.
 pacote resolve a pasta a partir de onde o JavaScript do bundle fica (`dist/assets/`), não da raiz
 do site para onde o plugin copia a fonte.
 
-Nesta primeira fatia, o alphaTab **só desenha** (pauta + tablatura), a partir do MusicXML que o
-próprio app já exporta (`core/formats/musicxml.ts`): não há duas fontes de verdade para o ritmo.
-`settings.player.playerMode` fica `Disabled`: a reprodução continua pelo player em Web Audio já
-existente (`services/audio`), como o spike S3 já tinha decidido.
+Na primeira fatia (2026-12-23), o alphaTab **só desenhava** (pauta + tablatura), a partir do
+MusicXML que o próprio app já exporta (`core/formats/musicxml.ts`): não havia duas fontes de
+verdade para o ritmo. `settings.player.playerMode` ficava `Disabled` e a reprodução continuava
+pelo player em Web Audio já existente (`services/audio`), como o spike S3 já tinha decidido.
+Essa parte foi **superada** pela decisão final de 2026-12-25 abaixo.
 
-## Consequências
+## Consequências (primeira fatia, superadas em 2026-12-25)
 
-- A pasta `src/ui/score/Rhythm.tsx` (ritmo desenhado à mão na tablatura ASCII) fica mantida como
-  está: o alphaTab não a substitui nesta fatia, para não arriscar a interação de clicar numa nota
-  para trocar a corda, que já funciona ali.
-- A seleção de compassos (clique, Shift+clique) ainda não é refletida visualmente na pauta do
+- A pasta `src/ui/score/Rhythm.tsx` (ritmo desenhado à mão na tablatura ASCII) ficou mantida como
+  estava: o alphaTab não a substituía nesta fatia, para não arriscar a interação de clicar numa
+  nota para trocar a corda, que já funcionava ali.
+- A seleção de compassos (clique, Shift+clique) ainda não era refletida visualmente na pauta do
   alphaTab, só na tablatura ASCII abaixo dela. Pendência para uma próxima fatia.
 - Quiálteras continuam sem tratamento (herdado do MusicXML exportado).
 - O ícone de tocar do alphaTab e o cursor de reprodução não são usados.
+
+Essas consequências valem só para o estado de 2026-12-23; a decisão final de 2026-12-25
+(substitui os itens de interação e áudio) está abaixo.
 
 ## Decisão posterior (2026-12-24)
 
@@ -47,7 +51,46 @@ A interação principal (seleção, entrada de notas, rótulos, quebras de linha
 
 Ordem de migração: destacar seleção na pauta alphaTab (6.2), camada de sobreposição para rótulos/quebras de linha/fora da escala (6.3), entrada de notas e edição (7.6–7.9), cursor e rolagem da reprodução (9.2), e só então remover a tablatura própria (6.7).
 
-## Verificação
+## Decisão final (2026-12-25): interação e áudio no alphaTab
+
+A migração da interação existente foi concluída antes dos itens novos de autoria (6.3,
+7.6–7.9), a pedido do projeto: a tablatura ASCII não deveria continuar na interface enquanto o
+alphaTab já desenha pauta e tablatura.
+
+- **Áudio:** `settings.player.playerMode = PlayerMode.EnabledSynthesizer` e
+  `settings.player.soundFont = "${BASE_URL}soundfont/sonivox.sf3"` (o plugin Vite copia o
+  soundfont para o build; nada vem da rede). Play/pausar, andamento (`playbackSpeed`) e trecho
+  selecionado (`playbackRange`) usam o motor do alphaTab. O player Web Audio e
+  `services/audio/selection.ts` ficam somente no modo Teoria.
+- **Interação:** `enableSeekToClick`, `enablePlaybackRangeSelection` e
+  `resetPlaybackRangeOnClick` desligados; `core.includeNoteBounds = true`. Clique numa nota
+  (`noteMouseDown`) escolhe a nota no modelo por compasso + tick relativo + altura (e corda/casa
+  quando vem da tablatura, invertendo a numeração de cordas do alphaTab); clique no compasso
+  (`beatMouseDown`, ignorado se o mesmo clique também atingiu uma nota) seleciona compasso e
+  `Shift+clique` soma. A seleção é desenhada por uma sobreposição alinhada ao `boundsLookup`,
+  e a nota escolhida recebe contorno tracejado.
+- **Reprodução da seleção:** como o alphaTab aceita um único `playbackRange`, a seleção não
+  contígua toca do primeiro ao último compasso e salta as lacunas ajustando `tickPosition` em
+  `playerPositionChanged`; o intervalo só é redefinido quando a seleção muda, para pausa e
+  retomada não rebobinarem.
+- **Remoção:** `src/ui/score/Rhythm.tsx` e a tablatura ASCII de `Composer.tsx` foram removidos,
+  sem referências restantes no código. `src/core/model/rhythm.ts` permanece porque o exportador
+  MusicXML usa `measureRhythm`.
+- **Cursor:** o cursor de reprodução do alphaTab é usado com rolagem automática; a interface de
+  seleção é nossa (sobreposição) e não depende do `.at-selection` do alphaTab.
+
+### Verificação (2026-12-25)
+
+- `npm run check` (18 arquivos, 75 testes, incluindo `locateNote` e `selectionSpans`) e
+  `npm run build` passam.
+- Conferido manualmente no Chromium (navegador do app), com um MIDI sintético de 4 compassos e
+  duas vozes: renderização da pauta/tablatura, clique em compasso, `Shift+clique`, `Esc`,
+  clique em nota da tablatura (corda/casa corretas), troca de corda pelo picker, três fundos,
+  tocar/pausar/retomar, andamento 50%, seleção 1+3 pulando o compasso 2, e sem erros no
+  console (fora o 404 de `favicon.ico`).
+- Ainda falta conferir em Firefox/Safari, celular e tela estreita, e a escuta humana.
+
+## Verificação (primeira fatia)
 
 Sem teste automatizado (a biblioteca desenha em SVG dentro do DOM real do navegador; o projeto já
 usa revisão visual humana para isso, como o restante da interface). Verificado manualmente, via

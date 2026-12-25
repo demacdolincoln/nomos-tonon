@@ -83,19 +83,9 @@ line.edge { fill: none; }
 .note[data-out] { background: var(--color-warn-bg); color: var(--color-text); outline: 1px dashed var(--color-warn); }
 .page .extra button { background: var(--color-surface-alt); border-radius: var(--radius-chip); padding: 1px 5px; margin: 0 4px 4px 0; }
 .page .extra button[aria-pressed="true"] { background: var(--color-accent-bg); }
-.tab { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 4px 0; margin-top: 8px; }
-.page .tab button { border: 2px solid transparent; padding: 0; }
-.page .tab button[aria-pressed="true"] { background: var(--color-accent-bg); border-color: var(--color-accent); }
-.tab svg { display: block; width: 100%; }
-.tab line { stroke: var(--color-border-staff); }
-.fret, .lost { font-size: 11px; text-anchor: middle; fill: var(--color-text); paint-order: stroke; stroke: var(--color-surface); stroke-width: 3px; }
-.lost, .warn { fill: var(--color-warn); color: var(--color-warn); }
-.number { font-size: 9px; fill: var(--color-text-muted); }
-.picker { position: sticky; top: 0; z-index: 1; display: flex; flex-wrap: wrap; gap: 10px; padding: 6px 0;
+.warn { color: var(--color-warn); }
+.picker { position: sticky; top: 0; z-index: 3; display: flex; flex-wrap: wrap; gap: 10px; padding: 6px 0;
   background: var(--color-surface); font-size: var(--text-xs); }
-.tab text.fret { cursor: pointer; }
-.tab text.manual { text-decoration: underline; font-weight: 500; }
-.tab text.picked { fill: var(--color-accent); font-size: 15px; font-weight: 500; }
 .save { float: right; text-align: right; }
 .layout .toggle, .toggle { display: inline-flex; align-items: center; gap: 6px; font-size: var(--text-xs);
   color: var(--color-text-muted); cursor: pointer; }
@@ -105,9 +95,11 @@ line.edge { fill: none; }
   border-radius: 50%; background: var(--color-knob); transition: transform var(--motion-fast); }
 .toggle input:checked { background: var(--color-success); }
 .toggle input:checked::after { transform: translateX(10px); }
-.rhythm { fill: var(--color-text-2); }
-.tab .rhythm line { stroke: var(--color-text-2); }
-.rhythm .stroke { fill: none; stroke: var(--color-text-2); stroke-width: 1.2; }
-.tab .rhythm line.beam { stroke-width: 2.5; }
 .bass { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; font-size: var(--text-xs); margin: 4px 0; }
 .score { overflow-x: auto; }
+.scoreStage { position: relative; }
+.scoreHost { position: relative; z-index: 2; }
+.scoreOverlay { position: absolute; inset: 0; z-index: 1; pointer-events: none; }
+.scoreSelected { position: absolute; box-sizing: border-box; background: var(--color-accent-bg);
+  border: 1px solid var(--color-accent); opacity: 0.6; }
+.scorePicked { position: absolute; box-sizing: border-box; border: 2px dashed var(--color-accent); border-radius: 3px; }
