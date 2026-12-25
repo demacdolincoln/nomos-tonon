@@ -17,7 +17,7 @@
   confirmação de IndexedDB nativo e backup em um JSON (projeto + `ViewState` + preferências);
   008 fechado com a migração da interação e do áudio da Composição para o alphaTab e a
   aposentadoria da tablatura própria.
-- **Verificação atual (2026-12-25):** `npm run check` passa (18 arquivos, 75 testes; `tsc`,
+- **Verificação atual (2026-12-25):** `npm run check` passa (18 arquivos, 77 testes; `tsc`,
   ESLint e Vitest) e `npm run build` gera o bundle (avisos de fonte Iosevka/Bravura já
   registrados em 11.2 e de tamanho de chunk do alphaTab).
 - **M0:** projeto React + TypeScript strict + Vite, `npm run check` e lint de pureza do núcleo;
@@ -35,9 +35,12 @@
   áudio da escala e do acorde (ADR-009).
 - **M9/M10 (migração para alphaTab):** pauta e tablatura reais (ADR-008) a partir do MusicXML
   exportado, com três fundos (claro, papel, escuro); tablatura ASCII e `Rhythm.tsx` removidos.
-  Seleção de compassos (clique, Shift+clique, Esc) destacada na pauta/tablatura e ligada ao
-  painel de baixos; clique em nota da pauta/tablatura escolhe a corda/casa (picker, ↑/↓ e
-  “voltar à sugestão”); reprodução pelo motor do alphaTab (soundfont embutido no build):
+  Seleção de compassos e de elementos individuais (clique num compasso; `Shift+clique`
+  alterna nota, pausa/batida ou compasso, cada um com destaque próprio; `Esc` limpa) ligada ao
+  painel de baixos; clique em nota da pauta/tablatura escolhe a corda (picker, ↑/↓ e
+  “voltar à sugestão”); cores das duas vozes (roxo e verde) vêm dos tokens por fundo da
+  partitura e são aplicadas aos glifos das vozes no alphaTab; reprodução pelo motor do alphaTab
+  (soundfont embutido no build):
   tocar/pausar/retomar, andamento 50/75/100%, trecho selecionado (inclusive não contíguo, com
   salto nas lacunas) ou peça inteira, cursor e rolagem automática. O player Web Audio e
   `services/audio/selection.ts` ficam só no modo Teoria.
@@ -56,9 +59,11 @@
 - `tokens.css` aponta para `/fonts/Iosevka-Regular.woff2` e `/fonts/Iosevka-Medium.woff2`
   (caixa divergente dos arquivos `iosevka-*.woff2` e caminho absoluto incompatível com o base
   do GitHub Pages) e mantém um `@font-face` de Bravura para arquivo inexistente (item 11.2).
-- O tema manual ainda não atualiza as cores do alphaTab; só a troca de fundo recarrega as
-  cores (item 6.4). A sobreposição na pauta cobre seleção e nota escolhida; rótulos, quebras
-  de linha e notas fora da escala continuam pendentes (item 6.3).
+- O tema manual ainda não atualiza as cores do alphaTab nem o fundo padrão por tema; só a
+  troca de fundo recalcula a paleta da partitura (item 6.4). As cores de voz por fundo já
+  seguem os tokens `--color-voice-1/2`. A sobreposição na pauta cobre seleção (compasso,
+  batida/pausa e nota) e nota escolhida; rótulos, quebras de linha e notas fora da escala
+  continuam pendentes (item 6.3).
 - Reprodução de seleção não contígua usa um único `playbackRange` do alphaTab (do primeiro ao
   último compasso) e salta as lacunas ajustando `tickPosition` em `playerPositionChanged`;
   funciona, mas depende desse comportamento do alphaTab.
@@ -94,6 +99,7 @@
 | 2026-12-22 | MuseScore 4 (usuário) | Figuras, tempos e alturas corretos; instrumento corrigido para violão clássico |
 | 2026-12-23 | alphaTab: fonte e três fundos (Chromium) | OK, nos dois arquivos de amostra do usuário |
 | 2026-12-25 | alphaTab: seleção, clique em nota, reprodução, pausa/retomada e andamento (Chromium) | OK em MIDI sintético de 4 compassos/2 vozes: seleção 1,3 pula o compasso 2; clique acha a nota (corda/casa); Esc limpa; 50% toca; sem erros no console |
+| 2026-12-25 | alphaTab: cores de voz nos três fundos e `Shift+clique` em elementos individuais (Chromium) | OK: claro `#512b8a`/`#20804f`, papel `#4a2878`/`#266845`, escuro `#d0bcff`/`#6ece58` aplicados aos glifos das vozes; `Shift+clique` alterna nota, pausa/batida ou compasso com retângulos próprios e `Esc` limpa; console só com o 404 de `favicon.ico` |
 | — | MuseScore Mobile | não realizada |
 | — | PWA em modo avião | não realizada |
 | — | Escuta em celular | não realizada |

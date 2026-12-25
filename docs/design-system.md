@@ -5,6 +5,7 @@ Fonte única de cores, tipografia e glifos. Os valores vivem em `src/ui/styles/t
 ## 1. Princípios
 
 - Base de cor derivada do **viridis** (azul, índigo e verde-azulado). Fundos são versões muito dessaturadas dessa família.
+- **Vozes:** roxo (voz 1) e verde (voz 2), derivados do viridis, com luminância ajustada em cada fundo (claro, papel, escuro) para contraste e distinção também sob daltonismo.
 - Tema escuro **sem preto puro**: fundo azul-arroxeado acinzentado; camadas por luminosidade, não por sombra.
 - Três "fundos" de contexto: **claro**, **escuro** e **papel** (envelhecido). O papel serve à partitura.
 - **Cor nunca é a única informação** (seção 5).
@@ -30,10 +31,10 @@ Fonte única de cores, tipografia e glifos. Os valores vivem em `src/ui/styles/t
 | `--color-warn` (fora da escala) | `#C2410C` | `#FF8A4C` | `#A63A00` |
 | `--color-warn-bg` | `#FBE4DA` | `#4A2A1E` | `#EFCFB8` |
 | `--color-success` | `#1A7A4C` | `#6ECE58` | `#2F6B33` |
-| `--color-voice-1` | `#3E4989` | `#9AA5F2` | `#3E4989` |
-| `--color-voice-2` | `#1A8A77` | `#6ECE58` | `#1A7A68` |
+| `--color-voice-1` | `#512B8A` | `#D0BCFF` | `#4A2878` |
+| `--color-voice-2` | `#20804F` | `#6ECE58` | `#266845` |
 
-Contrastes verificados (WCAG): texto principal 15,2 / 14,0 / 11,7; secundário 7,4 / 8,6 / 6,3; discreto 4,8 / 5,9 / 4,9; acento 5,5 / 7,6 / 6,0; vozes ≥ 3,9; distância entre as duas vozes ≥ 21 (ΔE) mesmo sob protanopia, deuteranopia e tritanopia.
+Contrastes verificados (WCAG): texto principal 15,2 / 14,0 / 11,7; secundário 7,4 / 8,6 / 6,3; discreto 4,8 / 5,9 / 4,9; acento 5,5 / 7,6 / 6,0; vozes ≥ 4,9; distância entre as duas vozes ≥ 36 (ΔE CIE76) mesmo sob protanopia, deuteranopia e tritanopia.
 
 **Aplicação:** `data-theme="light|dark"` na raiz do app; `data-score-bg="light|paper|dark"` no cartão da partitura (redefine os mesmos tokens localmente). Sem `data-theme`, segue `prefers-color-scheme`.
 
@@ -75,7 +76,7 @@ Implementar em `ui/shared/degreeColors.ts` (função pura, testada).
 | Nota fora da escala | `warn` | Contorno tracejado e bequadro/acidente |
 | Grau da escala | Viridis | Número dentro, contorno, anel duplo na tônica |
 | Seção (rótulo) | Cor derivada do texto | Colchete e texto do rótulo |
-| Seleção | `accent-bg` | Contorno tracejado na nota selecionada |
+| Seleção | `accent-bg` + `accent` | Retângulo/contorno sobre o elemento selecionado (compasso, batida/pausa ou nota); nota escolhida para edição com contorno tracejado |
 | Opção ativa | `accent` | Sublinhado |
 
 ## 7. Geometria e movimento

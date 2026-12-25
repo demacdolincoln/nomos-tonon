@@ -1,5 +1,6 @@
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from "react";
 import { createScoreRenderer, type NoteClick, type Rect } from "../../services/render/scoreRenderer";
+import type { SelectionItem } from "../../services/render/selection";
 import { OptionGroup } from "../shared/OptionGroup";
 import css from "../app.module.css";
 
@@ -12,7 +13,8 @@ function themeVars(container: HTMLElement) {
   const read = (name: string) => style.getPropertyValue(name).trim() || "#000000";
   return {
     text: read("--color-text"), text2: read("--color-text-2"), textMuted: read("--color-text-muted"),
-    border: read("--color-border-staff"), accentBg: read("--color-accent-bg"),
+    border: read("--color-border-staff"),
+    voice1: read("--color-voice-1"), voice2: read("--color-voice-2"),
   };
 }
 
@@ -22,21 +24,22 @@ export interface ScoreActions {
 
 interface Props {
   xml: string;
-  selected: number[];
+  selection: SelectionItem[];
   speed: number;
   pickedNote: string | null;
   onSelect: (measure: number, additive: boolean) => void;
+  onSelectElement: (item: SelectionItem) => void;
   onPickNote: (hit: NoteClick) => void;
   onPlayingChange: (playing: boolean) => void;
 }
 
 export const ScoreView = forwardRef<ScoreActions, Props>(function ScoreView(
-  { xml, selected, speed, pickedNote, onSelect, onPickNote, onPlayingChange }, ref,
+  { xml, selection, speed, pickedNote, onSelect, onSelectElement, onPickNote, onPlayingChange }, ref,
 ) {
   const containerRef = useRef<HTMLDivElement>(null);
   const rendererRef = useRef<ReturnType<typeof createScoreRenderer> | null>(null);
-  const latest = useRef({ onSelect, onPickNote, onPlayingChange });
-  latest.current = { onSelect, onPickNote, onPlayingChange };
+  const latest = useRef({ onSelect, onSelectElement, onPickNote, onPlayingChange });
+  latest.current = { onSelect, onSelectElement, onPickNote, onPlayingChange };
   const [renderVersion, setRenderVersion] = useState(0);
   const [rects, setRects] = useState<Rect[]>([]);
   const [pickedRect, setPickedRect] = useState<Rect | null>(null);
@@ -63,6 +66,7 @@ export const ScoreView = forwardRef<ScoreActions, Props>(function ScoreView(
     if (!containerRef.current) return;
     const renderer = createScoreRenderer(containerRef.current, {
       onMeasureClick: (measure, additive) => latest.current.onSelect(measure, additive),
+      onElementClick: (item) => latest.current.onSelectElement(item),
       onNoteClick: (hit) => {
         setPickedRect(hit.rect ?? null);
         latest.current.onPickNote(hit);
@@ -91,12 +95,12 @@ export const ScoreView = forwardRef<ScoreActions, Props>(function ScoreView(
   }, [speed]);
 
   useEffect(() => {
-    rendererRef.current?.setSelection(selected);
-  }, [selected]);
+    rendererRef.current?.setSelection(selection);
+  }, [selection]);
 
   useEffect(() => {
-    setRects(rendererRef.current?.measureRects(selected) ?? []);
-  }, [selected, renderVersion]);
+    setRects(rendererRef.current?.selectionRects(selection) ?? []);
+  }, [selection, renderVersion]);
 
   useEffect(() => {
     setPickedRect(null);

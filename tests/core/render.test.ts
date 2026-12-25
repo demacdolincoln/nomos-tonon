@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { locateNote, type NoteHit } from "../../src/services/render/locate";
-import { selectionSpans } from "../../src/services/render/selection";
+import { measuresOf, selectionKey, selectionSpans, toggleSelection, type SelectionItem } from "../../src/services/render/selection";
 import type { Measure, Note } from "../../src/core/model/score";
 
 const measures: Measure[] = [0, 1920, 3840].map((start) => ({ start, duration: 1920, timeSignature: [4, 4] }));
@@ -44,5 +44,24 @@ describe("selectionSpans", () => {
   it("ignora índices inválidos e repetidos", () => {
     expect(selectionSpans([], bars)).toEqual([]);
     expect(selectionSpans([1, 1, -1, 99], bars)).toEqual([{ startTick: 3840, endTick: 7680 }]);
+  });
+});
+
+describe("elementos de seleção", () => {
+  const noteA: SelectionItem = { kind: "note", measure: 1, staff: 0, voice: 0, beat: 2, note: 0 };
+  const noteB: SelectionItem = { kind: "note", measure: 1, staff: 1, voice: 1, beat: 2, note: 0 };
+  const beat: SelectionItem = { kind: "beat", measure: 2, staff: 0, voice: 0, beat: 1 };
+  const measure: SelectionItem = { kind: "measure", measure: 1 };
+
+  it("alterna elementos individuais sem duplicar", () => {
+    expect(toggleSelection([], noteA)).toEqual([noteA]);
+    expect(toggleSelection([noteA], noteB)).toEqual([noteA, noteB]);
+    expect(toggleSelection([noteA, noteB], noteA)).toEqual([noteB]);
+    expect(selectionKey(noteA)).not.toBe(selectionKey(noteB));
+  });
+
+  it("deriva os compassos afetados sem repetir", () => {
+    expect(measuresOf([noteA, beat, measure, noteB])).toEqual([1, 2]);
+    expect(measuresOf([])).toEqual([]);
   });
 });

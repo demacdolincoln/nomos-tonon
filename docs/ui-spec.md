@@ -100,7 +100,7 @@ Três colunas (170 px, flexível, 170 px) e, abaixo, uma faixa com o braço sinc
 6. **Duas vozes:** voz 1 com hastes para cima e cor 1; voz 2 com hastes para baixo e cor 2; números da tab na cor da voz. Nota **fora da escala**: contorno diferente (tracejado), cor de alerta e **bequadro/acidente**; nunca só cor.
 7. **Entrada de notas:** clicar na pauta **ou** digitar o número da casa sobre a linha da corda na tablatura. Os dois modos coexistem.
 8. **Quebra de linha:** marcador `↵` no fim do compasso. Só exibição; não é exportada.
-9. **Seleção:** clique seleciona um compasso (clicar de novo limpa); `Shift+clique` soma; `Esc` limpa.
+9. **Seleção:** clique seleciona um compasso (clicar de novo limpa); `Shift+clique` alterna elementos individuais na seleção — nota, batida/pausa ou compasso inteiro — destacados separadamente; `Esc` limpa.
 
 ### 5.3 Coluna direita (nota e compasso)
 Fica ativa quando há seleção; sem ela, aparece esmaecida.
@@ -127,7 +127,7 @@ Região de casas realçada, com numeração, sincronizada com a seleção.
 | `Ctrl+↑` / `Ctrl+↓` | Subir ou descer uma oitava | Composição |
 | `Ctrl+Enter` | Quebra de linha após o compasso | Composição |
 | `R` | Rótulo do compasso | Composição |
-| `Shift+clique` | Somar compasso à seleção | Composição |
+| `Shift+clique` | Alternar elemento individual (nota, pausa/batida, compasso) na seleção | Composição |
 | `Enter` / `Esc` | Efetivar / descartar sugestão; `Esc` também limpa a seleção | Composição |
 | `1`–`7` | Selecionar acorde do campo | Teoria |
 | `Esc` | Limpar acorde | Teoria |

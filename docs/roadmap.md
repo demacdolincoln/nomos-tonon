@@ -95,7 +95,7 @@ Aceite:
 - **1.1 Base técnica e CI** — **Feito.** React 19, TypeScript strict, Vite, Vitest, ESLint; `npm run check`; lint de pureza do núcleo; workflow GitHub Pages.
 - **1.2 Fechar e indexar ADRs** — **Feito.** 013 e 014 aceitos; criados 002, 005, 006, 007, 010, 011 e 012; 008 e 015 atualizados; índice com 001–015.
 - **1.3 Restaurar e sincronizar a documentação** — **Feito.** Documentos completos originais em `docs/` e `AGENTS.md`; `README.md` corrigido; desvios registrados em `status.md`; vista `acordes` oficializada em `ui-spec.md`.
-- **1.4 Reexecutar `npm run check` no estado atual** — **Feito.** 2026-12-25: 18 arquivos, 75 testes; `tsc --noEmit`, ESLint e Vitest passam.
+- **1.4 Reexecutar `npm run check` no estado atual** — **Feito.** 2026-12-25: 18 arquivos, 77 testes; `tsc --noEmit`, ESLint e Vitest passam.
 - **1.5 Procedimento de fechamento de fase** — **Feito.** Critérios de aceite explícitos por fase acima e regra de não avançar com pendência de aceite.
 
 ## 2. Modelo de domínio, formatos e persistência
@@ -143,9 +143,9 @@ Aceite:
 ## 6. Partitura e renderização (alphaTab)
 
 - **6.1 Integração alphaTab** — **Feito.** ADR-008, plugin Vite, Bravura e soundfont offline no build; o alphaTab desenha pauta + tablatura a partir do MusicXML exportado e toca a peça pelo próprio sintetizador (`PlayerMode.EnabledSynthesizer`).
-- **6.2 Destaque de seleção na pauta** — **Feito.** Compassos selecionados (um ou vários, inclusive não contíguos) destacados na pauta e na tablatura por sobreposição alinhada ao `boundsLookup` do alphaTab; nota escolhida com contorno tracejado.
+- **6.2 Destaque de seleção na pauta** — **Feito.** Compassos e elementos individuais (nota, batida/pausa e compasso) selecionados — inclusive não contíguos — destacados na pauta e na tablatura por sobreposição alinhada ao `boundsLookup` do alphaTab; nota escolhida com contorno tracejado.
 - **6.3 Camada de sobreposição** — **Pendente.** Rótulos, quebras de linha e notas fora da escala alinhados à pauta alphaTab, inclusive após redimensionar (a sobreposição de seleção/nota escolhida já existe).
-- **6.4 Tema × fundo × cores do alphaTab** — **Pendente.** `dark` hoje só segue `prefers-color-scheme` e ignora tema manual; cores só recarregam quando o fundo muda. Garantir padrão claro no tema claro e papel no escuro, e atualização ao trocar tema/fundo.
+- **6.4 Tema × fundo × cores do alphaTab** — **Pendente.** Cores de voz já vêm dos tokens por fundo (`voice-1/2`). Ainda falta `dark` seguir o tema manual (hoje só `prefers-color-scheme`) e as cores recarregarem ao trocar o tema, não só o fundo; garantir padrão claro no tema claro e papel no escuro.
 - **6.5 Verificação ampliada** — **Pendente.** Firefox/Safari, celular, três fundos nos dois temas; registrar estratégia de teste.
 - **6.6 Quiálteras e figuras** — **Pendente.** Hoje não tratadas (grade de fusa); decidir escopo.
 - **6.7 Migrar interação para alphaTab e aposentar tablatura própria** — **Feito.** Tablatura ASCII e `Rhythm.tsx` removidos; seleção de compassos, clique em nota para corda/casa, painel de baixos e reprodução (play/pausar, andamento, trecho selecionado) passam pelo alphaTab. Recursos novos de autoria/sobreposição seguem em 6.3 e 7.6–7.9.
@@ -155,7 +155,7 @@ Aceite:
 - **7.1 Abrir MIDI e visualizar** — **Feito.** Arquivo local, faixa, oitava, afinação, avisos, notas fora do alcance.
 - **7.2 Edição manual de corda/casa** — **Parcial.** Picker e ↑/↓ funcionam; corrigir 5.3; faltam alternativas de acorde (10.5).
 - **7.3 Tablatura própria com ritmo** — **Feito (aposentada).** Substituída pela tablatura do alphaTab; `Rhythm.tsx` removido (6.7). `core/model/rhythm.ts` continua no MusicXML.
-- **7.4 Seleção de compassos** — **Feito.** Clique seleciona, Shift+clique soma, Esc limpa; destaque na pauta/tablatura e ligação com o painel de baixos. Ações sobre a seleção seguem em 6.3, 7.7 e 7.8.
+- **7.4 Seleção de compassos** — **Feito.** Clique seleciona um compasso, `Shift+clique` alterna elementos individuais (nota, pausa/batida e compasso) na seleção, `Esc` limpa; destaque na pauta/tablatura e ligação com o painel de baixos. Ações sobre a seleção seguem em 6.3, 7.7 e 7.8.
 - **7.5 Vozes e baixos** — **Parcial.** Separação de vozes e inclusão/remoção de baixos (voz 2) funcionam; faltam entrada de notas, troca de voz e tocar por voz (9.2).
 - **7.6 Entrada de notas** — **Pendente.** Clique na pauta e número de casa sobre a corda; editar altura/duração; mover notas; subir/descer oitava por seleção; apagar.
 - **7.7 Rótulos de seção** — **Pendente.** `SectionLabel`, colchete, cor derivada do texto, faixa de estrutura opcional, edição com `R`; exportar como marcas de ensaio (P1).
@@ -202,12 +202,12 @@ Aceite:
 
 ## 12. Qualidade e testes
 
-- **12.1 Testes de núcleo e serviços** — **Feito.** 18 arquivos em `tests/core` (75 testes): pureza, áudio simulado, MIDI sintético, MusicXML, teoria, digitação, ritmo, seleção, storage, localização de nota clicada e faixas de compasso selecionados.
+- **12.1 Testes de núcleo e serviços** — **Feito.** 18 arquivos em `tests/core` (77 testes): pureza, áudio simulado, MIDI sintético, MusicXML, teoria, digitação, ritmo, seleção de elementos, storage, localização de nota clicada e faixas de compasso selecionados.
 - **12.2 ADR-012 + infraestrutura de testes de interface** — **Pendente.** jsdom + Testing Library.
 - **12.3 Testes de UI** — **Pendente.** Zero arquivos em `tests/ui`; cobrir seleção, atalhos, troca de tônica/afinação.
 - **12.4 Fixtures e testes de propriedade** — **Pendente.** Ver 2.9.
 - **12.5 Cobertura dos vetores de teoria e digitação** — **Parcial.** Completar 3.5 e 5.5/5.6.
-- **12.6 Verificações manuais** — **Parcial.** Feitas: MuseScore 4 e alphaTab/Chromium (render, seleção, clique em nota, reprodução da seleção/peça, pausa/retomada e andamento). Faltam: MuseScore Mobile, PWA em modo avião, escuta no celular, outros navegadores, revisão humana da digitação em 2–3 peças.
+- **12.6 Verificações manuais** — **Parcial.** Feitas: MuseScore 4 e alphaTab/Chromium (render, seleção de compassos e de elementos individuais, cores de voz nos três fundos, clique em nota, reprodução da seleção/peça, pausa/retomada e andamento). Faltam: MuseScore Mobile, PWA em modo avião, escuta no celular, outros navegadores, revisão humana da digitação em 2–3 peças.
 
 ## 13. PWA, backup e acabamento (M13)
 

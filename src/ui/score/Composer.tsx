@@ -6,6 +6,7 @@ import { ScoreView, type ScoreActions } from "./ScoreView";
 import { exportMusicXml } from "../../core/formats/musicxml";
 import { locateNote } from "../../services/render/locate";
 import type { NoteClick } from "../../services/render/scoreRenderer";
+import { measuresOf, toggleSelection, type SelectionItem } from "../../services/render/selection";
 import { OptionGroup } from "../shared/OptionGroup";
 import { SHORTCUTS } from "../shared/shortcuts";
 import { Switch } from "../shared/Switch";
@@ -42,7 +43,8 @@ export function Composer({ file, onLoad, saving }: Props) {
   const [note, setNote] = useState<string | null>(null);
   // mudar oitava ou afinação invalida as posições escolhidas
   const change = (patch: Partial<Loaded>) => { if (file) onLoad({ ...file, edits: {}, ...patch }); };
-  const [selected, setSelected] = useState<number[]>([]);
+  const [selection, setSelection] = useState<SelectionItem[]>([]);
+  const selected = useMemo(() => measuresOf(selection), [selection]);
   const [speed, setSpeed] = useState<Speed>("100%");
   const [playing, setPlaying] = useState(false);
   const scoreRef = useRef<ScoreActions>(null);
@@ -73,10 +75,14 @@ export function Composer({ file, onLoad, saving }: Props) {
     setNote(locateNote(notes, score.measures, hit));
   };
   const selectMeasure = (measure: number, additive: boolean) => {
-    setSelected((list) => additive
-      ? (list.includes(measure) ? list.filter((x) => x !== measure) : [...list, measure])
-      : list.length === 1 && list[0] === measure ? [] : [measure]);
+    setSelection((list) => {
+      const item: SelectionItem = { kind: "measure", measure };
+      if (additive) return toggleSelection(list, item);
+      const only = list.length === 1 && list[0]?.kind === "measure" && list[0].measure === measure;
+      return only ? [] : [item];
+    });
   };
+  const selectElement = (item: SelectionItem) => setSelection((list) => toggleSelection(list, item));
 
   const xml = useMemo(() => {
     if (!score?.tracks[file?.track ?? 0] || !file) return null;
@@ -94,7 +100,7 @@ export function Composer({ file, onLoad, saving }: Props) {
   const addedCount = (file?.added?.length ?? 0) + (file?.removed?.length ?? 0);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.code === "Escape") { setSelected([]); setNote(null); }
+      if (e.code === "Escape") { setSelection([]); setNote(null); }
       if (current && (e.code === "ArrowUp" || e.code === "ArrowDown")) {
         e.preventDefault();
         const step = e.code === "ArrowUp" ? -1 : 1;
@@ -118,7 +124,7 @@ export function Composer({ file, onLoad, saving }: Props) {
       <label>abrir MIDI <input type="file" accept=".mid,.midi,audio/midi" onChange={async (e) => {
         const chosen = e.target.files?.[0];
         if (!chosen) return;
-        setSelected([]);
+        setSelection([]);
         setNote(null);
         const result = importMidi(new Uint8Array(await chosen.arrayBuffer()));
         const shift = result.ok ? bestShift(result.score.tracks[0]!.notes.map((n) => n.pitch)) : 0;
@@ -142,7 +148,7 @@ export function Composer({ file, onLoad, saving }: Props) {
             <button type="button" className={css.end} onClick={download}>⤓ exportar MusicXML</button>
           </div>
           {missing > 0 && <p role="alert" className={css.warn}>⚠ {missing} notas fora do alcance (marcadas com ×).</p>}
-          <p className={css.legend}>{selected.length ? `Seleção: ${[...selected].sort((a, b) => a - b).map((i) => i + 1).join(", ")}. ` : ""}Clique num compasso da partitura; Shift+clique soma; Esc limpa.</p>
+          <p className={css.legend}>{selected.length ? `Seleção: compassos ${[...selected].sort((a, b) => a - b).map((i) => i + 1).join(", ")}. ` : ""}Clique num compasso; Shift+clique seleciona notas, pausas e compassos individualmente; Esc limpa.</p>
           {file && selected.length > 0 && (
             <BassPanel key={tuning} lowest={TUNINGS[tuning][0]!} measures={selected.flatMap((i) => score.measures[i] ?? [])} notes={notes}
               added={file.added ?? []} removed={file.removed ?? []} flats={(score.keyHint?.fifths ?? 0) < 0}
@@ -160,8 +166,8 @@ export function Composer({ file, onLoad, saving }: Props) {
               {file?.edits[current.id] && <button type="button" onClick={() => choose()}>voltar à sugestão</button>}
             </>)}
           </div>
-          {xml && <ScoreView ref={scoreRef} xml={xml} selected={selected} speed={SPEEDS[speed]} pickedNote={current?.id ?? null}
-            onSelect={selectMeasure} onPickNote={pickNote} onPlayingChange={setPlaying} />}
+          {xml && <ScoreView ref={scoreRef} xml={xml} selection={selection} speed={SPEEDS[speed]} pickedNote={current?.id ?? null}
+            onSelect={selectMeasure} onSelectElement={selectElement} onPickNote={pickNote} onPlayingChange={setPlaying} />}
         </>
       )}
     </section>
