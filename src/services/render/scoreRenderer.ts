@@ -1,11 +1,16 @@
 import { AlphaTabApi, importer, PlayerMode, Settings } from "@coderline/alphatab";
 
-/** Cria um renderizador alphaTab (pauta + tablatura), sem áudio: tocar continua pelo Web Audio próprio. */
+/**
+ * Cria um renderizador alphaTab (pauta + tablatura) com o próprio motor de áudio do alphaTab
+ * (ADR-008): toca a partir do mesmo MusicXML exportado, com soundfont embutido no build, sem
+ * depender de rede.
+ */
 export function createScoreRenderer(element: HTMLElement) {
   const settings = new Settings();
-  settings.player.playerMode = PlayerMode.Disabled;
-  // a pasta font/ fica na raiz do site (copiada pelo plugin vite), não ao lado do pacote JS
+  settings.player.playerMode = PlayerMode.EnabledSynthesizer;
+  // fonte e soundfont ficam na raiz do site (copiados pelo plugin vite), não ao lado do pacote JS
   settings.core.fontDirectory = `${import.meta.env.BASE_URL}font/`;
+  settings.player.soundFont = `${import.meta.env.BASE_URL}soundfont/sonivox.sf3`;
   const api = new AlphaTabApi(element, settings); // perfil padrão já traz pauta + tablatura
 
   function colors(vars: { text: string; text2: string; textMuted: string; border: string; accentBg: string }) {
