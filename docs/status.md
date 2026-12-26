@@ -19,8 +19,7 @@
   aposentadoria da tablatura própria.
 - **Verificação atual (2026-12-25):** `npm run check` passa (18 arquivos, 77 testes; `tsc`,
   ESLint e Vitest) e `npm run build` gera o bundle (avisos de fonte Iosevka/Bravura já
-  registrados em 11.2 e de tamanho de chunk do alphaTab).
-- **M0:** projeto React + TypeScript strict + Vite, `npm run check` e lint de pureza do núcleo;
+  registrados em 11.2 e de tamanho de chunk do alphaTab).- **M0:** projeto React + TypeScript strict + Vite, `npm run check` e lint de pureza do núcleo;
   workflow GitHub Pages.
 - **M1:** modelo de domínio e leitor de MIDI próprio (ADR-014), formatos 0/1, separação de vozes
   e estimativa de duração; sem quantização ainda (P8 decidida: 1/16 = 120 ticks).
@@ -99,7 +98,7 @@
 | 2026-12-22 | MuseScore 4 (usuário) | Figuras, tempos e alturas corretos; instrumento corrigido para violão clássico |
 | 2026-12-23 | alphaTab: fonte e três fundos (Chromium) | OK, nos dois arquivos de amostra do usuário |
 | 2026-12-25 | alphaTab: seleção, clique em nota, reprodução, pausa/retomada e andamento (Chromium) | OK em MIDI sintético de 4 compassos/2 vozes: seleção 1,3 pula o compasso 2; clique acha a nota (corda/casa); Esc limpa; 50% toca; sem erros no console |
-| 2026-12-25 | alphaTab: cores de voz nos três fundos e `Shift+clique` em elementos individuais (Chromium) | OK: claro `#512b8a`/`#20804f`, papel `#4a2878`/`#266845`, escuro `#d0bcff`/`#6ece58` aplicados aos glifos das vozes; `Shift+clique` alterna nota, pausa/batida ou compasso com retângulos próprios e `Esc` limpa; console só com o 404 de `favicon.ico` |
+| 2026-12-25 | alphaTab: seleção de elementos individuais e cores de voz (Chromium) | OK: `Shift+clique` alterna nota/pausa/compasso com retângulos próprios; seleção de compasso cobre só a linha do compasso (não a pauta inteira); cor de seleção visível (sem opacidade fraca); playhead de 2px indica posição na reprodução; linha "baixo"/BassPanel removida |
 | — | MuseScore Mobile | não realizada |
 | — | PWA em modo avião | não realizada |
 | — | Escuta em celular | não realizada |

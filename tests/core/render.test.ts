@@ -51,7 +51,7 @@ describe("elementos de seleção", () => {
   const noteA: SelectionItem = { kind: "note", measure: 1, staff: 0, voice: 0, beat: 2, note: 0 };
   const noteB: SelectionItem = { kind: "note", measure: 1, staff: 1, voice: 1, beat: 2, note: 0 };
   const beat: SelectionItem = { kind: "beat", measure: 2, staff: 0, voice: 0, beat: 1 };
-  const measure: SelectionItem = { kind: "measure", measure: 1 };
+  const measure: SelectionItem = { kind: "measure", measure: 1, staff: 0 };
 
   it("alterna elementos individuais sem duplicar", () => {
     expect(toggleSelection([], noteA)).toEqual([noteA]);

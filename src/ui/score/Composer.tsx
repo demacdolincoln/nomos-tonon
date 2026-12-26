@@ -10,7 +10,6 @@ import { measuresOf, toggleSelection, type SelectionItem } from "../../services/
 import { OptionGroup } from "../shared/OptionGroup";
 import { SHORTCUTS } from "../shared/shortcuts";
 import { Switch } from "../shared/Switch";
-import { BassPanel } from "./BassPanel";
 import type { Note } from "../../core/model/score";
 import css from "../app.module.css";
 
@@ -74,11 +73,11 @@ export function Composer({ file, onLoad, saving }: Props) {
     if (!score) return;
     setNote(locateNote(notes, score.measures, hit));
   };
-  const selectMeasure = (measure: number, additive: boolean) => {
+  const selectMeasure = (measure: number, staff: number, additive: boolean) => {
     setSelection((list) => {
-      const item: SelectionItem = { kind: "measure", measure };
+      const item: SelectionItem = { kind: "measure", measure, staff };
       if (additive) return toggleSelection(list, item);
-      const only = list.length === 1 && list[0]?.kind === "measure" && list[0].measure === measure;
+      const only = list.length === 1 && list[0]?.kind === "measure" && list[0].measure === measure && list[0].staff === staff;
       return only ? [] : [item];
     });
   };
@@ -149,11 +148,6 @@ export function Composer({ file, onLoad, saving }: Props) {
           </div>
           {missing > 0 && <p role="alert" className={css.warn}>⚠ {missing} notas fora do alcance (marcadas com ×).</p>}
           <p className={css.legend}>{selected.length ? `Seleção: compassos ${[...selected].sort((a, b) => a - b).map((i) => i + 1).join(", ")}. ` : ""}Clique num compasso; Shift+clique seleciona notas, pausas e compassos individualmente; Esc limpa.</p>
-          {file && selected.length > 0 && (
-            <BassPanel key={tuning} lowest={TUNINGS[tuning][0]!} measures={selected.flatMap((i) => score.measures[i] ?? [])} notes={notes}
-              added={file.added ?? []} removed={file.removed ?? []} flats={(score.keyHint?.fifths ?? 0) < 0}
-              onChange={(added, removed) => onLoad({ ...file, added, removed })} />
-          )}
           {file && addedCount > 0 && <button type="button" onClick={() => onLoad({ ...file, added: [], removed: [] })}>desfazer todos os baixos</button>}
           <div className={css.picker}>
             {!current ? <span>Clique numa nota da pauta ou da tablatura para escolher a corda (↑ ↓ trocam).</span> : (<>

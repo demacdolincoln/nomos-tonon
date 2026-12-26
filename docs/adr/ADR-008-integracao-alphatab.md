@@ -65,13 +65,18 @@ alphaTab já desenha pauta e tablatura.
 - **Interação:** `enableSeekToClick`, `enablePlaybackRangeSelection` e
   `resetPlaybackRangeOnClick` desligados; `core.includeNoteBounds = true`. O `pointerdown` é
   resolvido por coordenadas contra o `boundsLookup`: `noteHeadBounds` identifica a nota,
-  `visualBounds` da batida identifica pausas/batidas e o `MasterBarBounds` restante identifica
-  o compasso. Clique normal num compasso seleciona-o (e clique numa nota escolhe a nota no
-  modelo por compasso + tick relativo + altura, com corda/casa quando vem da tablatura,
-  invertendo a numeração de cordas do alphaTab); `Shift+clique` alterna o elemento atingido
-  (nota, pausa/batida ou compasso) como item independente da seleção (`SelectionItem`), e cada
-  item é desenhado por sua própria sobreposição alinhada ao `boundsLookup`. A nota escolhida
-  recebe contorno tracejado.
+  `visualBounds` da batida identifica pausas/batidas e o `BarBounds` da linha clicada identifica
+  o compasso (apenas a linha da pauta, não o sistema inteiro). Clique normal num compasso
+  seleciona-o (e clique numa nota escolhe a nota no modelo por compasso + tick relativo + altura,
+  com corda/casa quando vem da tablatura, invertendo a numeração de cordas do alphaTab);
+  `Shift+clique` alterna o elemento atingido (nota, pausa/batida ou compasso) como item
+  independente da seleção (`SelectionItem`), e cada item é desenhado por sua própria sobreposição
+  alinhada ao `boundsLookup`. A nota escolhida recebe contorno tracejado. A cor da seleção usa
+  `--color-accent-bg` com borda `--color-accent` e opacidade total, para ser perceptível em todos
+  os fundos.
+- **Playhead:** uma barra vertical discreta de 2px (`--color-accent`) indica a posição de
+  reprodução enquanto o player toca, atualizada por `playerPositionChanged` e mapeada de ticks
+  para pixels via `tickToX()`.
 - **Cores das vozes:** as cores de voz vêm de `--color-voice-1` e `--color-voice-2` do fundo
   local da partitura (`claro`, `papel`, `escuro`), aplicadas a cada `Voice.style` do alphaTab
   via `VoiceSubElement.Glyphs` (roxo para a voz 1, verde para a voz 2). Cores de glifos
@@ -91,11 +96,12 @@ alphaTab já desenha pauta e tablatura.
 - `npm run check` (18 arquivos, 77 testes, incluindo `locateNote`, `selectionSpans`,
   `toggleSelection` e `measuresOf`) e `npm run build` passam.
 - Conferido manualmente no Chromium (navegador do app), com um MIDI sintético de 4 compassos e
-  duas vozes: renderização da pauta/tablatura, clique em compasso, `Shift+clique` alternando
-  nota, pausa/batida e compasso individualmente, `Esc`, clique em nota da tablatura
-  (corda/casa corretas), troca de corda pelo picker, cores das vozes nos três fundos, três
-  fundos, tocar/pausar/retomar, andamento 50%, seleção 1+3 pulando o compasso 2, e sem erros
-  no console (fora o 404 de `favicon.ico`).
+  duas vozes: renderização da pauta/tablatura, clique em compasso (apenas a linha do compasso
+  é destacada, não o sistema inteiro), `Shift+clique` alternando nota, pausa/batida e compasso
+  individualmente, `Esc`, clique em nota da tablatura (corda/casa corretas), troca de corda pelo
+  picker, cores das vozes nos três fundos, tocar/pausar/retomar, andamento 50%, seleção 1+3
+  pulando o compasso 2, playhead visível durante a reprodução, e sem erros no console (fora o
+  404 de `favicon.ico`).
 - Ainda falta conferir em Firefox/Safari, celular e tela estreita, e a escuta humana.
 
 ## Verificação (primeira fatia)

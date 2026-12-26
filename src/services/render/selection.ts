@@ -15,13 +15,13 @@ export interface MeasuredBar {
  * e índice da nota dentro da batida), não a posição em pixels.
  */
 export type SelectionItem =
-  | { kind: "measure"; measure: number }
+  | { kind: "measure"; measure: number; staff: number }
   | { kind: "beat"; measure: number; staff: number; voice: number; beat: number }
   | { kind: "note"; measure: number; staff: number; voice: number; beat: number; note: number };
 
 export function selectionKey(item: SelectionItem): string {
   switch (item.kind) {
-    case "measure": return `m:${item.measure}`;
+    case "measure": return `m:${item.measure}:${item.staff}`;
     case "beat": return `b:${item.measure}:${item.staff}:${item.voice}:${item.beat}`;
     case "note": return `n:${item.measure}:${item.staff}:${item.voice}:${item.beat}:${item.note}`;
   }

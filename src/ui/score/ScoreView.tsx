@@ -27,7 +27,7 @@ interface Props {
   selection: SelectionItem[];
   speed: number;
   pickedNote: string | null;
-  onSelect: (measure: number, additive: boolean) => void;
+  onSelect: (measure: number, staff: number, additive: boolean) => void;
   onSelectElement: (item: SelectionItem) => void;
   onPickNote: (hit: NoteClick) => void;
   onPlayingChange: (playing: boolean) => void;
@@ -43,6 +43,7 @@ export const ScoreView = forwardRef<ScoreActions, Props>(function ScoreView(
   const [renderVersion, setRenderVersion] = useState(0);
   const [rects, setRects] = useState<Rect[]>([]);
   const [pickedRect, setPickedRect] = useState<Rect | null>(null);
+  const [playheadX, setPlayheadX] = useState<number | null>(null);
   const [manual, setManual] = useState<Background | null>(() => {
     try {
       const value = localStorage.getItem(KEY);
@@ -65,14 +66,21 @@ export const ScoreView = forwardRef<ScoreActions, Props>(function ScoreView(
   useEffect(() => {
     if (!containerRef.current) return;
     const renderer = createScoreRenderer(containerRef.current, {
-      onMeasureClick: (measure, additive) => latest.current.onSelect(measure, additive),
+      onMeasureClick: (measure, staff, additive) => latest.current.onSelect(measure, staff, additive),
       onElementClick: (item) => latest.current.onSelectElement(item),
       onNoteClick: (hit) => {
         setPickedRect(hit.rect ?? null);
         latest.current.onPickNote(hit);
       },
-      onPlayingChange: (playing) => latest.current.onPlayingChange(playing),
+      onPlayingChange: (playing) => {
+        latest.current.onPlayingChange(playing);
+        if (!playing) setPlayheadX(null);
+      },
       onRender: () => setRenderVersion((v) => v + 1),
+      onPositionChange: (tick) => {
+        const x = rendererRef.current?.tickToX(tick) ?? null;
+        setPlayheadX(x);
+      },
     });
     rendererRef.current = renderer;
     return () => {
@@ -122,6 +130,9 @@ export const ScoreView = forwardRef<ScoreActions, Props>(function ScoreView(
             {rects.map((r, i) => (
               <div key={i} className={css.scoreSelected} style={{ left: r.x, top: r.y, width: r.w, height: r.h }} />
             ))}
+            {playheadX !== null && (
+              <div className={css.scorePlayhead} style={{ left: playheadX }} />
+            )}
             {pickedRect && pickedNote && (
               <div className={css.scorePicked} style={{
                 left: pickedRect.x, top: pickedRect.y, width: pickedRect.w, height: pickedRect.h,

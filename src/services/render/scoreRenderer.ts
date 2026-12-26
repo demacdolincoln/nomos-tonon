@@ -19,11 +19,12 @@ export interface NoteClick {
 }
 
 export interface RendererCallbacks {
-  onMeasureClick?: (measure: number, additive: boolean) => void;
+  onMeasureClick?: (measure: number, staff: number, additive: boolean) => void;
   onElementClick?: (item: SelectionItem) => void;
   onNoteClick?: (hit: NoteClick) => void;
   onPlayingChange?: (playing: boolean) => void;
   onRender?: () => void;
+  onPositionChange?: (tick: number) => void;
 }
 
 interface ThemeColors {
@@ -100,7 +101,7 @@ export function createScoreRenderer(element: HTMLElement, callbacks: RendererCal
   type Hit =
     | { kind: "note"; item: SelectionItem; note: NoteClick }
     | { kind: "beat"; item: SelectionItem; measure: number }
-    | { kind: "measure"; measure: number };
+    | { kind: "measure"; measure: number; staff: number };
 
   const hitAt = (x: number, y: number): Hit | null => {
     const lookup = api.boundsLookup;
@@ -158,7 +159,11 @@ export function createScoreRenderer(element: HTMLElement, callbacks: RendererCal
           };
         }
       }
-      return { kind: "measure", measure: masterBar.index };
+      return {
+        kind: "measure",
+        measure: masterBar.index,
+        staff: masterBar.bars.find((b) => inside(b.realBounds, x, y, 2))?.bar.staff.index ?? 0,
+      };
     }
     return null;
   };
@@ -174,9 +179,9 @@ export function createScoreRenderer(element: HTMLElement, callbacks: RendererCal
       if (additive) callbacks.onElementClick?.(hit.item);
     } else if (hit.kind === "beat") {
       if (additive) callbacks.onElementClick?.(hit.item);
-      else callbacks.onMeasureClick?.(hit.measure, false);
+      else callbacks.onMeasureClick?.(hit.measure, 0, false);
     } else {
-      callbacks.onMeasureClick?.(hit.measure, additive);
+      callbacks.onMeasureClick?.(hit.measure, hit.staff, additive);
     }
   };
   element.addEventListener("pointerdown", onPointerDown, true);
@@ -186,6 +191,7 @@ export function createScoreRenderer(element: HTMLElement, callbacks: RendererCal
   });
 
   api.playerPositionChanged.on((args) => {
+    callbacks.onPositionChange?.(args.currentTick);
     if (ranges.length <= 1 || api.playerState !== synth.PlayerState.Playing) return;
     const tick = args.currentTick;
     if (ranges.some((r) => tick >= r.startTick && tick < r.endTick)) return;
@@ -237,6 +243,23 @@ export function createScoreRenderer(element: HTMLElement, callbacks: RendererCal
     api.playbackSpeed = speed;
   }
 
+  /** Mapeia um tick de reprodução para a coordenada X em pixels na partitura renderizada. */
+  function tickToX(tick: number): number | null {
+    const score = api.score;
+    const lookup = api.boundsLookup;
+    if (!score || !lookup) return null;
+    let acc = 0;
+    for (const mb of score.masterBars) {
+      const dur = mb.calculateDuration();
+      if (tick >= acc && tick < acc + dur) {
+        const bounds = lookup.findMasterBarByIndex(mb.index);
+        return bounds?.visualBounds?.x ?? null;
+      }
+      acc += dur;
+    }
+    return null;
+  }
+
   /** Seleção na pauta; compassos tocados vêm de todos os elementos selecionados. */
   function setSelection(selection: readonly SelectionItem[]) {
     const next = measuresOf(selection);
@@ -254,8 +277,10 @@ export function createScoreRenderer(element: HTMLElement, callbacks: RendererCal
     const rects: Rect[] = [];
     for (const item of selection) {
       if (item.kind === "measure") {
-        const bounds = lookup.findMasterBarByIndex(item.measure)?.visualBounds;
-        if (bounds) rects.push(rectOf(bounds));
+        const masterBar = lookup.findMasterBarByIndex(item.measure);
+        if (!masterBar) continue;
+        const barBounds = masterBar.bars.find((b) => b.bar.staff.index === item.staff);
+        if (barBounds?.visualBounds) rects.push(rectOf(barBounds.visualBounds));
         continue;
       }
       const masterBar = lookup.findMasterBarByIndex(item.measure);
@@ -286,6 +311,7 @@ export function createScoreRenderer(element: HTMLElement, callbacks: RendererCal
     setSpeed,
     setSelection,
     selectionRects,
+    tickToX,
     destroy: () => {
       element.removeEventListener("pointerdown", onPointerDown, true);
       api.destroy();
