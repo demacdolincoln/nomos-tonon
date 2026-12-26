@@ -51,7 +51,6 @@ export const ScoreView = forwardRef<ScoreActions, Props>(function ScoreView(
   const storedInternal = (viewStateData as { scoreBackground?: "light" | "paper" | "dark" } | undefined)?.scoreBackground ?? null;
   const manual: Background | null = storedInternal ? FROM_ATTR[storedInternal] : null;
   const [dark, setDark] = useState(() => window.matchMedia("(prefers-color-scheme: dark)").matches);
-  const [theme, setTheme] = useState<string | null>(null);
   // padrão por tema: claro no tema claro, papel no tema escuro (ui-spec 5.1.4)
   // quando manual for nulo, o background segue o tema (ou prefere-color-scheme como fallback)
   const background = manual ?? (dark ? "papel" : "claro");
@@ -61,19 +60,6 @@ export const ScoreView = forwardRef<ScoreActions, Props>(function ScoreView(
     const onChange = () => setDark(media.matches);
     media.addEventListener("change", onChange);
     return () => media.removeEventListener("change", onChange);
-  }, []);
-
-  // Observa mudanças no atributo data-theme e atualiza o background correspondente
-  useEffect(() => {
-    const html = document.documentElement;
-    const updateTheme = () => {
-      const current = html.getAttribute("data-theme");
-      setTheme(current);
-    };
-    updateTheme();
-    const observer = new MutationObserver(updateTheme);
-    observer.observe(html, { attributes: true, attributeFilter: ["data-theme"] });
-    return () => observer.disconnect();
   }, []);
 
   useEffect(() => {
