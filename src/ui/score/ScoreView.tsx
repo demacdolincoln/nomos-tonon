@@ -1,12 +1,13 @@
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from "react";
 import { createScoreRenderer, type NoteClick, type PlaybackHighlight, type Rect } from "../../services/render/scoreRenderer";
 import type { SelectionItem } from "../../services/render/selection";
+import { useStore } from "../../state";
 import { OptionGroup } from "../shared/OptionGroup";
 import css from "../app.module.css";
 
-const KEY = "fundo-partitura";
 type Background = "claro" | "papel" | "escuro";
 const ATTR: Record<Background, "light" | "paper" | "dark"> = { claro: "light", papel: "paper", escuro: "dark" };
+const FROM_ATTR: Record<"light" | "paper" | "dark", Background> = { light: "claro", paper: "papel", dark: "escuro" };
 
 function themeVars(container: HTMLElement) {
   const style = getComputedStyle(container);
@@ -44,19 +45,16 @@ export const ScoreView = forwardRef<ScoreActions, Props>(function ScoreView(
   const [rects, setRects] = useState<Rect[]>([]);
   const [pickedRect, setPickedRect] = useState<Rect | null>(null);
   const [playback, setPlayback] = useState<PlaybackHighlight | null>(null);
-  const [manual, setManual] = useState<Background | null>(() => {
-    try {
-      const value = localStorage.getItem(KEY);
-      return value === "claro" || value === "papel" || value === "escuro" ? value : null;
-    } catch {
-      return null;
-    }
-  });
+
+  // Substitui o localStorage: usa o store de viewState em IndexedDB
+  const { value: viewStateData, set: setViewState } = useStore("viewState");
+  const storedInternal = (viewStateData as { scoreBackground?: "light" | "paper" | "dark" } | undefined)?.scoreBackground ?? null;
+  const manual: Background | null = storedInternal ? FROM_ATTR[storedInternal] : null;
   const [dark, setDark] = useState(() => window.matchMedia("(prefers-color-scheme: dark)").matches);
   const [theme, setTheme] = useState<string | null>(null);
   // padrão por tema: claro no tema claro, papel no tema escuro (ui-spec 5.1.4)
   // quando manual for nulo, o background segue o tema (ou prefere-color-scheme como fallback)
-  const background = manual ?? (theme ?? (dark ? "papel" : "claro"));
+  const background = manual ?? (dark ? "papel" : "claro");
 
   useEffect(() => {
     const media = window.matchMedia("(prefers-color-scheme: dark)");
@@ -129,8 +127,9 @@ export const ScoreView = forwardRef<ScoreActions, Props>(function ScoreView(
   }, [xml]);
 
   const choose = (value: Background) => {
-    setManual(value);
-    try { localStorage.setItem(KEY, value); } catch { /* vale só nesta sessão */ }
+    // Persiste em IndexedDB via store
+    const internal: "light" | "paper" | "dark" = ATTR[value];
+    setViewState({ lineBreaksAfter: [], scoreBackground: internal });
   };
 
   return (

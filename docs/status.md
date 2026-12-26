@@ -1,7 +1,7 @@
 # Status
 
 **Fase ativa:** Fase 1 — Regularização documental e correções de regra (`docs/roadmap.md`)
-**Última atualização:** 2026-12-25
+**Última atualização:** 2026-12-26
 
 ## Feito
 
@@ -53,11 +53,13 @@
   removido (o alphaTab a carrega); `npm run build` sem avisos de fonte; teste em
   `tests/build/fonts.test.ts`. Falta conferir no navegador (site publicado) e S2 offline (M13).
   Os subconjuntos não incluem `↵` (U+21B5), previsto para 7.8.
+- **Item 2.2 (ViewState e estado separado):** `ViewState` com `lineBreaksAfter` e
+  `scoreBackground` criado em `src/state/`; seleção, tema, fundo e afinação movidos de
+  `localStorage` para stores IndexedDB em `src/state/`; `localStorage` removido de estado
+  visual; `npm run check` passa (19 arquivos, 82 testes).
 
 ## Dívidas e desvios registrados
 
-- `src/state/` está vazio; seleção, tema, fundo e edição vivem em `useState`/`localStorage`.
-  `ViewState` e `Annotation` ainda não existem no código (itens 2.2 e 2.3).
 - Trocar afinação ou oitava em `Composer.tsx` (`change()`) zera `edits`, descartando posições
   manuais em silêncio; viola o invariante de afinação (item 5.3).
 - O tema manual ainda não atualiza as cores do alphaTab nem o fundo padrão por tema; só a
@@ -80,9 +82,9 @@
    manter as operações explícitas “manter casas” e “voltar às sugestões”.
 2. Corrigir cores/fundo do alphaTab conforme tema e escolha manual (item 6.4) (a das fontes Iosevka, item 11.2,
    já foi fechada).
-3. Com a Fase 1 fechada, seguir a Fase 2: `ViewState` (2.2), sobreposição de rótulos/quebras
-   (6.3), nova composição (7.10), entrada de notas (7.6), rótulos (7.7), quebras de linha (7.8),
-   desfazer/refazer (7.9) e atalhos/ajuda (7.14). A seleção na pauta (6.2), a aposentadoria da
+3. Seguir a Fase 2: sobreposição de rótulos/quebras (6.3), nova composição (7.10), entrada de
+   notas (7.6), rótulos (7.7), quebras de linha (7.8), desfazer/refazer (7.9) e atalhos/ajuda
+   (7.14). O item 2.2 (ViewState) está concluído; a seleção na pauta (6.2), a aposentadoria da
    tablatura própria (6.7) e o motor de áudio do alphaTab já estão feitos.
 
 ## Decisões recentes
