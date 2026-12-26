@@ -53,14 +53,29 @@ export const ScoreView = forwardRef<ScoreActions, Props>(function ScoreView(
     }
   });
   const [dark, setDark] = useState(() => window.matchMedia("(prefers-color-scheme: dark)").matches);
+  const [theme, setTheme] = useState<string | null>(null);
   // padrão por tema: claro no tema claro, papel no tema escuro (ui-spec 5.1.4)
-  const background = manual ?? (dark ? "papel" : "claro");
+  // quando manual for nulo, o background segue o tema (ou prefere-color-scheme como fallback)
+  const background = manual ?? (theme ?? (dark ? "papel" : "claro"));
 
   useEffect(() => {
     const media = window.matchMedia("(prefers-color-scheme: dark)");
     const onChange = () => setDark(media.matches);
     media.addEventListener("change", onChange);
     return () => media.removeEventListener("change", onChange);
+  }, []);
+
+  // Observa mudanças no atributo data-theme e atualiza o background correspondente
+  useEffect(() => {
+    const html = document.documentElement;
+    const updateTheme = () => {
+      const current = html.getAttribute("data-theme");
+      setTheme(current);
+    };
+    updateTheme();
+    const observer = new MutationObserver(updateTheme);
+    observer.observe(html, { attributes: true, attributeFilter: ["data-theme"] });
+    return () => observer.disconnect();
   }, []);
 
   useEffect(() => {
@@ -93,7 +108,7 @@ export const ScoreView = forwardRef<ScoreActions, Props>(function ScoreView(
     if (!card || !rendererRef.current) return;
     card.dataset.scoreBg = ATTR[background];
     rendererRef.current.colors(themeVars(card));
-  }, [background]);
+  }, [background, renderVersion]);
 
   useEffect(() => {
     rendererRef.current?.setSpeed(speed);
