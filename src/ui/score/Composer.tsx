@@ -11,6 +11,7 @@ import { OptionGroup } from "../shared/OptionGroup";
 import { SHORTCUTS } from "../shared/shortcuts";
 import { Switch } from "../shared/Switch";
 import type { Note } from "../../core/model/score";
+import { MAX_FRET } from "../../core/fingering/suggest";
 import css from "../app.module.css";
 
 const TUNINGS = { "Padrão": [40, 45, 50, 55, 59, 64], "Drop D": [38, 45, 50, 55, 59, 64] };
@@ -41,7 +42,41 @@ export function Composer({ file, onLoad, saving }: Props) {
   const tuning = file?.tuning ?? "Padrão";
   const [note, setNote] = useState<string | null>(null);
   // mudar oitava ou afinação invalida as posições escolhidas
-  const change = (patch: Partial<Loaded>) => { if (file) onLoad({ ...file, edits: {}, ...patch }); };
+  const change = (patch: Partial<Loaded>) => {
+    if (!file) return;
+    const newTuningName = patch.tuning ?? file.tuning;
+    const newTuning = TUNINGS[newTuningName as keyof typeof TUNINGS];
+    const oldTuning = TUNINGS[tuning];
+    const oldOctave = OCTAVES[octave];
+
+    // Preservar edições manuais: tentar recalcular posições para a nova afinação/oitava
+    let newEdits: Record<string, Spot>;
+    if (patch.tuning || patch.octave) {
+      // Recalcular posições manuais para a nova afinação mantendo as alturas
+      const notes = file.result.ok ? file.result.score.tracks[file.track ?? 0]!.notes.map((n) => ({ ...n, pitch: n.pitch + OCTAVES[octave] })) : [];
+      const recalculated: Record<string, Spot> = {};
+      for (const [id, spot] of Object.entries(file.edits)) {
+        const note = notes.find((n) => n.id === id);
+        if (!note) continue;
+        const oldOpen = oldTuning[5 - spot.string];
+        const newOpen = newTuning[5 - spot.string];
+        if (oldOpen === undefined || newOpen === undefined) continue;
+        const newFret = note.pitch - newOpen;
+        if (newFret >= 0 && newFret <= MAX_FRET - oldOctave) {
+          recalculated[id] = { string: spot.string, fret: newFret };
+        }
+      }
+      // Combinar com edições explícitas no patch
+      for (const [id, spot] of Object.entries(patch.edits ?? {})) {
+        recalculated[id] = spot;
+      }
+      newEdits = recalculated;
+    } else {
+      newEdits = { ...file.edits, ...patch.edits };
+    }
+
+    onLoad({ ...file, edits: newEdits, ...patch });
+  };
   const [selection, setSelection] = useState<SelectionItem[]>([]);
   const selected = useMemo(() => measuresOf(selection), [selection]);
   const [speed, setSpeed] = useState<Speed>("100%");

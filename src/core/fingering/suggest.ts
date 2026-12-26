@@ -1,6 +1,6 @@
 import type { Note, Tuning } from "../model/score";
 
-const MAX_FRET = 19;
+export const MAX_FRET = 19;
 type Spot = { string: number; fret: number };
 type State = { spots: Spot[]; cost: number; hand: number | null; ringing: Record<number, number>; previous?: State };
 
