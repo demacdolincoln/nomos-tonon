@@ -27,7 +27,7 @@ const TUNINGS = {
   "DADGAD": [38, 45, 50, 55, 57, 62],
 };
 
-export function TheoryMode() {
+export function TheoryMode({ onTakeToComposition }: { onTakeToComposition?: (tonic: number, mode: Mode) => void }) {
   const [tonic, setTonic] = useState(4);
   const [mode, setMode] = useState<Mode>("aeolian");
   const [chord, setChord] = useState<number | null>(null);
@@ -133,6 +133,12 @@ export function TheoryMode() {
           <KeySignature value={signature} />
           <p>Armadura: {count === 0 ? "nenhum acidente" : `${count} ${signature > 0 ? (count > 1 ? "sustenidos" : "sustenido") : count > 1 ? "bemóis" : "bemol"} (${accidentals})`}</p>
           <p className={css.legend}>{MOODS[mode]}</p>
+          {onTakeToComposition && (
+            <button type="button" className={css.play} onClick={() => onTakeToComposition(tonic, mode)}
+              aria-label="Levar tom, modo e escala para a composição">
+              Levar para composição
+            </button>
+          )}
         </section>
         <section className={css.card}>Escala <button type="button" className={css.play} onClick={playScale} title={`tocar a escala (${SHORTCUTS.play.label})`}
               aria-label={playing === "escala" ? "parar" : "tocar a escala"}>{playing === "escala" ? "■" : "▶"}</button><ScaleArcs tonic={tonic} mode={mode} /></section>

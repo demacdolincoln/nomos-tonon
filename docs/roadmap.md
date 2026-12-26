@@ -161,7 +161,7 @@ Aceite:
 - **7.7 Rótulos de seção** — **Pendente.** `SectionLabel`, colchete, cor derivada do texto, faixa de estrutura opcional, edição com `R`; exportar como marcas de ensaio (P1).
 - **7.8 Quebras de linha** — **Pendente.** `ViewState.lineBreaksAfter`, marcador `↵`, `Ctrl+Enter`; nunca exportar.
 - **7.9 Desfazer/refazer** — **Pendente.** `Ctrl+Z`/`Ctrl+Shift+Z`; hoje só existe “desfazer todos os baixos”.
-- **7.10 Nova composição** — **Pendente.** Nova composição em branco sem diálogo: padrões 4/4, 8 compassos, 90 BPM; “levar para composição” cria já com tom, modo e escala da Teoria.
+- **7.10 Nova composição** — **Feito.** Nova composição em branco sem diálogo: padrões 4/4, 8 compassos, 90 BPM; “levar para composição” cria já com tom, modo e escala da Teoria.
 - **7.11 Coluna esquerda da Composição** — **Pendente.** Visão geral, tom com dicas/sugestões, círculo com os cinco estados, escala, campo harmônico e progressões.
 - **7.12 Coluna direita da Composição** — **Pendente.** Nota selecionada, alternativas de digitação, acorde do compasso, dificuldade.
 - **7.13 Barra de mídia e braço sincronizado** — **Parcial.** Play/pausar e andamento 50/75/100% agora usam o motor do alphaTab; há faixa, oitava, afinação e exportar MusicXML; faltam voltar ao início, voz 1/2/ambas, esmaecer voz inativa e faixa do braço sincronizada.

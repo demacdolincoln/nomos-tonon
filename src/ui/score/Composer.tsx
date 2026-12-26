@@ -35,9 +35,9 @@ export interface Loaded {
 }
 
 interface Saving { enabled: boolean; toggle: (on: boolean) => void; error: boolean }
-interface Props { file: Loaded | null; onLoad: (f: Loaded) => void; saving: Saving }
+interface Props { file: Loaded | null; onLoad: (f: Loaded) => void; saving: Saving; onNewBlank?: () => void }
 
-export function Composer({ file, onLoad, saving }: Props) {
+export function Composer({ file, onLoad, saving, onNewBlank }: Props) {
   const octave = file?.octave ?? "original";
   const tuning = file?.tuning ?? "Padrão";
   const [note, setNote] = useState<string | null>(null);
@@ -165,6 +165,7 @@ export function Composer({ file, onLoad, saving }: Props) {
         const octave = shift === 0 ? "original" : shift < 0 ? "uma abaixo" : "uma acima";
         onLoad({ name: chosen.name, result, octave, tuning: "Padrão", edits: {} });
       }} /></label>
+      {!file && <button type="button" className={css.end} onClick={() => onNewBlank?.()}>Nova composição em branco</button>}
       <p className={css.legend}>O arquivo é lido no navegador e não é enviado. <a href={`${import.meta.env.BASE_URL}esboco.html`}>Ver o esboço do editor</a>.</p>
       {file && !file.result.ok && <p role="alert">Não foi possível abrir: {file.result.error.code}.</p>}
       {score && (

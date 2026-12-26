@@ -87,12 +87,15 @@ export const ScoreView = forwardRef<ScoreActions, Props>(function ScoreView(
 
   useImperativeHandle(ref, () => ({ playPause: () => rendererRef.current?.playPause() }), []);
 
+  // Aplica as cores do tema ao alphaTab. Só depende do fundo: renderVersion é
+  // usado apenas para recalcular retângulos de seleção (abaixo), para evitar
+  // loop infinito (colors() → api.render() → onRender → setRenderVersion).
   useEffect(() => {
     const card = containerRef.current?.closest(`.${css.card}`) as HTMLElement | null;
     if (!card || !rendererRef.current) return;
     card.dataset.scoreBg = ATTR[background];
     rendererRef.current.colors(themeVars(card));
-  }, [background, renderVersion]);
+  }, [background]);
 
   useEffect(() => {
     rendererRef.current?.setSpeed(speed);
@@ -110,7 +113,12 @@ export const ScoreView = forwardRef<ScoreActions, Props>(function ScoreView(
     setPickedRect(null);
     setPlayback(null);
     rendererRef.current?.loadMusicXml(xml);
-  }, [xml]);
+    const card = containerRef.current?.closest(`.${css.card}`) as HTMLElement | null;
+    if (card && rendererRef.current) {
+      card.dataset.scoreBg = ATTR[background];
+      rendererRef.current.colors(themeVars(card));
+    }
+  }, [xml, background]);
 
   const choose = (value: Background) => {
     // Persiste em IndexedDB via store
