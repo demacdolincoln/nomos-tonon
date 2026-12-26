@@ -10,21 +10,17 @@
 
 @font-face {
   font-family: "Iosevka";
-  src: url("/fonts/Iosevka-Regular.woff2") format("woff2");
+  src: url("/fonts/iosevka-regular.woff2") format("woff2");
   font-weight: 400;
   font-display: swap;
 }
 @font-face {
   font-family: "Iosevka";
-  src: url("/fonts/Iosevka-Medium.woff2") format("woff2");
+  src: url("/fonts/iosevka-medium.woff2") format("woff2");
   font-weight: 500;
   font-display: swap;
 }
-@font-face {
-  font-family: "Bravura";
-  src: url("/fonts/Bravura.woff2") format("woff2");
-  font-display: block;
-}
+/* Bravura não é declarada aqui: o alphaTab a carrega de dist/font/ (ADR-008). */
 
 :root {
   --font-ui: "Iosevka", "Fira Code", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
