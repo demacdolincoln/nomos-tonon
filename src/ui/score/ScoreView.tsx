@@ -5,7 +5,6 @@ import { useStore } from "../../state";
 import { OptionGroup } from "../shared/OptionGroup";
 import css from "../app.module.css";
 
-const KEY = "fundo-partitura";
 type Background = "claro" | "papel" | "escuro";
 const ATTR: Record<Background, "light" | "paper" | "dark"> = { claro: "light", papel: "paper", escuro: "dark" };
 const FROM_ATTR: Record<"light" | "paper" | "dark", Background> = { light: "claro", paper: "papel", dark: "escuro" };
