@@ -1,5 +1,5 @@
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from "react";
-import { createScoreRenderer, type NoteClick, type PlaybackHighlight, type Rect } from "../../services/render/scoreRenderer";
+import { createScoreRenderer, type NoteClick, type PlaybackHighlight, type Rect, type SelectionRect } from "../../services/render/scoreRenderer";
 import type { SelectionItem } from "../../services/render/selection";
 import { useStore } from "../../state";
 import { OptionGroup } from "../shared/OptionGroup";
@@ -61,7 +61,7 @@ export const ScoreView = forwardRef<ScoreActions, Props>(function ScoreView(
   const latest = useRef({ onSelect, onSelectElement, onPickNote, onPlayingChange });
   latest.current = { onSelect, onSelectElement, onPickNote, onPlayingChange };
   const [renderVersion, setRenderVersion] = useState(0);
-  const [rects, setRects] = useState<Rect[]>([]);
+  const [rects, setRects] = useState<SelectionRect[]>([]);
   const [pickedRect, setPickedRect] = useState<Rect | null>(null);
   const [playback, setPlayback] = useState<PlaybackHighlight | null>(null);
   /** Posições calculadas a partir dos bounds do alphaTab (recalculadas a cada render/redimensionamento). */
@@ -186,9 +186,9 @@ export const ScoreView = forwardRef<ScoreActions, Props>(function ScoreView(
   }, [xml, background]);
 
   const choose = (value: Background) => {
-    // Persiste em IndexedDB via store
+    // Persiste em IndexedDB via store, preservando as quebras de linha existentes
     const internal: "light" | "paper" | "dark" = ATTR[value];
-    setViewState({ lineBreaksAfter: [], scoreBackground: internal });
+    setViewState({ lineBreaksAfter, scoreBackground: internal });
   };
 
   return (
@@ -200,8 +200,8 @@ export const ScoreView = forwardRef<ScoreActions, Props>(function ScoreView(
             {/* Sobreposição alinhada ao elemento do alphaTab (mesmo sistema de coordenadas) */}
             <div className={css.scoreOverlay} aria-hidden="true">
               {/* Seleção de compassos/elementos/notas */}
-              {rects.map((r, i) => (
-                <div key={i} className={css.scoreSelected} style={{ left: r.x, top: r.y, width: r.w, height: r.h }} />
+              {rects.map(({ key, rect }) => (
+                <div key={key} className={css.scoreSelected} style={{ left: rect.x, top: rect.y, width: rect.w, height: rect.h }} />
               ))}
               {/* Reprodução: compasso em execução e notas ativas */}
               {playback?.measureRect && (

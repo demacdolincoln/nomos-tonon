@@ -1,6 +1,6 @@
 import { AlphaTabApi, importer, model, PlayerMode, Settings, synth } from "@coderline/alphatab";
 import { activeIdsAt, measureAtTick } from "./playback";
-import { measuresOf, selectionSpans, type SelectionItem } from "./selection";
+import { measuresOf, selectionKey, selectionSpans, type SelectionItem } from "./selection";
 
 export interface Rect {
   x: number;
@@ -45,6 +45,8 @@ interface ThemeColors {
   voice1: string;
   voice2: string;
 }
+
+export interface SelectionRect { key: string; rect: Rect; }
 
 const rectOf = (b: { x: number; y: number; w: number; h: number }): Rect => ({ x: b.x, y: b.y, w: b.w, h: b.h });
 const inside = (b: { x: number; y: number; w: number; h: number }, x: number, y: number, slack = 0) =>
@@ -324,13 +326,14 @@ export function createScoreRenderer(element: HTMLElement, callbacks: RendererCal
   function selectionRects(selection: readonly SelectionItem[]) {
     const lookup = api.boundsLookup;
     if (!lookup) return [];
-    const rects: Rect[] = [];
+    const rects: SelectionRect[] = [];
     for (const item of selection) {
+      const key = selectionKey(item);
       if (item.kind === "measure") {
         const masterBar = lookup.findMasterBarByIndex(item.measure);
         if (!masterBar) continue;
         const barBounds = masterBar.bars.find((b) => b.bar.staff.index === item.staff);
-        if (barBounds?.visualBounds) rects.push(rectOf(barBounds.visualBounds));
+        if (barBounds?.visualBounds) rects.push({ key, rect: rectOf(barBounds.visualBounds) });
         continue;
       }
       const masterBar = lookup.findMasterBarByIndex(item.measure);
@@ -340,11 +343,11 @@ export function createScoreRenderer(element: HTMLElement, callbacks: RendererCal
           const beat = beatBounds.beat;
           if (beat.voice.bar.staff.index !== item.staff || beat.voice.index !== item.voice || beat.index !== item.beat) continue;
           if (item.kind === "beat") {
-            rects.push(rectOf(beatBounds.visualBounds));
+            rects.push({ key, rect: rectOf(beatBounds.visualBounds) });
             continue;
           }
           for (const noteBounds of beatBounds.notes ?? []) {
-            if (noteBounds.note.index === item.note) rects.push(rectOf(noteBounds.noteHeadBounds));
+            if (noteBounds.note.index === item.note) rects.push({ key, rect: rectOf(noteBounds.noteHeadBounds) });
           }
         }
       }

@@ -196,7 +196,8 @@ export function Composer({ file, onLoad, saving, onNewBlank }: Props) {
     const next = lineBreaksAfter.includes(measure)
       ? lineBreaksAfter.filter((m) => m !== measure)
       : [...lineBreaksAfter, measure].sort((a, b) => a - b);
-    setViewState({ lineBreaksAfter: next, scoreBackground: null });
+    const currentBg = (viewStateData as { scoreBackground?: "light" | "paper" | "dark" })?.scoreBackground ?? null;
+    setViewState({ lineBreaksAfter: next, scoreBackground: currentBg });
   };
 
   // Reseta o histórico quando um projeto/arquivo novo é carregado de fora
