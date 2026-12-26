@@ -48,8 +48,8 @@ interface Props {
   lineBreaksAfter: number[];
   /** Rótulos de seção do Score (exportados como marcas de ensaio em 8.2). */
   sections: SectionLabel[];
-  /** Classes de altura da escala do tom atual (vazio = nenhuma nota fora da escala). */
-  scalePcs: number[];
+  /** Classes de altura da escala do tom atual (undefined = não marcar notas fora da escala). */
+  scalePcs: number[] | undefined;
 }
 
 export const ScoreView = forwardRef<ScoreActions, Props>(function ScoreView(
@@ -166,8 +166,10 @@ export const ScoreView = forwardRef<ScoreActions, Props>(function ScoreView(
     setSectionRects(secs);
 
     const outs: Array<{ item: SelectionItem; rect: Rect }> = [];
-    for (const n of renderer.getOutOfScaleNoteRects(scalePcs)) {
-      outs.push({ item: { kind: "note", measure: n.measure, staff: n.staff, voice: n.voice, beat: n.beat, note: n.note }, rect: n.rect });
+    if (scalePcs !== undefined) {
+      for (const n of renderer.getOutOfScaleNoteRects(scalePcs)) {
+        outs.push({ item: { kind: "note", measure: n.measure, staff: n.staff, voice: n.voice, beat: n.beat, note: n.note }, rect: n.rect });
+      }
     }
     setOutOfScaleRects(outs);
   }, [renderVersion, lineBreaksAfter, sections, scalePcs]);
@@ -194,68 +196,70 @@ export const ScoreView = forwardRef<ScoreActions, Props>(function ScoreView(
       <OptionGroup label="fundo" options={["claro", "papel", "escuro"]} value={background} onChange={choose} />
       <div className={css.score}>
         <div className={css.scoreStage}>
-          <div ref={containerRef} className={css.scoreHost} />
-          <div className={css.scoreOverlay} aria-hidden="true">
-            {/* Seleção de compassos/elementos/notas */}
-            {rects.map((r, i) => (
-              <div key={i} className={css.scoreSelected} style={{ left: r.x, top: r.y, width: r.w, height: r.h }} />
-            ))}
-            {/* Reprodução: compasso em execução e notas ativas */}
-            {playback?.measureRect && (
-              <div className={css.scorePlaying} style={{
-                left: playback.measureRect.x, top: playback.measureRect.y,
-                width: playback.measureRect.w, height: playback.measureRect.h,
-              }} />
-            )}
-            {playback?.notes.map((r, i) => (
-              <div key={`n${i}`} className={css.scoreSounding} style={{
-                left: r.x - 2, top: r.y - 2, width: r.w + 4, height: r.h + 4,
-              }} />
-            ))}
-            {/* Nota escolhida para edição */}
-            {pickedRect && pickedNote && (
-              <div className={css.scorePicked} style={{
-                left: pickedRect.x, top: pickedRect.y, width: pickedRect.w, height: pickedRect.h,
-              }} />
-            )}
-            {/* Quebras de linha: marcador ↵ no fim do compasso (só exibição, nunca exportado) */}
-            {lineBreakRects.map(({ measure, rect }) => (
-              <div key={`lb-${measure}`} className={css.scoreLineBreak} style={{
-                left: rect.x + rect.w - 10, top: rect.y - 18, width: 12, height: 12,
-              }} title={`Quebra de linha após o compasso ${measure + 1}`} aria-label={`Quebra de linha após o compasso ${measure + 1}`}>
-                ↵
-              </div>
-            ))}
-            {/* Rótulos de seção: colchete acima dos compassos, texto no início, cor derivada do texto */}
-            {sectionRects.map(({ startMeasure, endMeasure, text, color, startRect, endRect }, i) => {
-              const left = startRect.x;
-              const width = Math.max(12, endRect.x + endRect.w - startRect.x);
-              const top = startRect.y - 24;
-              return (
-                <div key={`label-${i}`} className={css.scoreLabel} style={{
-                  left, top, width,
-                }} role="button" tabIndex={-1} aria-label={`Rótulo “${text}” (compasso ${startMeasure + 1} a ${endMeasure + 1})`}
-                  onClick={() => latest.current.onSelect(startMeasure, 0, false)}>
-                  <svg width={width} height={14} style={{ display: "block", marginBottom: 2 }}>
-                    <line x1={0} y1={0} x2={width} y2={0} className={css.labelBracket} />
-                    <line x1={0} y1={0} x2={0} y2={10} className={css.labelBracket} />
-                    <line x1={width} y1={0} x2={width} y2={10} className={css.labelBracket} />
-                  </svg>
-                  <span className={color}>{text}</span>
-                </div>
-              );
-            })}
-            {/* Notas fora da escala: contorno tracejado + bequadro/acidente */}
-            {outOfScaleRects.map(({ rect }, i) => (
-              <>
-                <div key={`oos-${i}`} className={css.scoreOutOfScale} style={{
-                  left: rect.x - 2, top: rect.y - 2, width: rect.w + 4, height: rect.h + 4,
+          <div ref={containerRef} className={css.scoreHost}>
+            {/* Sobreposição alinhada ao elemento do alphaTab (mesmo sistema de coordenadas) */}
+            <div className={css.scoreOverlay} aria-hidden="true">
+              {/* Seleção de compassos/elementos/notas */}
+              {rects.map((r, i) => (
+                <div key={i} className={css.scoreSelected} style={{ left: r.x, top: r.y, width: r.w, height: r.h }} />
+              ))}
+              {/* Reprodução: compasso em execução e notas ativas */}
+              {playback?.measureRect && (
+                <div className={css.scorePlaying} style={{
+                  left: playback.measureRect.x, top: playback.measureRect.y,
+                  width: playback.measureRect.w, height: playback.measureRect.h,
                 }} />
-                <div key={`oos-a-${i}`} className={css.scoreOutOfScaleAccident} style={{
-                  left: rect.x + rect.w + 2, top: rect.y - 1,
-                }} aria-label="Nota fora da escala">♮</div>
-              </>
-            ))}
+              )}
+              {playback?.notes.map((r, i) => (
+                <div key={`n${i}`} className={css.scoreSounding} style={{
+                  left: r.x - 2, top: r.y - 2, width: r.w + 4, height: r.h + 4,
+                }} />
+              ))}
+              {/* Nota escolhida para edição */}
+              {pickedRect && pickedNote && (
+                <div className={css.scorePicked} style={{
+                  left: pickedRect.x, top: pickedRect.y, width: pickedRect.w, height: pickedRect.h,
+                }} />
+              )}
+              {/* Quebras de linha: marcador ↵ no fim do compasso (só exibição, nunca exportado) */}
+              {lineBreakRects.map(({ measure, rect }) => (
+                <div key={`lb-${measure}`} className={css.scoreLineBreak} style={{
+                  left: rect.x + rect.w - 10, top: rect.y - 18, width: 12, height: 12,
+                }} title={`Quebra de linha após o compasso ${measure + 1}`} aria-label={`Quebra de linha após o compasso ${measure + 1}`}>
+                  ↵
+                </div>
+              ))}
+              {/* Rótulos de seção: colchete acima dos compassos, texto no início, cor derivada do texto */}
+              {sectionRects.map(({ startMeasure, endMeasure, text, color, startRect, endRect }, i) => {
+                const left = startRect.x;
+                const width = Math.max(12, endRect.x + endRect.w - startRect.x);
+                const top = startRect.y - 24;
+                return (
+                  <div key={`label-${i}`} className={css.scoreLabel} style={{
+                    left, top, width,
+                  }} role="button" tabIndex={-1} aria-label={`Rótulo “${text}” (compasso ${startMeasure + 1} a ${endMeasure + 1})`}
+                    onClick={() => latest.current.onSelect(startMeasure, 0, false)}>
+                    <svg width={width} height={14} style={{ display: "block", marginBottom: 2 }}>
+                      <line x1={0} y1={0} x2={width} y2={0} className={css.labelBracket} />
+                      <line x1={0} y1={0} x2={0} y2={10} className={css.labelBracket} />
+                      <line x1={width} y1={0} x2={width} y2={10} className={css.labelBracket} />
+                    </svg>
+                    <span className={color}>{text}</span>
+                  </div>
+                );
+              })}
+              {/* Notas fora da escala: contorno tracejado + bequadro/acidente */}
+              {outOfScaleRects.map(({ rect }, i) => (
+                <>
+                  <div key={`oos-${i}`} className={css.scoreOutOfScale} style={{
+                    left: rect.x - 2, top: rect.y - 2, width: rect.w + 4, height: rect.h + 4,
+                  }} />
+                  <div key={`oos-a-${i}`} className={css.scoreOutOfScaleAccident} style={{
+                    left: rect.x + rect.w + 2, top: rect.y - 1,
+                  }} aria-label="Nota fora da escala">♮</div>
+                </>
+              ))}
+            </div>
           </div>
         </div>
       </div>

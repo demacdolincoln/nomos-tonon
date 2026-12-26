@@ -93,7 +93,7 @@ export function Composer({ file, onLoad, saving, onNewBlank }: Props) {
   const { value: viewStateData, set: setViewState } = useStore("viewState");
   const lineBreaksAfter: number[] = (viewStateData as { lineBreaksAfter?: number[] })?.lineBreaksAfter ?? [];
   const scalePcs = useMemo(() => {
-    if (!score?.keyHint) return [];
+    if (!score?.keyHint) return undefined;
     return scaleFromKeyHint(score.keyHint.fifths, score.keyHint.minor);
   }, [score?.keyHint]);
   const notes = useMemo(() => suggestFingering(
