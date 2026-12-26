@@ -240,10 +240,9 @@ export function createScoreRenderer(element: HTMLElement, callbacks: RendererCal
     const additive = event.shiftKey;
     if (hit.kind === "note") {
       callbacks.onNoteClick?.(hit.note);
-      if (additive) callbacks.onElementClick?.(hit.item);
+      if (additive) callbacks.onMeasureClick?.(hit.item.measure, hit.item.staff ?? 0, true);
     } else if (hit.kind === "beat") {
-      if (additive) callbacks.onElementClick?.(hit.item);
-      else callbacks.onMeasureClick?.(hit.measure, 0, false);
+      callbacks.onMeasureClick?.(hit.measure, 0, additive);
     } else {
       callbacks.onMeasureClick?.(hit.measure, hit.staff, additive);
     }

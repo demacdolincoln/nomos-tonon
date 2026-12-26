@@ -1,12 +1,11 @@
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from "react";
 import { createScoreRenderer, type NoteClick, type PlaybackHighlight, type Rect } from "../../services/render/scoreRenderer";
 import type { SelectionItem } from "../../services/render/selection";
+import { useStore } from "../../state";
 import { OptionGroup } from "../shared/OptionGroup";
 import css from "../app.module.css";
 
-const KEY = "fundo-partitura";
-type Background = "claro" | "papel" | "escuro";
-const ATTR: Record<Background, "light" | "paper" | "dark"> = { claro: "light", papel: "paper", escuro: "dark" };
+const ATTR: Record<"light" | "paper" | "dark", "light" | "paper" | "dark"> = { light: "light", paper: "paper", dark: "dark" };
 
 function themeVars(container: HTMLElement) {
   const style = getComputedStyle(container);
@@ -44,17 +43,15 @@ export const ScoreView = forwardRef<ScoreActions, Props>(function ScoreView(
   const [rects, setRects] = useState<Rect[]>([]);
   const [pickedRect, setPickedRect] = useState<Rect | null>(null);
   const [playback, setPlayback] = useState<PlaybackHighlight | null>(null);
-  const [manual, setManual] = useState<Background | null>(() => {
-    try {
-      const value = localStorage.getItem(KEY);
-      return value === "claro" || value === "papel" || value === "escuro" ? value : null;
-    } catch {
-      return null;
-    }
-  });
+
+  // Substitui o localStorage: usa o store de viewState em IndexedDB
+  const { value: viewStateData, set: setViewState } = useStore("viewState");
+  const storedBackground = (viewStateData as { scoreBackground?: "light" | "paper" | "dark" } | undefined)?.scoreBackground ?? null;
+
   const [dark, setDark] = useState(() => window.matchMedia("(prefers-color-scheme: dark)").matches);
   // padrão por tema: claro no tema claro, papel no tema escuro (ui-spec 5.1.4)
-  const background = manual ?? (dark ? "papel" : "claro");
+  // quando storedBackground for nulo, segue o tema automático
+  const background = storedBackground ?? (dark ? "paper" : "light");
 
   useEffect(() => {
     const media = window.matchMedia("(prefers-color-scheme: dark)");
@@ -113,14 +110,14 @@ export const ScoreView = forwardRef<ScoreActions, Props>(function ScoreView(
     rendererRef.current?.loadMusicXml(xml);
   }, [xml]);
 
-  const choose = (value: Background) => {
-    setManual(value);
-    try { localStorage.setItem(KEY, value); } catch { /* vale só nesta sessão */ }
+  const choose = (value: "light" | "paper" | "dark") => {
+    // Persiste em IndexedDB via store
+    setViewState({ lineBreaksAfter: [], scoreBackground: value });
   };
 
   return (
     <section className={css.card} data-score-bg={ATTR[background]}>
-      <OptionGroup label="fundo" options={["claro", "papel", "escuro"]} value={background} onChange={choose} />
+      <OptionGroup label="fundo" options={["claro", "papel", "escuro"]} value={background === "light" ? "claro" : background === "paper" ? "papel" : "escuro"} onChange={(v) => choose(v === "claro" ? "light" : v === "papel" ? "paper" : "dark")} />
       <div className={css.score}>
         <div className={css.scoreStage}>
           <div ref={containerRef} className={css.scoreHost} />

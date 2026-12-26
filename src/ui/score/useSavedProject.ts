@@ -1,39 +1,49 @@
 import { useEffect, useState } from "react";
+import { useStore } from "../../state";
 import { projects } from "../../services/storage";
 import type { Loaded } from "./Composer";
 
-const KEY = "salvar-projeto";
-const enabledAtStart = () => {
-  try { return localStorage.getItem(KEY) === "sim"; } catch { return false; }
-};
+// O store de preferências substitui o localStorage "salvar-projeto"
 
-/** Restaura o projeto ao abrir e o grava a cada mudança, se a opção estiver ligada. */
 export function useSavedProject(file: Loaded | null, setFile: (f: Loaded) => void) {
-  const [enabled, setEnabled] = useState(enabledAtStart);
+  const { value: prefs, set: setPrefs } = useStore("preferencesState");
+  const [state, setState] = useState<boolean>(false);
   const [error, setError] = useState(false);
-  const [ready, setReady] = useState(!enabled);
-  const fail = () => setError(true);
+  const [ready, setReady] = useState(false);
 
+  // Carrega estado salvo ao montar
+  useEffect(() => {
+    setState(prefs !== null);
+  }, [prefs]);
+
+  // Carrega o projeto salvo ao abrir
   useEffect(() => {
     if (ready) return;
     projects.load().then((p) => {
       if (!p) return;
       const { score, ...rest } = p;
       setFile({ ...rest, result: { ok: true, score, warnings: [] } });
-    }).catch(fail).finally(() => setReady(true));
+    }).catch(() => setReady(true)).finally(() => setReady(true));
   }, [ready, setFile]);
 
+  // Grava o projeto a cada mudança, se ativado
   useEffect(() => {
-    if (!ready || !enabled || !file?.result.ok) return;
+    if (!ready || !state || !file?.result.ok) return;
     const { name, octave, tuning, edits, track, added, removed, result } = file;
-    projects.save({ name, octave, tuning, edits, track, added, removed, score: result.score }).then(() => setError(false)).catch(fail);
-  }, [ready, enabled, file]);
+    projects.save({ name, octave, tuning, edits, track, added, removed, score: result.score }).then(() => setError(false)).catch(() => setError(true));
+  }, [ready, state, file]);
 
   const toggle = (on: boolean) => {
-    setEnabled(on);
+    setState(on);
     setError(false);
-    try { localStorage.setItem(KEY, on ? "sim" : "não"); } catch { fail(); }
-    if (!on) projects.clear().catch(fail);
+    // Atualiza preferências em IndexedDB
+    setPrefs({
+      theme: on ? "claro" : "sistema",
+      scoreBackground: on ? "light" : null,
+      tuningName: "Padrão",
+      capo: 0,
+    });
+    if (!on) projects.clear().catch(() => {/* fail */});
   };
-  return { enabled, toggle, error, ready };
+  return { enabled: state, toggle, error, ready };
 }
