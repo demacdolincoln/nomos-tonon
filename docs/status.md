@@ -18,8 +18,8 @@
   008 fechado com a migração da interação e do áudio da Composição para o alphaTab e a
   aposentadoria da tablatura própria.
 - **Verificação atual (2026-12-25):** `npm run check` passa (18 arquivos, 79 testes; `tsc`,
-  ESLint e Vitest) e `npm run build` gera o bundle (avisos de fonte Iosevka/Bravura já
-  registrados em 11.2 e de tamanho de chunk do alphaTab).- **M0:** projeto React + TypeScript strict + Vite, `npm run check` e lint de pureza do núcleo;
+  ESLint e Vitest) e `npm run build` gera o bundle (só o aviso de tamanho de chunk do
+  alphaTab; os de fonte foram resolvidos em 11.2). Após o 11.2: 19 arquivos, 82 testes.- **M0:** projeto React + TypeScript strict + Vite, `npm run check` e lint de pureza do núcleo;
   workflow GitHub Pages.
 - **M1:** modelo de domínio e leitor de MIDI próprio (ADR-014), formatos 0/1, separação de vozes
   e estimativa de duração; sem quantização ainda (P8 decidida: 1/16 = 120 ticks).
@@ -48,8 +48,11 @@
 - **M10 (parcial):** correção manual de corda/casa por nota, projeto salvo no navegador
   (interruptor desligado por padrão, IndexedDB nativo — ADR-015), escolha de faixa,
   adicionar/remover baixos (voz 2).
-- **Fontes:** 18 variantes woff2 da Iosevka adicionadas em `public/fonts` no commit `8962ae4`
-  (24/12), porém ainda não carregam no build (ver dívidas).
+- **Fontes (11.2):** só Iosevka 400/500 (subconjuntos woff2 + licença OFL) em `public/fonts`;
+  `tokens.css` com a caixa correta e base do Pages aplicada pelo Vite; `@font-face` de Bravura
+  removido (o alphaTab a carrega); `npm run build` sem avisos de fonte; teste em
+  `tests/build/fonts.test.ts`. Falta conferir no navegador (site publicado) e S2 offline (M13).
+  Os subconjuntos não incluem `↵` (U+21B5), previsto para 7.8.
 
 ## Dívidas e desvios registrados
 
@@ -57,9 +60,6 @@
   `ViewState` e `Annotation` ainda não existem no código (itens 2.2 e 2.3).
 - Trocar afinação ou oitava em `Composer.tsx` (`change()`) zera `edits`, descartando posições
   manuais em silêncio; viola o invariante de afinação (item 5.3).
-- `tokens.css` aponta para `/fonts/Iosevka-Regular.woff2` e `/fonts/Iosevka-Medium.woff2`
-  (caixa divergente dos arquivos `iosevka-*.woff2` e caminho absoluto incompatível com o base
-  do GitHub Pages) e mantém um `@font-face` de Bravura para arquivo inexistente (item 11.2).
 - O tema manual ainda não atualiza as cores do alphaTab nem o fundo padrão por tema; só a
   troca de fundo recalcula a paleta da partitura (item 6.4). As cores de voz por fundo já
   seguem os tokens `--color-voice-1/2`. A sobreposição na pauta cobre seleção (compasso,
@@ -78,8 +78,8 @@
 1. Corrigir o invariante de afinação/oitava (item 5.3), com teste antes: preservar alturas;
    manter posições manuais válidas; recalcular incompatíveis pelo custo com aviso e desfazer;
    manter as operações explícitas “manter casas” e “voltar às sugestões”.
-2. Corrigir cores/fundo do alphaTab conforme tema e escolha manual (item 6.4) e as fontes
-   Iosevka do build (item 11.2).
+2. Corrigir cores/fundo do alphaTab conforme tema e escolha manual (item 6.4) (a das fontes Iosevka, item 11.2,
+   já foi fechada).
 3. Com a Fase 1 fechada, seguir a Fase 2: `ViewState` (2.2), sobreposição de rótulos/quebras
    (6.3), nova composição (7.10), entrada de notas (7.6), rótulos (7.7), quebras de linha (7.8),
    desfazer/refazer (7.9) e atalhos/ajuda (7.14). A seleção na pauta (6.2), a aposentadoria da
