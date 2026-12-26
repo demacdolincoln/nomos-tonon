@@ -9,7 +9,7 @@ Decisões estruturais devem ser registradas antes da implementação. Um ADR em 
 | [003](ADR-003-modelo-exportavel.md) | Modelo e visualização separados | aceita | M0 |
 | [004](ADR-004-afinacao-parametrica.md) | Afinação parametrizada | aceita | M0 |
 | [005](ADR-005-css-modules.md) | CSS Modules e variáveis CSS | aceita | M5 |
-| [006](ADR-006-fontes-licencas.md) | Fontes e licenças | proposta | M5 |
+| [006](ADR-006-fontes-licencas.md) | Fontes e licenças | aceita (S2 pendente) | M5 |
 | [007](ADR-007-tema-tokens.md) | Tema e tokens de cor | aceita | M5 |
 | [008](ADR-008-integracao-alphatab.md) | Integração alphaTab; áudio/interação e tablatura própria aposentada | aceito | M9 |
 | [009](ADR-009-motor-de-audio.md) | Motor de áudio | aceito | M8 |

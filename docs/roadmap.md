@@ -192,7 +192,7 @@ Aceite:
 ## 11. Design system, shell e tema
 
 - **11.1 Tokens, três contextos e contraste de graus** — **Feito.** `tokens.css`, claro/escuro/papel, viridis, CSS Modules, `degreeColors` testado.
-- **11.2 Fontes Iosevka no build** — **Pendente.** Corrigir URL/caixa (`iosevka-regular.woff2`, `iosevka-medium.woff2`) e caminho com a base do Pages; remover `@font-face` morto de Bravura em `tokens.css`; empacotar só 400/500; registrar licenças SIL OFL no ADR-006; verificar S2 offline.
+- **11.2 Fontes Iosevka no build** — **Feito (S2 segue em 13.1/13.2).** 2026-12-25: URLs com a caixa dos arquivos (`iosevka-regular.woff2`, `iosevka-medium.woff2`) e base do Pages aplicada pelo Vite; `@font-face` de Bravura removido; `public/fonts/` com só 400/500 + licença; licenças SIL OFL registradas no ADR-006; teste `tests/build/fonts.test.ts`. Pendentes de verificação: Iosevka carregada no navegador no site publicado e S2 offline (M13). Os subconjuntos não têm `↵` (usado em 7.8).
 - **11.3 Componentes compartilhados** — **Parcial.** Existem `OptionGroup`, `Switch`, `KeySignature`, `ChordDiagram`, `degreeColors`; faltam `Tooltip`, `IconButton`, `Chip`, `MusicGlyph`, `ChordDiagram` de nota única/com ações e dicas em hover/toque.
 - **11.4 Shell e barra superior** — **Pendente.** Ajuda de atalhos, título contextual, ação “levar tom, modo e escala para a composição”, menu de tema + esquema de cores (hoje só seletor simples), ligação real entre modos.
 - **11.5 Galeria `/dev/gallery`** — **Pendente.** Todos os componentes nos três fundos e dois temas.
@@ -212,7 +212,7 @@ Aceite:
 ## 13. PWA, backup e acabamento (M13)
 
 - **13.1 Manifest + service worker + cache offline** — **Pendente.**
-- **13.2 Recursos 100% offline no build** — **Parcial.** Bravura/alphaTab ok; Iosevka quebrada (11.2); remover dependência de CDN do esboço copiado para `dist` ou retirar o link.
+- **13.2 Recursos 100% offline no build** — **Parcial.** Bravura/alphaTab ok; Iosevka corrigida (11.2), falta cache offline (13.1); remover dependência de CDN do esboço copiado para `dist` ou retirar o link.
 - **13.3 Backup exportar/importar** — **Pendente.** Um único arquivo JSON com projeto + `ViewState` + preferências.
 - **13.4 Interface de celular** — **Pendente.** Gavetas/abas, alvos de 44 px, dicas ao toque, braço em visão reduzida.
 - **13.5 Desempenho** — **Pendente.**
@@ -251,14 +251,13 @@ Aceite:
 | Fontes | Iosevka 400/500 em woff2, licença SIL OFL confirmada; Bravura via alphaTab; Fira Code/Fantasque apenas futuras. |
 | Nova composição | Sem diálogo: 4/4, 8 compassos, 90 BPM; “levar para composição” cria com tom, modo e escala da Teoria. |
 | Troca de afinação/oitava | Alturas preservadas; posições manuais válidas permanecem; incompatíveis recalculadas pelo custo com aviso e desfazer; “manter casas” permanece como operação explícita separada. |
-| Spikes | S1 (alphaTab), S3 (áudio) e S4 (MuseScore 4) fechados; S2 (fontes offline) pendente. |
+| Spikes | S1 (alphaTab), S3 (áudio) e S4 (MuseScore 4) fechados; S2 (fontes offline) pendente (fontes já corretas no build, falta o PWA). |
 
 ### 14.4 Desvios registrados (dívida)
 
 - `src/state/` vazio; estado visual em componentes/`localStorage` (2.2).
 - `ViewState` e `Annotation` ainda não existem no código (2.2, 2.3).
 - Troca de afinação/oitava descarta `edits` em silêncio (5.3).
-- Fontes Iosevka com caixa/caminho errados; `@font-face` de Bravura inexistente em `tokens.css` (11.2).
 - `README.md` corrigido nesta regularização; índice de ADRs completo.
 - Sem testes de UI, sem galeria, sem teste de contraste dos tokens (11.5, 11.6, 12.3).
 - PWA/backup/offline completos ausentes (13.1–13.4).
