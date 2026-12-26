@@ -110,8 +110,8 @@ line.edge { fill: none; }
 .label4 { color: var(--color-success); }
 .labelOutline { fill: none; stroke: var(--color-text); stroke-width: 1.5px; }
 .labelBracket { fill: none; stroke: var(--color-text); stroke-width: 2px; }
-.scoreLineBreak { font-size: 14px; line-height: 1; }
-.scoreLabel { font-size: 11px; font-weight: 500; white-space: nowrap; pointer-events: auto; cursor: default; }
-.scoreOutOfScale { fill: none; stroke: var(--color-warn); stroke-width: 2px; stroke-dasharray: 4 3; pointer-events: none; }
-.scoreOutOfScaleAccident { font-size: 10px; fill: var(--color-warn); pointer-events: none; }
+.scoreLineBreak { position: absolute; color: var(--color-text-2); line-height: 0; }
+.scoreLabel { position: absolute; font-size: 11px; font-weight: 500; white-space: nowrap; pointer-events: auto; cursor: default; }
+.scoreOutOfScale { position: absolute; box-sizing: border-box; border: 2px dashed var(--color-warn); border-radius: 3px; pointer-events: none; }
+.scoreOutOfScaleAccident { position: absolute; font-size: 10px; line-height: 1; color: var(--color-warn); pointer-events: none; }
 .scorePicked { position: absolute; box-sizing: border-box; z-index: 4; border: 2px dashed var(--color-accent); border-radius: 3px; }

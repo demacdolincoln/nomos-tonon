@@ -1,9 +1,10 @@
-import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from "react";
+import { Fragment, forwardRef, useEffect, useImperativeHandle, useRef, useState } from "react";
 import { createScoreRenderer, type NoteClick, type PlaybackHighlight, type Rect, type SelectionRect } from "../../services/render/scoreRenderer";
 import type { SelectionItem } from "../../services/render/selection";
 import { useStore } from "../../state";
 import { OptionGroup } from "../shared/OptionGroup";
 import type { SectionLabel } from "../../core/model/score";
+import { alphaTabBreakIndexes } from "../../services/render/lineBreaks";
 import css from "../app.module.css";
 
 type Background = "claro" | "papel" | "escuro";
@@ -44,8 +45,10 @@ interface Props {
   onSelectElement: (item: SelectionItem) => void;
   onPickNote: (hit: NoteClick) => void;
   onPlayingChange: (playing: boolean) => void;
-  /** Índices de compassos após os quais há quebra de linha (ViewState, nunca exportado). */
+  /** Compassos após os quais a linha quebra (por projeto, só visualização, nunca exportado). */
   lineBreaksAfter: number[];
+  /** Número de compassos da peça (para validar as quebras). */
+  measureCount: number;
   /** Rótulos de seção do Score (exportados como marcas de ensaio em 8.2). */
   sections: SectionLabel[];
   /** Classes de altura da escala do tom atual (undefined = não marcar notas fora da escala). */
@@ -54,12 +57,14 @@ interface Props {
 
 export const ScoreView = forwardRef<ScoreActions, Props>(function ScoreView(
   { xml, selection, speed, pickedNote, onSelect, onSelectElement, onPickNote, onPlayingChange,
-    lineBreaksAfter, sections, scalePcs }, ref,
+    lineBreaksAfter, measureCount, sections, scalePcs }, ref,
 ) {
   const containerRef = useRef<HTMLDivElement>(null);
   const rendererRef = useRef<ReturnType<typeof createScoreRenderer> | null>(null);
-  const latest = useRef({ onSelect, onSelectElement, onPickNote, onPlayingChange });
-  latest.current = { onSelect, onSelectElement, onPickNote, onPlayingChange };
+  const latest = useRef({ onSelect, onSelectElement, onPickNote, onPlayingChange, lineBreaksAfter });
+  latest.current = { onSelect, onSelectElement, onPickNote, onPlayingChange, lineBreaksAfter };
+  const measureCountRef = useRef(measureCount);
+  measureCountRef.current = measureCount;
   const [renderVersion, setRenderVersion] = useState(0);
   const [rects, setRects] = useState<SelectionRect[]>([]);
   const [pickedRect, setPickedRect] = useState<Rect | null>(null);
@@ -132,6 +137,10 @@ export const ScoreView = forwardRef<ScoreActions, Props>(function ScoreView(
   }, [selection]);
 
   useEffect(() => {
+    rendererRef.current?.setLineBreaks(alphaTabBreakIndexes(lineBreaksAfter, measureCount));
+  }, [lineBreaksAfter, measureCount]);
+
+  useEffect(() => {
     setRects(rendererRef.current?.selectionRects(selection) ?? []);
   }, [selection, renderVersion]);
 
@@ -177,7 +186,7 @@ export const ScoreView = forwardRef<ScoreActions, Props>(function ScoreView(
   useEffect(() => {
     setPickedRect(null);
     setPlayback(null);
-    rendererRef.current?.loadMusicXml(xml);
+    rendererRef.current?.loadMusicXml(xml, alphaTabBreakIndexes(latest.current.lineBreaksAfter, measureCountRef.current));
     const card = containerRef.current?.closest(`.${css.card}`) as HTMLElement | null;
     if (card && rendererRef.current) {
       card.dataset.scoreBg = ATTR[background];
@@ -186,9 +195,9 @@ export const ScoreView = forwardRef<ScoreActions, Props>(function ScoreView(
   }, [xml, background]);
 
   const choose = (value: Background) => {
-    // Persiste em IndexedDB via store, preservando as quebras de linha existentes
+    // Persiste o fundo no store de visualização (as quebras de linha são do projeto)
     const internal: "light" | "paper" | "dark" = ATTR[value];
-    setViewState({ lineBreaksAfter, scoreBackground: internal });
+    setViewState({ scoreBackground: internal });
   };
 
   return (
@@ -196,9 +205,10 @@ export const ScoreView = forwardRef<ScoreActions, Props>(function ScoreView(
       <OptionGroup label="fundo" options={["claro", "papel", "escuro"]} value={background} onChange={choose} />
       <div className={css.score}>
         <div className={css.scoreStage}>
-          <div ref={containerRef} className={css.scoreHost}>
-            {/* Sobreposição alinhada ao elemento do alphaTab (mesmo sistema de coordenadas) */}
-            <div className={css.scoreOverlay} aria-hidden="true">
+          {/* O alphaTab é dono deste elemento: o destroy() dele faz innerHTML = "" (apagaria a sobreposição). */}
+          <div ref={containerRef} className={css.scoreHost} />
+          {/* Sobreposição irmã do host, na mesma origem do stage (coordenadas do boundsLookup) */}
+          <div className={css.scoreOverlay} aria-hidden="true">
               {/* Seleção de compassos/elementos/notas */}
               {rects.map(({ key, rect }) => (
                 <div key={key} className={css.scoreSelected} style={{ left: rect.x, top: rect.y, width: rect.w, height: rect.h }} />
@@ -221,12 +231,14 @@ export const ScoreView = forwardRef<ScoreActions, Props>(function ScoreView(
                   left: pickedRect.x, top: pickedRect.y, width: pickedRect.w, height: pickedRect.h,
                 }} />
               )}
-              {/* Quebras de linha: marcador ↵ no fim do compasso (só exibição, nunca exportado) */}
+              {/* Quebras de linha: ícone no fim do compasso (só exibição, nunca exportado) */}
               {lineBreakRects.map(({ measure, rect }) => (
                 <div key={`lb-${measure}`} className={css.scoreLineBreak} style={{
                   left: rect.x + rect.w - 10, top: rect.y - 18, width: 12, height: 12,
                 }} title={`Quebra de linha após o compasso ${measure + 1}`} aria-label={`Quebra de linha após o compasso ${measure + 1}`}>
-                  ↵
+                  <svg viewBox="0 0 12 12" width={12} height={12} aria-hidden="true">
+                    <path d="M10 1v5H3M5.5 3.5 3 6l2.5 2.5" fill="none" stroke="currentColor" strokeWidth={1.5} strokeLinecap="round" strokeLinejoin="round" />
+                  </svg>
                 </div>
               ))}
               {/* Rótulos de seção: colchete acima dos compassos, texto no início, cor derivada do texto */}
@@ -244,22 +256,21 @@ export const ScoreView = forwardRef<ScoreActions, Props>(function ScoreView(
                       <line x1={0} y1={0} x2={0} y2={10} className={css.labelBracket} />
                       <line x1={width} y1={0} x2={width} y2={10} className={css.labelBracket} />
                     </svg>
-                    <span className={color}>{text}</span>
+                    <span className={css[color]}>{text}</span>
                   </div>
                 );
               })}
               {/* Notas fora da escala: contorno tracejado + bequadro/acidente */}
               {outOfScaleRects.map(({ rect }, i) => (
-                <>
-                  <div key={`oos-${i}`} className={css.scoreOutOfScale} style={{
+                <Fragment key={`oos-${i}`}>
+                  <div className={css.scoreOutOfScale} style={{
                     left: rect.x - 2, top: rect.y - 2, width: rect.w + 4, height: rect.h + 4,
                   }} />
-                  <div key={`oos-a-${i}`} className={css.scoreOutOfScaleAccident} style={{
+                  <div className={css.scoreOutOfScaleAccident} style={{
                     left: rect.x + rect.w + 2, top: rect.y - 1,
                   }} aria-label="Nota fora da escala">♮</div>
-                </>
+                </Fragment>
               ))}
-            </div>
           </div>
         </div>
       </div>

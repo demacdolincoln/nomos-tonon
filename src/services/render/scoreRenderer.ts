@@ -79,6 +79,8 @@ export function createScoreRenderer(element: HTMLElement, callbacks: RendererCal
   let voice1: model.Color | null = null;
   let voice2: model.Color | null = null;
   let playbackKey = "";
+  /** Quebras já aplicadas ao modelo do alphaTab (índices "antes do compasso"), para não renderizar à toa. */
+  let appliedBreaks = "";
 
   const clearPlayback = () => {
     if (!playbackKey) return;
@@ -291,11 +293,29 @@ export function createScoreRenderer(element: HTMLElement, callbacks: RendererCal
     api.render();
   }
 
-  function loadMusicXml(xml: string) {
+  /** Aplica as quebras só ao modelo interno do alphaTab; o MusicXML exportado não as conhece. */
+  const applyBreaks = (score: model.Score, breaks: readonly number[]) => {
+    for (const track of score.tracks) {
+      track.lineBreaks = new Set();
+      for (const index of breaks) track.addLineBreaks(index);
+    }
+    appliedBreaks = breaks.join(",");
+  };
+
+  function loadMusicXml(xml: string, breaks: readonly number[] = []) {
     if (playing) stop();
     const score = importer.ScoreLoader.loadScoreFromBytes(new TextEncoder().encode(xml), api.settings);
     paintVoices(score, voice1, voice2);
+    applyBreaks(score, breaks);
     api.renderScore(score);
+  }
+
+  /** Atualiza as quebras de linha da peça já carregada (índices do alphaTab, ver `alphaTabBreakIndexes`). */
+  function setLineBreaks(breaks: readonly number[]) {
+    const score = api.score;
+    if (!score || breaks.join(",") === appliedBreaks) return;
+    applyBreaks(score, breaks);
+    api.render();
   }
 
   function playPause() {
@@ -456,6 +476,7 @@ export function createScoreRenderer(element: HTMLElement, callbacks: RendererCal
     api,
     colors,
     loadMusicXml,
+    setLineBreaks,
     playPause,
     stop,
     setSpeed,

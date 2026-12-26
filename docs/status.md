@@ -59,14 +59,15 @@
   Teoria.
 - **M10 (parcial):** correção manual de corda/casa por nota, projeto salvo no navegador
   (interruptor desligado por padrão, IndexedDB nativo — ADR-015), escolha de faixa,
-  adicionar/remover baixos (voz 2). Itens 6.3 (sobreposição: rótulos, quebras de linha,
-  notas fora da escala), 7.6, 7.9 e 7.10 concluídos; faltam 7.7 (edição de rótulos), 7.8
-  (edição de quebras de linha) e 7.14 (tela de ajuda).
+  adicionar/remover baixos (voz 2). Itens 7.6, 7.9 e 7.10 concluídos; 6.3 (sobreposição) e 7.8
+  (quebras de linha por projeto, só visualização, `Ctrl+Enter`) corrigidos em 2026-12-26 e
+  aguardando conferência no navegador; faltam 7.7 (edição de rótulos), o botão de quebra na
+  faixa de seleção e 7.14 (tela de ajuda).
 - **Fontes (11.2):** só Iosevka 400/500 (subconjuntos woff2 + licença OFL) em `public/fonts`;
   `tokens.css` com a caixa correta e base do Pages aplicada pelo Vite; `@font-face` de Bravura
   removido (o alphaTab a carrega); `npm run build` sem avisos de fonte; teste em
   `tests/build/fonts.test.ts`. Falta conferir no navegador (site publicado) e S2 offline (M13).
-  Os subconjuntos não incluem `↵` (U+21B5), previsto para 7.8.
+  Os subconjuntos não incluem `↵` (U+21B5); a quebra de linha usa ícone SVG.
 - **Item 2.2 (ViewState e estado separado):** `ViewState` com `lineBreaksAfter` e
   `scoreBackground` criado em `src/state/`; seleção, tema, fundo e afinação movidos de
   `localStorage` para stores IndexedDB em `src/state/`; `localStorage` removido de estado
@@ -121,6 +122,7 @@
 | 2026-12-25 | alphaTab: seleção, clique em nota, reprodução, pausa/retomada e andamento (Chromium) | OK em MIDI sintético de 4 compassos/2 vozes: seleção 1,3 pula o compasso 2; clique acha a nota (corda/casa); Esc limpa; 50% toca; sem erros no console |
 | 2026-12-25 | alphaTab: seleção de elementos individuais e cores de voz (Chromium) | OK: `Shift+clique` alterna nota/pausa/compasso com retângulos próprios; seleção de compasso cobre só a linha do compasso (não a pauta inteira); cor de seleção visível (sem opacidade fraca); linha "baixo"/BassPanel removida |
 | 2026-12-25 | alphaTab: destaque de seleção e reprodução nos três fundos (Chromium) | OK: seleção em azul mais forte; reprodução em âmbar no compasso em execução (só na linha da pauta, borda superior mais espessa) e anel nas notas ativas da pauta/tablatura; sem linha vertical; pausa limpa o destaque e retomada o repõe; rolagem automática mantida; sem cursor/highlight nativos do alphaTab |
+| 2026-12-26 | Sobreposição (seleção, quebras de linha) em `npm run dev` com StrictMode, MIDI com armadura (sem aviso de `key`) | **não realizada** — correção feita sem navegador; a conferir nos três fundos e dois temas |
 | — | MuseScore Mobile | não realizada |
 | — | PWA em modo avião | não realizada |
 | — | Escuta em celular | não realizada |

@@ -101,7 +101,7 @@ Aceite:
 ## 2. Modelo de domínio, formatos e persistência
 
 - **2.1 `Score` e invariantes** — **Feito.** `Measure`, `Track`, `Tuning`, `Note`, `tempos`, `keyHint`, `sections`; PPQ 480; C4 = 60; `assertValidScore`.
-- **2.2 `ViewState` e estado separado** — **Pendente.** Criar tipo e persistência (`lineBreaksAfter`, `scoreBackground`); levar seleção/tema/fundo/afinação para `src/state/`; remover `localStorage` de estado de visualização (ADR-003, ADR-010).
+- **2.2 `ViewState` e estado separado** — **Parcial.** `src/state/` existe (fundo, seleção, preferências); as quebras de linha passaram a ser por projeto (`Project.lineBreaksAfter`, ADR-010). Falta verificar a persistência dos stores de `src/state/` (ver 14.4) e criar `Annotation` (2.3).
 - **2.3 Cifras/anotações (`Annotation`)** — **Pendente.** Definir campos e persistência em `Score`; exportar no MusicXML.
 - **2.4 Importação MIDI** — **Feito.** Formatos 0/1, PPQ, tempos, compassos, armadura, até duas vozes heurísticas, avisos e `ImportError` tipado (ADR-014).
 - **2.5 Quantização MIDI** — **Pendente.** Padrão 1/16 (120 ticks), decidido em P8.
@@ -144,7 +144,7 @@ Aceite:
 
 - **6.1 Integração alphaTab** — **Feito.** ADR-008, plugin Vite, Bravura e soundfont offline no build; o alphaTab desenha pauta + tablatura a partir do MusicXML exportado e toca a peça pelo próprio sintetizador (`PlayerMode.EnabledSynthesizer`).
 - **6.2 Destaque de seleção na pauta** — **Feito.** Compassos e elementos individuais (nota, batida/pausa e compasso) selecionados — inclusive não contíguos — destacados na pauta e na tablatura por sobreposição alinhada ao `boundsLookup` do alphaTab, com tokens próprios `selection-bg`/`selection-border` (azul mais forte que `accent-bg`); nota escolhida com contorno tracejado.
-- **6.3 Camada de sobreposição** — **Feito.** Rótulos (colchete, cor derivada do texto), quebras de linha (↵, nunca exportadas) e notas fora da escala (contorno tracejado + bequadro/acidente) alinhados à pauta alphaTab, inclusive após redimensionar.
+- **6.3 Camada de sobreposição** — **Feito.** Rótulos (colchete, cor derivada do texto), quebras de linha (ícone, nunca exportadas) e notas fora da escala (contorno tracejado + bequadro/acidente) alinhados à pauta alphaTab. A sobreposição é irmã do elemento do alphaTab (o `destroy()` dele apaga o conteúdo do elemento). Correção de 2026-12-26; conferência visual no navegador pendente.
 - **6.4 Tema × fundo × cores do alphaTab** — **Pendente.** Cores de voz já vêm dos tokens por fundo (`voice-1/2`). Ainda falta `dark` seguir o tema manual (hoje só `prefers-color-scheme`) e as cores recarregarem ao trocar o tema, não só o fundo; garantir padrão claro no tema claro e papel no escuro.
 - **6.5 Verificação ampliada** — **Pendente.** Firefox/Safari, celular, três fundos nos dois temas; registrar estratégia de teste.
 - **6.6 Quiálteras e figuras** — **Pendente.** Hoje não tratadas (grade de fusa); decidir escopo.
@@ -159,7 +159,7 @@ Aceite:
 - **7.5 Vozes e baixos** — **Parcial.** Separação de vozes e inclusão/remoção de baixos (voz 2) funcionam; faltam entrada de notas, troca de voz e tocar por voz (9.2).
 - **7.6 Entrada de notas** — **Feito.** Clique na pauta e número de casa sobre a corda; editar altura/duração; mover notas; subir/descer oitava por seleção; apagar.
 - **7.7 Rótulos de seção** — **Pendente.** `SectionLabel`, colchete, cor derivada do texto, faixa de estrutura opcional, edição com `R`; exportar como marcas de ensaio (P1).
-- **7.8 Quebras de linha** — **Pendente.** `ViewState.lineBreaksAfter`, marcador `↵`, `Ctrl+Enter`; nunca exportar.
+- **7.8 Quebras de linha** — **Parcial.** `Ctrl+Enter` alterna a quebra após o compasso selecionado (um só compasso); por projeto (`Project.lineBreaksAfter`), aplicada ao layout do alphaTab (`Track.lineBreaks`) com ícone de marcação; nunca exportada (teste). Falta o botão na faixa de seleção (ui-spec 5.2.2).
 - **7.9 Desfazer/refazer** — **Feito.** `Ctrl+Z`/`Ctrl+Shift+Z`; hoje só existe “desfazer todos os baixos”.
 - **7.10 Nova composição** — **Feito.** Nova composição em branco sem diálogo: padrões 4/4, 8 compassos, 90 BPM; “levar para composição” cria já com tom, modo e escala da Teoria.
 - **7.11 Coluna esquerda da Composição** — **Pendente.** Visão geral, tom com dicas/sugestões, círculo com os cinco estados, escala, campo harmônico e progressões.
@@ -192,7 +192,7 @@ Aceite:
 ## 11. Design system, shell e tema
 
 - **11.1 Tokens, três contextos e contraste de graus** — **Feito.** `tokens.css`, claro/escuro/papel, viridis, CSS Modules, `degreeColors` testado.
-- **11.2 Fontes Iosevka no build** — **Feito (S2 segue em 13.1/13.2).** 2026-12-25: URLs com a caixa dos arquivos (`iosevka-regular.woff2`, `iosevka-medium.woff2`) e base do Pages aplicada pelo Vite; `@font-face` de Bravura removido; `public/fonts/` com só 400/500 + licença; licenças SIL OFL registradas no ADR-006; teste `tests/build/fonts.test.ts`. Pendentes de verificação: Iosevka carregada no navegador no site publicado e S2 offline (M13). Os subconjuntos não têm `↵` (usado em 7.8).
+- **11.2 Fontes Iosevka no build** — **Feito (S2 segue em 13.1/13.2).** 2026-12-25: URLs com a caixa dos arquivos (`iosevka-regular.woff2`, `iosevka-medium.woff2`) e base do Pages aplicada pelo Vite; `@font-face` de Bravura removido; `public/fonts/` com só 400/500 + licença; licenças SIL OFL registradas no ADR-006; teste `tests/build/fonts.test.ts`. Pendentes de verificação: Iosevka carregada no navegador no site publicado e S2 offline (M13). Os subconjuntos não têm `↵`; a quebra de linha usa ícone SVG.
 - **11.3 Componentes compartilhados** — **Parcial.** Existem `OptionGroup`, `Switch`, `KeySignature`, `ChordDiagram`, `degreeColors`; faltam `Tooltip`, `IconButton`, `Chip`, `MusicGlyph`, `ChordDiagram` de nota única/com ações e dicas em hover/toque.
 - **11.4 Shell e barra superior** — **Pendente.** Ajuda de atalhos, título contextual, ação “levar tom, modo e escala para a composição”, menu de tema + esquema de cores (hoje só seletor simples), ligação real entre modos.
 - **11.5 Galeria `/dev/gallery`** — **Pendente.** Todos os componentes nos três fundos e dois temas.
@@ -255,8 +255,11 @@ Aceite:
 
 ### 14.4 Desvios registrados (dívida)
 
-- `src/state/` vazio; estado visual em componentes/`localStorage` (2.2).
-- `ViewState` e `Annotation` ainda não existem no código (2.2, 2.3).
+- `Annotation` ainda não existe no código (2.3).
+- Dois módulos abrem o IndexedDB `nomos-tonon` v1 e cada um só cria o próprio object store no `onupgradeneeded` (`services/storage` e `state/useStore`); quem abrir primeiro pode deixar o outro sem store e o fundo/preferências não persistirem. A verificar.
+- Desfazer/refazer: o efeito que reinicia o histórico depende de `file` e dispara a cada `commit`; provável histórico perdido a cada edição. A verificar e corrigir com teste.
+- `Delete`/`Backspace`/`Ctrl+Z`/`Ctrl+Enter` não ignoram o foco em `input`/`select`.
+- Rótulos de seção (7.7) ficam sob o host do alphaTab (z-index) e não recebem clique.
 - Troca de afinação/oitava descarta `edits` em silêncio (5.3).
 - `README.md` corrigido nesta regularização; índice de ADRs completo.
 - Sem testes de UI, sem galeria, sem teste de contraste dos tokens (11.5, 11.6, 12.3).
