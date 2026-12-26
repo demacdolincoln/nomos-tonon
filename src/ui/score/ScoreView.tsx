@@ -5,7 +5,10 @@ import { useStore } from "../../state";
 import { OptionGroup } from "../shared/OptionGroup";
 import css from "../app.module.css";
 
-const ATTR: Record<"light" | "paper" | "dark", "light" | "paper" | "dark"> = { light: "light", paper: "paper", dark: "dark" };
+const KEY = "fundo-partitura";
+type Background = "claro" | "papel" | "escuro";
+const ATTR: Record<Background, "light" | "paper" | "dark"> = { claro: "light", papel: "paper", escuro: "dark" };
+const FROM_ATTR: Record<"light" | "paper" | "dark", Background> = { light: "claro", paper: "papel", dark: "escuro" };
 
 function themeVars(container: HTMLElement) {
   const style = getComputedStyle(container);
@@ -46,12 +49,12 @@ export const ScoreView = forwardRef<ScoreActions, Props>(function ScoreView(
 
   // Substitui o localStorage: usa o store de viewState em IndexedDB
   const { value: viewStateData, set: setViewState } = useStore("viewState");
-  const storedBackground = (viewStateData as { scoreBackground?: "light" | "paper" | "dark" } | undefined)?.scoreBackground ?? null;
-
+  const storedInternal = (viewStateData as { scoreBackground?: "light" | "paper" | "dark" } | undefined)?.scoreBackground ?? null;
+  const manual: Background | null = storedInternal ? FROM_ATTR[storedInternal] : null;
   const [dark, setDark] = useState(() => window.matchMedia("(prefers-color-scheme: dark)").matches);
   // padrão por tema: claro no tema claro, papel no tema escuro (ui-spec 5.1.4)
-  // quando storedBackground for nulo, segue o tema automático
-  const background = storedBackground ?? (dark ? "paper" : "light");
+  // quando manual for nulo, o background segue o tema (ou prefere-color-scheme como fallback)
+  const background = manual ?? (dark ? "papel" : "claro");
 
   useEffect(() => {
     const media = window.matchMedia("(prefers-color-scheme: dark)");
@@ -110,14 +113,15 @@ export const ScoreView = forwardRef<ScoreActions, Props>(function ScoreView(
     rendererRef.current?.loadMusicXml(xml);
   }, [xml]);
 
-  const choose = (value: "light" | "paper" | "dark") => {
+  const choose = (value: Background) => {
     // Persiste em IndexedDB via store
-    setViewState({ lineBreaksAfter: [], scoreBackground: value });
+    const internal: "light" | "paper" | "dark" = ATTR[value];
+    setViewState({ lineBreaksAfter: [], scoreBackground: internal });
   };
 
   return (
     <section className={css.card} data-score-bg={ATTR[background]}>
-      <OptionGroup label="fundo" options={["claro", "papel", "escuro"]} value={background === "light" ? "claro" : background === "paper" ? "papel" : "escuro"} onChange={(v) => choose(v === "claro" ? "light" : v === "papel" ? "paper" : "dark")} />
+      <OptionGroup label="fundo" options={["claro", "papel", "escuro"]} value={background} onChange={choose} />
       <div className={css.score}>
         <div className={css.scoreStage}>
           <div ref={containerRef} className={css.scoreHost} />
