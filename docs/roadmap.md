@@ -144,7 +144,7 @@ Aceite:
 
 - **6.1 Integração alphaTab** — **Feito.** ADR-008, plugin Vite, Bravura e soundfont offline no build; o alphaTab desenha pauta + tablatura a partir do MusicXML exportado e toca a peça pelo próprio sintetizador (`PlayerMode.EnabledSynthesizer`).
 - **6.2 Destaque de seleção na pauta** — **Feito.** Compassos e elementos individuais (nota, batida/pausa e compasso) selecionados — inclusive não contíguos — destacados na pauta e na tablatura por sobreposição alinhada ao `boundsLookup` do alphaTab, com tokens próprios `selection-bg`/`selection-border` (azul mais forte que `accent-bg`); nota escolhida com contorno tracejado.
-- **6.3 Camada de sobreposição** — **Pendente.** Rótulos, quebras de linha e notas fora da escala alinhados à pauta alphaTab, inclusive após redimensionar (a sobreposição de seleção, reprodução e nota escolhida já existe).
+- **6.3 Camada de sobreposição** — **Feito.** Rótulos (colchete, cor derivada do texto), quebras de linha (↵, nunca exportadas) e notas fora da escala (contorno tracejado + bequadro/acidente) alinhados à pauta alphaTab, inclusive após redimensionar.
 - **6.4 Tema × fundo × cores do alphaTab** — **Pendente.** Cores de voz já vêm dos tokens por fundo (`voice-1/2`). Ainda falta `dark` seguir o tema manual (hoje só `prefers-color-scheme`) e as cores recarregarem ao trocar o tema, não só o fundo; garantir padrão claro no tema claro e papel no escuro.
 - **6.5 Verificação ampliada** — **Pendente.** Firefox/Safari, celular, três fundos nos dois temas; registrar estratégia de teste.
 - **6.6 Quiálteras e figuras** — **Pendente.** Hoje não tratadas (grade de fusa); decidir escopo.

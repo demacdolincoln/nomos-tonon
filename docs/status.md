@@ -17,7 +17,7 @@
   confirmação de IndexedDB nativo e backup em um JSON (projeto + `ViewState` + preferências);
   008 fechado com a migração da interação e do áudio da Composição para o alphaTab e a
   aposentadoria da tablatura própria.
-- **Verificação atual (2026-12-26):** `npm run check` passa (22 arquivos, 98 testes; `tsc`,
+- **Verificação atual (2026-12-26):** `npm run check` passa (22 arquivos, 100 testes; `tsc`,
   ESLint e Vitest) e `npm run build` gera o bundle.
 - **Item 7.10 — Nova composição (Fase 2 / M10):** nova composição em branco sem diálogo com
   padrões 4/4, 8 compassos e 90 BPM (`src/core/model/blank.ts` com teste); “levar tom, modo e
@@ -59,8 +59,9 @@
   Teoria.
 - **M10 (parcial):** correção manual de corda/casa por nota, projeto salvo no navegador
   (interruptor desligado por padrão, IndexedDB nativo — ADR-015), escolha de faixa,
-  adicionar/remover baixos (voz 2). Itens 7.6, 7.9 e 7.10 concluídos; faltam
-  7.7 (rótulos), 7.8 (quebras de linha) e 7.14 (atalhos/ajuda).
+  adicionar/remover baixos (voz 2). Itens 6.3 (sobreposição: rótulos, quebras de linha,
+  notas fora da escala), 7.6, 7.9 e 7.10 concluídos; faltam 7.7 (edição de rótulos), 7.8
+  (edição de quebras de linha) e 7.14 (tela de ajuda).
 - **Fontes (11.2):** só Iosevka 400/500 (subconjuntos woff2 + licença OFL) em `public/fonts`;
   `tokens.css` com a caixa correta e base do Pages aplicada pelo Vite; `@font-face` de Bravura
   removido (o alphaTab a carrega); `npm run build` sem avisos de fonte; teste em
@@ -78,8 +79,8 @@
 - O tema manual ainda não atualiza as cores do alphaTab nem o fundo padrão por tema; só a
   troca de fundo recalcula a paleta da partitura (item 6.4). As cores de voz por fundo já
   seguem os tokens `--color-voice-1/2`. A sobreposição na pauta cobre seleção (compasso,
-  batida/pausa e nota), destaque de reprodução (compasso em execução e anel nas notas ativas)
-  e nota escolhida; rótulos, quebras de linha e notas fora da escala continuam pendentes
+  batida/pausa e nota), destaque de reprodução (compasso em execução e anel nas notas ativas),
+  nota escolhida, rótulos (item 6.3), quebras de linha (item 6.3) e notas fora da escala
   (item 6.3).
 - Reprodução de seleção não contígua usa um único `playbackRange` do alphaTab (do primeiro ao
   último compasso) e salta as lacunas ajustando `tickPosition` em `playerPositionChanged`;
@@ -95,10 +96,11 @@
    manter as operações explícitas “manter casas” e “voltar às sugestões”.
 2. Corrigir cores/fundo do alphaTab conforme tema e escolha manual (item 6.4) (a das fontes Iosevka, item 11.2,
    já foi fechada).
-3. Seguir a Fase 2: sobreposição de rótulos/quebras (6.3), rótulos (7.7), quebras de linha
-   (7.8) e atalhos/ajuda (7.14). O item 2.2 (ViewState) está concluído; a seleção na pauta
-   (6.2), a aposentadoria da tablatura própria (6.7), o motor de áudio do alphaTab, a nova
-   composição (7.10), a entrada de notas (7.6) e o desfazer/refazer (7.9) já estão feitos.
+3. Seguir a Fase 2: edição de rótulos (7.7), edição de quebras de linha (7.8) e tela de
+   atalhos/ajuda (7.14). O item 2.2 (ViewState) está concluído; a seleção na pauta (6.2),
+   a aposentadoria da tablatura própria (6.7), o motor de áudio do alphaTab, a sobreposição
+   de rótulos/quebras/notas fora da escala (6.3), a nova composição (7.10), a entrada de
+   notas (7.6) e o desfazer/refazer (7.9) já estão feitos.
 
 ## Decisões recentes
 

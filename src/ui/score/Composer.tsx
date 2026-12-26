@@ -11,8 +11,10 @@ import { measuresOf, toggleSelection, type SelectionItem } from "../../services/
 import { OptionGroup } from "../shared/OptionGroup";
 import { SHORTCUTS } from "../shared/shortcuts";
 import { Switch } from "../shared/Switch";
+import { useStore } from "../../state";
 import type { Note } from "../../core/model/score";
 import { MAX_FRET } from "../../core/fingering/suggest";
+import { scaleFromKeyHint } from "../../core/theory/harmony";
 import css from "../app.module.css";
 
 const TUNINGS = { "Padrão": [40, 45, 50, 55, 59, 64], "Drop D": [38, 45, 50, 55, 59, 64] };
@@ -88,6 +90,12 @@ export function Composer({ file, onLoad, saving, onNewBlank }: Props) {
   const isHistoryAction = useRef(false);
   const scoreRef = useRef<ScoreActions>(null);
   const score = file?.result.ok ? file.result.score : null;
+  const { value: viewStateData, set: setViewState } = useStore("viewState");
+  const lineBreaksAfter: number[] = (viewStateData as { lineBreaksAfter?: number[] })?.lineBreaksAfter ?? [];
+  const scalePcs = useMemo(() => {
+    if (!score?.keyHint) return [];
+    return scaleFromKeyHint(score.keyHint.fifths, score.keyHint.minor);
+  }, [score?.keyHint]);
   const notes = useMemo(() => suggestFingering(
     arrange((score?.tracks[file?.track ?? 0]?.notes ?? []).map((n) => ({ ...n, pitch: n.pitch + OCTAVES[octave] })),
       file?.added ?? [], file?.removed ?? []).map((n) => {
@@ -183,6 +191,14 @@ export function Composer({ file, onLoad, saving, onNewBlank }: Props) {
     applyNotes((notes) => editNote(notes, note, { duration }));
   };
 
+  /** Adiciona ou remove uma quebra de linha após o compasso (ViewState, nunca exportado). */
+  const toggleLineBreak = (measure: number) => {
+    const next = lineBreaksAfter.includes(measure)
+      ? lineBreaksAfter.filter((m) => m !== measure)
+      : [...lineBreaksAfter, measure].sort((a, b) => a - b);
+    setViewState({ lineBreaksAfter: next, scoreBackground: null });
+  };
+
   // Reseta o histórico quando um projeto/arquivo novo é carregado de fora
   // (não por ação de desfazer/refazer).
   useEffect(() => {
@@ -231,6 +247,12 @@ export function Composer({ file, onLoad, saving, onNewBlank }: Props) {
       if ((e.code === "Delete" || e.code === "Backspace")) {
         e.preventDefault();
         removeCurrentNote();
+        return;
+      }
+      if (e.ctrlKey && e.code === "Enter") {
+        e.preventDefault();
+        const m = selected.length === 1 ? selected[0]! : 0;
+        toggleLineBreak(m);
         return;
       }
       if (e.ctrlKey && (e.code === "ArrowUp" || e.code === "ArrowDown")) {
@@ -311,7 +333,8 @@ export function Composer({ file, onLoad, saving, onNewBlank }: Props) {
             </>)}
           </div>
           {xml && <ScoreView ref={scoreRef} xml={xml} selection={selection} speed={SPEEDS[speed]} pickedNote={current?.id ?? null}
-            onSelect={selectMeasure} onSelectElement={selectElement} onPickNote={pickNote} onPlayingChange={setPlaying} />}
+            onSelect={selectMeasure} onSelectElement={selectElement} onPickNote={pickNote} onPlayingChange={setPlaying}
+            lineBreaksAfter={lineBreaksAfter} sections={score?.sections ?? []} scalePcs={scalePcs} />}
         </>
       )}
     </section>

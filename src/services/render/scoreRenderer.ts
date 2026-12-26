@@ -352,6 +352,103 @@ export function createScoreRenderer(element: HTMLElement, callbacks: RendererCal
     return rects;
   }
 
+  /** Retângulo visual de uma medida numa pauta (staff 0 = notação, 1 = tablatura). */
+  function getMeasureRect(measureIndex: number, staff: number): Rect | null {
+    const lookup = api.boundsLookup;
+    if (!lookup) return null;
+    const masterBar = lookup.findMasterBarByIndex(measureIndex);
+    if (!masterBar) return null;
+    const barBounds = masterBar.bars.find((b) => b.bar.staff.index === staff);
+    return barBounds?.visualBounds ? rectOf(barBounds.visualBounds) : null;
+  }
+
+  /** Retângulo visual de uma nota (cabeça na pauta / número na tablatura). */
+  function getNoteRect(item: Extract<SelectionItem, { kind: "note" }>): Rect | null {
+    const lookup = api.boundsLookup;
+    if (!lookup) return null;
+    const masterBar = lookup.findMasterBarByIndex(item.measure);
+    if (!masterBar) return null;
+    for (const bar of masterBar.bars) {
+      for (const beatBounds of bar.beats) {
+        const beat = beatBounds.beat;
+        if (beat.voice.bar.staff.index !== item.staff || beat.voice.index !== item.voice || beat.index !== item.beat) continue;
+        for (const noteBounds of beatBounds.notes ?? []) {
+          if (noteBounds.note.index === item.note) return rectOf(noteBounds.noteHeadBounds);
+        }
+      }
+    }
+    return null;
+  }
+
+  /** Todos os retângulos visuais de notas (pauta e tablatura). */
+  function getAllNoteRects(): Array<{
+    measure: number; staff: number; voice: number; beat: number; note: number;
+    rect: Rect;
+  }> {
+    const lookup = api.boundsLookup;
+    if (!lookup) return [];
+    const out: Array<{
+      measure: number; staff: number; voice: number; beat: number; note: number;
+      rect: Rect;
+    }> = [];
+    for (const system of lookup.staffSystems) {
+      for (const masterBar of system.bars) {
+        for (const bar of masterBar.bars) {
+          const staff = bar.bar.staff.index;
+          for (const beatBounds of bar.beats ?? []) {
+            const voice = beatBounds.beat.voice.index;
+            for (const noteBounds of beatBounds.notes ?? []) {
+              out.push({
+                measure: masterBar.index,
+                staff,
+                voice,
+                beat: beatBounds.beat.index,
+                note: noteBounds.note.index,
+                rect: rectOf(noteBounds.noteHeadBounds),
+              });
+            }
+          }
+        }
+      }
+    }
+    return out;
+  }
+
+  /** Retângulos das notas cuja classe de altura não pertence à escala informada. */
+  function getOutOfScaleNoteRects(scalePcs: readonly number[]): Array<{
+    measure: number; staff: number; voice: number; beat: number; note: number; pitch: number;
+    rect: Rect;
+  }> {
+    const lookup = api.boundsLookup;
+    if (!lookup) return [];
+    const scaleSet = new Set(scalePcs);
+    const out: Array<{
+      measure: number; staff: number; voice: number; beat: number; note: number; pitch: number;
+      rect: Rect;
+    }> = [];
+    for (const system of lookup.staffSystems) {
+      for (const masterBar of system.bars) {
+        for (const bar of masterBar.bars) {
+          const staff = bar.bar.staff.index;
+          for (const beatBounds of bar.beats ?? []) {
+            const voice = beatBounds.beat.voice.index;
+            for (const noteBounds of beatBounds.notes ?? []) {
+              const pitch = noteBounds.note.realValue;
+              if (!scaleSet.has(pitch % 12)) {
+                out.push({
+                  measure: masterBar.index, staff, voice,
+                  beat: beatBounds.beat.index, note: noteBounds.note.index, pitch,
+                  rect: rectOf(noteBounds.noteHeadBounds),
+                });
+              }
+            }
+          }
+        }
+      }
+    }
+    return out;
+  }
+
   return {
     api,
     colors,
@@ -361,6 +458,10 @@ export function createScoreRenderer(element: HTMLElement, callbacks: RendererCal
     setSpeed,
     setSelection,
     selectionRects,
+    getMeasureRect,
+    getNoteRect,
+    getAllNoteRects,
+    getOutOfScaleNoteRects,
     destroy: () => {
       element.removeEventListener("pointerdown", onPointerDown, true);
       api.destroy();

@@ -103,4 +103,15 @@ line.edge { fill: none; }
 .scoreSelected { position: absolute; box-sizing: border-box; z-index: 1; background: var(--color-selection-bg); border: 1.5px solid var(--color-selection-border); }
 .scorePlaying { position: absolute; box-sizing: border-box; z-index: 2; background: var(--color-playing-bg); border: 2px solid var(--color-playing-border); border-top-width: 4px; }
 .scoreSounding { position: absolute; box-sizing: border-box; z-index: 3; border: 2px solid var(--color-playing-border); border-radius: 999px; }
+.label0 { color: var(--color-accent); }
+.label1 { color: var(--color-voice-1); }
+.label2 { color: var(--color-voice-2); }
+.label3 { color: var(--color-warn); }
+.label4 { color: var(--color-success); }
+.labelOutline { fill: none; stroke: var(--color-text); stroke-width: 1.5px; }
+.labelBracket { fill: none; stroke: var(--color-text); stroke-width: 2px; }
+.scoreLineBreak { font-size: 14px; line-height: 1; }
+.scoreLabel { font-size: 11px; font-weight: 500; white-space: nowrap; pointer-events: auto; cursor: default; }
+.scoreOutOfScale { fill: none; stroke: var(--color-warn); stroke-width: 2px; stroke-dasharray: 4 3; pointer-events: none; }
+.scoreOutOfScaleAccident { font-size: 10px; fill: var(--color-warn); pointer-events: none; }
 .scorePicked { position: absolute; box-sizing: border-box; z-index: 4; border: 2px dashed var(--color-accent); border-radius: 3px; }
