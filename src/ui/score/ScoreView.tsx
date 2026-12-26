@@ -1,5 +1,5 @@
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from "react";
-import { createScoreRenderer, type NoteClick, type Rect } from "../../services/render/scoreRenderer";
+import { createScoreRenderer, type NoteClick, type PlaybackHighlight, type Rect } from "../../services/render/scoreRenderer";
 import type { SelectionItem } from "../../services/render/selection";
 import { OptionGroup } from "../shared/OptionGroup";
 import css from "../app.module.css";
@@ -43,7 +43,7 @@ export const ScoreView = forwardRef<ScoreActions, Props>(function ScoreView(
   const [renderVersion, setRenderVersion] = useState(0);
   const [rects, setRects] = useState<Rect[]>([]);
   const [pickedRect, setPickedRect] = useState<Rect | null>(null);
-  const [playheadX, setPlayheadX] = useState<number | null>(null);
+  const [playback, setPlayback] = useState<PlaybackHighlight | null>(null);
   const [manual, setManual] = useState<Background | null>(() => {
     try {
       const value = localStorage.getItem(KEY);
@@ -74,13 +74,10 @@ export const ScoreView = forwardRef<ScoreActions, Props>(function ScoreView(
       },
       onPlayingChange: (playing) => {
         latest.current.onPlayingChange(playing);
-        if (!playing) setPlayheadX(null);
+        if (!playing) setPlayback(null);
       },
+      onPlaybackChange: setPlayback,
       onRender: () => setRenderVersion((v) => v + 1),
-      onPositionChange: (tick) => {
-        const x = rendererRef.current?.tickToX(tick) ?? null;
-        setPlayheadX(x);
-      },
     });
     rendererRef.current = renderer;
     return () => {
@@ -112,6 +109,7 @@ export const ScoreView = forwardRef<ScoreActions, Props>(function ScoreView(
 
   useEffect(() => {
     setPickedRect(null);
+    setPlayback(null);
     rendererRef.current?.loadMusicXml(xml);
   }, [xml]);
 
@@ -130,9 +128,17 @@ export const ScoreView = forwardRef<ScoreActions, Props>(function ScoreView(
             {rects.map((r, i) => (
               <div key={i} className={css.scoreSelected} style={{ left: r.x, top: r.y, width: r.w, height: r.h }} />
             ))}
-            {playheadX !== null && (
-              <div className={css.scorePlayhead} style={{ left: playheadX }} />
+            {playback?.measureRect && (
+              <div className={css.scorePlaying} style={{
+                left: playback.measureRect.x, top: playback.measureRect.y,
+                width: playback.measureRect.w, height: playback.measureRect.h,
+              }} />
             )}
+            {playback?.notes.map((r, i) => (
+              <div key={`n${i}`} className={css.scoreSounding} style={{
+                left: r.x - 2, top: r.y - 2, width: r.w + 4, height: r.h + 4,
+              }} />
+            ))}
             {pickedRect && pickedNote && (
               <div className={css.scorePicked} style={{
                 left: pickedRect.x, top: pickedRect.y, width: pickedRect.w, height: pickedRect.h,

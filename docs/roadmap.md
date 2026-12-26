@@ -95,7 +95,7 @@ Aceite:
 - **1.1 Base técnica e CI** — **Feito.** React 19, TypeScript strict, Vite, Vitest, ESLint; `npm run check`; lint de pureza do núcleo; workflow GitHub Pages.
 - **1.2 Fechar e indexar ADRs** — **Feito.** 013 e 014 aceitos; criados 002, 005, 006, 007, 010, 011 e 012; 008 e 015 atualizados; índice com 001–015.
 - **1.3 Restaurar e sincronizar a documentação** — **Feito.** Documentos completos originais em `docs/` e `AGENTS.md`; `README.md` corrigido; desvios registrados em `status.md`; vista `acordes` oficializada em `ui-spec.md`.
-- **1.4 Reexecutar `npm run check` no estado atual** — **Feito.** 2026-12-25: 18 arquivos, 77 testes; `tsc --noEmit`, ESLint e Vitest passam.
+- **1.4 Reexecutar `npm run check` no estado atual** — **Feito.** 2026-12-25: 18 arquivos, 79 testes; `tsc --noEmit`, ESLint e Vitest passam.
 - **1.5 Procedimento de fechamento de fase** — **Feito.** Critérios de aceite explícitos por fase acima e regra de não avançar com pendência de aceite.
 
 ## 2. Modelo de domínio, formatos e persistência
@@ -143,8 +143,8 @@ Aceite:
 ## 6. Partitura e renderização (alphaTab)
 
 - **6.1 Integração alphaTab** — **Feito.** ADR-008, plugin Vite, Bravura e soundfont offline no build; o alphaTab desenha pauta + tablatura a partir do MusicXML exportado e toca a peça pelo próprio sintetizador (`PlayerMode.EnabledSynthesizer`).
-- **6.2 Destaque de seleção na pauta** — **Feito.** Compassos e elementos individuais (nota, batida/pausa e compasso) selecionados — inclusive não contíguos — destacados na pauta e na tablatura por sobreposição alinhada ao `boundsLookup` do alphaTab; nota escolhida com contorno tracejado.
-- **6.3 Camada de sobreposição** — **Pendente.** Rótulos, quebras de linha e notas fora da escala alinhados à pauta alphaTab, inclusive após redimensionar (a sobreposição de seleção/nota escolhida já existe).
+- **6.2 Destaque de seleção na pauta** — **Feito.** Compassos e elementos individuais (nota, batida/pausa e compasso) selecionados — inclusive não contíguos — destacados na pauta e na tablatura por sobreposição alinhada ao `boundsLookup` do alphaTab, com tokens próprios `selection-bg`/`selection-border` (azul mais forte que `accent-bg`); nota escolhida com contorno tracejado.
+- **6.3 Camada de sobreposição** — **Pendente.** Rótulos, quebras de linha e notas fora da escala alinhados à pauta alphaTab, inclusive após redimensionar (a sobreposição de seleção, reprodução e nota escolhida já existe).
 - **6.4 Tema × fundo × cores do alphaTab** — **Pendente.** Cores de voz já vêm dos tokens por fundo (`voice-1/2`). Ainda falta `dark` seguir o tema manual (hoje só `prefers-color-scheme`) e as cores recarregarem ao trocar o tema, não só o fundo; garantir padrão claro no tema claro e papel no escuro.
 - **6.5 Verificação ampliada** — **Pendente.** Firefox/Safari, celular, três fundos nos dois temas; registrar estratégia de teste.
 - **6.6 Quiálteras e figuras** — **Pendente.** Hoje não tratadas (grade de fusa); decidir escopo.
@@ -176,7 +176,7 @@ Aceite:
 ## 9. Áudio da Composição e prévias
 
 - **9.1 Reprodução da seleção/peça** — **Feito.** Compassos selecionados (inclusive não contíguos, com salto nas lacunas) ou a peça inteira tocados pelo motor do alphaTab (ADR-008), com pausa/retomada e andamento 50/75/100%; faixas de ticks cobertas por teste.
-- **9.2 Reprodução por voz, velocidade ao vivo e cursor** — **Parcial.** Cursor do alphaTab sincronizado na pauta/tablatura com rolagem automática, velocidade ao vivo (50/75/100%) e pausa/retomada; faltam voz 1/2/ambas, esmaecer a voz inativa e BPM contínuo/ao vivo.
+- **9.2 Reprodução por voz, velocidade ao vivo e cursor** — **Parcial.** Destaque de reprodução próprio (compasso em execução em `playing-bg`/`playing-border` e anel nas notas ativas na pauta/tablatura, sem linha vertical; cursor nativo do alphaTab desligado) com rolagem automática, velocidade ao vivo (50/75/100%) e pausa/retomada; faltam voz 1/2/ambas, esmaecer a voz inativa e BPM contínuo/ao vivo.
 - **9.3 Prévias com notas fantasmas** — **Pendente.** Depende de 10.4.
 - **9.4 Verificação auditiva** — **Parcial.** Escala/acorde aprovados; faltam progressões, seleção com duas vozes e escuta no celular.
 - **9.5 Soundfont de violão** — **Futuro.** Opcional, com ADR.
@@ -202,12 +202,12 @@ Aceite:
 
 ## 12. Qualidade e testes
 
-- **12.1 Testes de núcleo e serviços** — **Feito.** 18 arquivos em `tests/core` (77 testes): pureza, áudio simulado, MIDI sintético, MusicXML, teoria, digitação, ritmo, seleção de elementos, storage, localização de nota clicada e faixas de compasso selecionados.
+- **12.1 Testes de núcleo e serviços** — **Feito.** 18 arquivos em `tests/core` (79 testes): pureza, áudio simulado, MIDI sintético, MusicXML, teoria, digitação, ritmo, seleção de elementos, storage, localização de nota clicada, faixas de compasso selecionados e realce de reprodução (compasso e batidas ativas por tick).
 - **12.2 ADR-012 + infraestrutura de testes de interface** — **Pendente.** jsdom + Testing Library.
 - **12.3 Testes de UI** — **Pendente.** Zero arquivos em `tests/ui`; cobrir seleção, atalhos, troca de tônica/afinação.
 - **12.4 Fixtures e testes de propriedade** — **Pendente.** Ver 2.9.
 - **12.5 Cobertura dos vetores de teoria e digitação** — **Parcial.** Completar 3.5 e 5.5/5.6.
-- **12.6 Verificações manuais** — **Parcial.** Feitas: MuseScore 4 e alphaTab/Chromium (render, seleção de compassos e de elementos individuais, cores de voz nos três fundos, clique em nota, reprodução da seleção/peça, pausa/retomada e andamento). Faltam: MuseScore Mobile, PWA em modo avião, escuta no celular, outros navegadores, revisão humana da digitação em 2–3 peças.
+- **12.6 Verificações manuais** — **Parcial.** Feitas: MuseScore 4 e alphaTab/Chromium (render, seleção de compassos e de elementos individuais, cores de voz e destaque de seleção/reprodução nos três fundos, clique em nota, reprodução da seleção/peça, pausa/retomada e andamento). Faltam: MuseScore Mobile, PWA em modo avião, escuta no celular, outros navegadores, revisão humana da digitação em 2–3 peças.
 
 ## 13. PWA, backup e acabamento (M13)
 

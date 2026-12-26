@@ -1,4 +1,5 @@
 import { AlphaTabApi, importer, model, PlayerMode, Settings, synth } from "@coderline/alphatab";
+import { activeIdsAt, measureAtTick } from "./playback";
 import { measuresOf, selectionSpans, type SelectionItem } from "./selection";
 
 export interface Rect {
@@ -18,13 +19,22 @@ export interface NoteClick {
   rect?: Rect;
 }
 
+export interface PlaybackHighlight {
+  /** Compasso em execução (índice no modelo). */
+  measure: number;
+  /** Retângulo da linha da pauta (não do sistema inteiro) do compasso em execução. */
+  measureRect: Rect | null;
+  /** Retângulos das cabeças/números das notas ativas, na pauta e na tablatura. */
+  notes: Rect[];
+}
+
 export interface RendererCallbacks {
   onMeasureClick?: (measure: number, staff: number, additive: boolean) => void;
   onElementClick?: (item: SelectionItem) => void;
   onNoteClick?: (hit: NoteClick) => void;
   onPlayingChange?: (playing: boolean) => void;
+  onPlaybackChange?: (highlight: PlaybackHighlight | null) => void;
   onRender?: () => void;
-  onPositionChange?: (tick: number) => void;
 }
 
 interface ThemeColors {
@@ -52,6 +62,9 @@ export function createScoreRenderer(element: HTMLElement, callbacks: RendererCal
   settings.player.enableSeekToClick = false;
   settings.player.enablePlaybackRangeSelection = false;
   settings.player.resetPlaybackRangeOnClick = false;
+  // o destaque de reprodução é nosso (compasso em execução e notas ativas na sobreposição)
+  settings.player.enableCursor = false;
+  settings.player.enableElementHighlighting = false;
   settings.core.includeNoteBounds = true;
   // fonte e soundfont ficam na raiz do site (copiados pelo plugin vite), não ao lado do pacote JS
   settings.core.fontDirectory = `${import.meta.env.BASE_URL}font/`;
@@ -63,11 +76,62 @@ export function createScoreRenderer(element: HTMLElement, callbacks: RendererCal
   let playing = false;
   let voice1: model.Color | null = null;
   let voice2: model.Color | null = null;
+  let playbackKey = "";
+
+  const clearPlayback = () => {
+    if (!playbackKey) return;
+    playbackKey = "";
+    callbacks.onPlaybackChange?.(null);
+  };
 
   const emitPlaying = (next: boolean) => {
+    if (!next) clearPlayback();
     if (next === playing) return;
     playing = next;
     callbacks.onPlayingChange?.(playing);
+  };
+
+  const playbackAt = (tick: number): PlaybackHighlight | null => {
+    const score = api.score;
+    const lookup = api.boundsLookup;
+    if (!score || !lookup) return null;
+    const bars = score.masterBars.map((bar) => ({ start: bar.start, duration: bar.calculateDuration() }));
+    const measure = measureAtTick(bars, tick);
+    if (measure === null) return null;
+    const masterBar = lookup.findMasterBarByIndex(measure);
+    if (!masterBar) return null;
+    // o fundo cobre só a linha da pauta (não o sistema inteiro); as notas ativas valem nas duas linhas
+    const staffBar = masterBar.bars.find((bar) => bar.bar.staff.index === 0) ?? masterBar.bars[0];
+    const measureRect = staffBar?.visualBounds ? rectOf(staffBar.visualBounds) : null;
+    const beats = masterBar.bars.flatMap((bar) => bar.beats);
+    const active = new Set(activeIdsAt(beats.map((bounds) => ({
+      id: bounds.beat.id,
+      start: bounds.beat.absolutePlaybackStart,
+      duration: bounds.beat.playbackDuration,
+    })), tick));
+    const notes: Rect[] = [];
+    if (active.size > 0) {
+      for (const bounds of beats) {
+        if (!active.has(bounds.beat.id)) continue;
+        for (const note of bounds.notes ?? []) {
+          const rect = rectOf(note.noteHeadBounds);
+          // cabeças sem caixa visível (ex.: notas ocultas) não geram anel
+          if (rect.w > 0 && rect.h > 0) notes.push(rect);
+        }
+      }
+    }
+    return { measure, measureRect, notes };
+  };
+
+  const updatePlayback = (tick: number) => {
+    if (!playing || api.playerState !== synth.PlayerState.Playing) return;
+    const highlight = playbackAt(tick);
+    const key = highlight
+      ? `${highlight.measure}:${highlight.notes.map((rect) => `${rect.x},${rect.y},${rect.w},${rect.h}`).join(";")}`
+      : "";
+    if (key === playbackKey) return;
+    playbackKey = key;
+    callbacks.onPlaybackChange?.(highlight);
   };
 
   const paintVoices = (score: model.Score | null, first: model.Color | null, second: model.Color | null) => {
@@ -191,12 +255,16 @@ export function createScoreRenderer(element: HTMLElement, callbacks: RendererCal
   });
 
   api.playerPositionChanged.on((args) => {
-    callbacks.onPositionChange?.(args.currentTick);
-    if (ranges.length <= 1 || api.playerState !== synth.PlayerState.Playing) return;
-    const tick = args.currentTick;
-    if (ranges.some((r) => tick >= r.startTick && tick < r.endTick)) return;
-    const next = ranges.find((r) => r.startTick > tick);
-    if (next && next.startTick - tick > 1) api.tickPosition = next.startTick;
+    if (api.playerState !== synth.PlayerState.Playing) return;
+    let tick = args.currentTick;
+    if (ranges.length > 1 && !ranges.some((r) => tick >= r.startTick && tick < r.endTick)) {
+      const next = ranges.find((r) => r.startTick > tick);
+      if (next && next.startTick - tick > 1) {
+        api.tickPosition = next.startTick;
+        tick = next.startTick;
+      }
+    }
+    updatePlayback(tick);
   });
 
   api.scoreLoaded.on(() => refreshRanges());
@@ -241,23 +309,6 @@ export function createScoreRenderer(element: HTMLElement, callbacks: RendererCal
 
   function setSpeed(speed: number) {
     api.playbackSpeed = speed;
-  }
-
-  /** Mapeia um tick de reprodução para a coordenada X em pixels na partitura renderizada. */
-  function tickToX(tick: number): number | null {
-    const score = api.score;
-    const lookup = api.boundsLookup;
-    if (!score || !lookup) return null;
-    let acc = 0;
-    for (const mb of score.masterBars) {
-      const dur = mb.calculateDuration();
-      if (tick >= acc && tick < acc + dur) {
-        const bounds = lookup.findMasterBarByIndex(mb.index);
-        return bounds?.visualBounds?.x ?? null;
-      }
-      acc += dur;
-    }
-    return null;
   }
 
   /** Seleção na pauta; compassos tocados vêm de todos os elementos selecionados. */
@@ -311,7 +362,6 @@ export function createScoreRenderer(element: HTMLElement, callbacks: RendererCal
     setSpeed,
     setSelection,
     selectionRects,
-    tickToX,
     destroy: () => {
       element.removeEventListener("pointerdown", onPointerDown, true);
       api.destroy();

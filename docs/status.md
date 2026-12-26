@@ -17,7 +17,7 @@
   confirmação de IndexedDB nativo e backup em um JSON (projeto + `ViewState` + preferências);
   008 fechado com a migração da interação e do áudio da Composição para o alphaTab e a
   aposentadoria da tablatura própria.
-- **Verificação atual (2026-12-25):** `npm run check` passa (18 arquivos, 77 testes; `tsc`,
+- **Verificação atual (2026-12-25):** `npm run check` passa (18 arquivos, 79 testes; `tsc`,
   ESLint e Vitest) e `npm run build` gera o bundle (avisos de fonte Iosevka/Bravura já
   registrados em 11.2 e de tamanho de chunk do alphaTab).- **M0:** projeto React + TypeScript strict + Vite, `npm run check` e lint de pureza do núcleo;
   workflow GitHub Pages.
@@ -41,8 +41,10 @@
   partitura e são aplicadas aos glifos das vozes no alphaTab; reprodução pelo motor do alphaTab
   (soundfont embutido no build):
   tocar/pausar/retomar, andamento 50/75/100%, trecho selecionado (inclusive não contíguo, com
-  salto nas lacunas) ou peça inteira, cursor e rolagem automática. O player Web Audio e
-  `services/audio/selection.ts` ficam só no modo Teoria.
+  salto nas lacunas) ou peça inteira, rolagem automática e destaque próprio de reprodução
+  (compasso em execução em âmbar e anel nas notas ativas na pauta e na tablatura, sem linha
+  vertical de progresso). O player Web Audio e `services/audio/selection.ts` ficam só no modo
+  Teoria.
 - **M10 (parcial):** correção manual de corda/casa por nota, projeto salvo no navegador
   (interruptor desligado por padrão, IndexedDB nativo — ADR-015), escolha de faixa,
   adicionar/remover baixos (voz 2).
@@ -61,8 +63,9 @@
 - O tema manual ainda não atualiza as cores do alphaTab nem o fundo padrão por tema; só a
   troca de fundo recalcula a paleta da partitura (item 6.4). As cores de voz por fundo já
   seguem os tokens `--color-voice-1/2`. A sobreposição na pauta cobre seleção (compasso,
-  batida/pausa e nota) e nota escolhida; rótulos, quebras de linha e notas fora da escala
-  continuam pendentes (item 6.3).
+  batida/pausa e nota), destaque de reprodução (compasso em execução e anel nas notas ativas)
+  e nota escolhida; rótulos, quebras de linha e notas fora da escala continuam pendentes
+  (item 6.3).
 - Reprodução de seleção não contígua usa um único `playbackRange` do alphaTab (do primeiro ao
   último compasso) e salta as lacunas ajustando `tickPosition` em `playerPositionChanged`;
   funciona, mas depende desse comportamento do alphaTab.
@@ -98,7 +101,8 @@
 | 2026-12-22 | MuseScore 4 (usuário) | Figuras, tempos e alturas corretos; instrumento corrigido para violão clássico |
 | 2026-12-23 | alphaTab: fonte e três fundos (Chromium) | OK, nos dois arquivos de amostra do usuário |
 | 2026-12-25 | alphaTab: seleção, clique em nota, reprodução, pausa/retomada e andamento (Chromium) | OK em MIDI sintético de 4 compassos/2 vozes: seleção 1,3 pula o compasso 2; clique acha a nota (corda/casa); Esc limpa; 50% toca; sem erros no console |
-| 2026-12-25 | alphaTab: seleção de elementos individuais e cores de voz (Chromium) | OK: `Shift+clique` alterna nota/pausa/compasso com retângulos próprios; seleção de compasso cobre só a linha do compasso (não a pauta inteira); cor de seleção visível (sem opacidade fraca); playhead de 2px indica posição na reprodução; linha "baixo"/BassPanel removida |
+| 2026-12-25 | alphaTab: seleção de elementos individuais e cores de voz (Chromium) | OK: `Shift+clique` alterna nota/pausa/compasso com retângulos próprios; seleção de compasso cobre só a linha do compasso (não a pauta inteira); cor de seleção visível (sem opacidade fraca); linha "baixo"/BassPanel removida |
+| 2026-12-25 | alphaTab: destaque de seleção e reprodução nos três fundos (Chromium) | OK: seleção em azul mais forte; reprodução em âmbar no compasso em execução (só na linha da pauta, borda superior mais espessa) e anel nas notas ativas da pauta/tablatura; sem linha vertical; pausa limpa o destaque e retomada o repõe; rolagem automática mantida; sem cursor/highlight nativos do alphaTab |
 | — | MuseScore Mobile | não realizada |
 | — | PWA em modo avião | não realizada |
 | — | Escuta em celular | não realizada |

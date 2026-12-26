@@ -100,6 +100,7 @@ line.edge { fill: none; }
 .scoreStage { position: relative; }
 .scoreHost { position: relative; z-index: 2; }
 .scoreOverlay { position: absolute; inset: 0; z-index: 1; pointer-events: none; }
-.scoreSelected { position: absolute; box-sizing: border-box; background: var(--color-accent-bg); border: 1.5px solid var(--color-accent); }
-.scorePlayhead { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--color-accent); pointer-events: none; z-index: 3; }
-.scorePicked { position: absolute; box-sizing: border-box; border: 2px dashed var(--color-accent); border-radius: 3px; }
+.scoreSelected { position: absolute; box-sizing: border-box; z-index: 1; background: var(--color-selection-bg); border: 1.5px solid var(--color-selection-border); }
+.scorePlaying { position: absolute; box-sizing: border-box; z-index: 2; background: var(--color-playing-bg); border: 2px solid var(--color-playing-border); border-top-width: 4px; }
+.scoreSounding { position: absolute; box-sizing: border-box; z-index: 3; border: 2px solid var(--color-playing-border); border-radius: 999px; }
+.scorePicked { position: absolute; box-sizing: border-box; z-index: 4; border: 2px dashed var(--color-accent); border-radius: 3px; }

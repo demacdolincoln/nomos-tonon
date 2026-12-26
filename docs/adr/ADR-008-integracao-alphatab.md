@@ -72,11 +72,15 @@ alphaTab já desenha pauta e tablatura.
   `Shift+clique` alterna o elemento atingido (nota, pausa/batida ou compasso) como item
   independente da seleção (`SelectionItem`), e cada item é desenhado por sua própria sobreposição
   alinhada ao `boundsLookup`. A nota escolhida recebe contorno tracejado. A cor da seleção usa
-  `--color-accent-bg` com borda `--color-accent` e opacidade total, para ser perceptível em todos
-  os fundos.
-- **Playhead:** uma barra vertical discreta de 2px (`--color-accent`) indica a posição de
-  reprodução enquanto o player toca, atualizada por `playerPositionChanged` e mapeada de ticks
-  para pixels via `tickToX()`.
+  `--color-selection-bg` com borda `--color-selection-border` (azul mais forte que
+  `--color-accent-bg`, próprio por fundo/tema), para ser perceptível em todos os fundos.
+- **Destaque de reprodução:** sem linha vertical de progresso. O compasso em execução recebe
+  `--color-playing-bg` e borda `--color-playing-border` (borda superior mais espessa), apenas no
+  `visualBounds` da linha da pauta; cada nota ativa (batida com tick dentro de
+  `absolutePlaybackStart`/`playbackDuration`) ganha um anel com os mesmos tokens ao redor do
+  `noteHeadBounds`, tanto na pauta quanto na tablatura. A sobreposição é atualizada por
+  `playerPositionChanged` com deduplicação por compasso/notas, e limpa ao pausar ou parar; os
+  helpers puros `measureAtTick` e `activeIdsAt` ficam em `services/render/playback.ts`.
 - **Cores das vozes:** as cores de voz vêm de `--color-voice-1` e `--color-voice-2` do fundo
   local da partitura (`claro`, `papel`, `escuro`), aplicadas a cada `Voice.style` do alphaTab
   via `VoiceSubElement.Glyphs` (roxo para a voz 1, verde para a voz 2). Cores de glifos
@@ -88,20 +92,23 @@ alphaTab já desenha pauta e tablatura.
 - **Remoção:** `src/ui/score/Rhythm.tsx` e a tablatura ASCII de `Composer.tsx` foram removidos,
   sem referências restantes no código. `src/core/model/rhythm.ts` permanece porque o exportador
   MusicXML usa `measureRhythm`.
-- **Cursor:** o cursor de reprodução do alphaTab é usado com rolagem automática; a interface de
-  seleção é nossa (sobreposição) e não depende do `.at-selection` do alphaTab.
+- **Cursor nativo:** `settings.player.enableCursor = false` e
+  `enableElementHighlighting = false` (o destaque de reprodução é a nossa sobreposição); a
+  rolagem automática continua pelo motor do alphaTab e a seleção não depende do `.at-selection`.
 
 ### Verificação (2026-12-25)
 
-- `npm run check` (18 arquivos, 77 testes, incluindo `locateNote`, `selectionSpans`,
-  `toggleSelection` e `measuresOf`) e `npm run build` passam.
+- `npm run check` (18 arquivos, 79 testes, incluindo `locateNote`, `selectionSpans`,
+  `toggleSelection`, `measuresOf`, `measureAtTick` e `activeIdsAt`) e `npm run build` passam.
 - Conferido manualmente no Chromium (navegador do app), com um MIDI sintético de 4 compassos e
   duas vozes: renderização da pauta/tablatura, clique em compasso (apenas a linha do compasso
   é destacada, não o sistema inteiro), `Shift+clique` alternando nota, pausa/batida e compasso
   individualmente, `Esc`, clique em nota da tablatura (corda/casa corretas), troca de corda pelo
   picker, cores das vozes nos três fundos, tocar/pausar/retomar, andamento 50%, seleção 1+3
-  pulando o compasso 2, playhead visível durante a reprodução, e sem erros no console (fora o
-  404 de `favicon.ico`).
+  pulando o compasso 2, destaque de reprodução em âmbar no compasso em execução (só na linha da
+  pauta) e anel nas notas ativas da pauta/tablatura, limpo ao pausar e reposto ao retomar,
+  rolagem automática mantida, sem cursor/highlight nativos do alphaTab, e sem erros no console
+  (fora o 404 de `favicon.ico`).
 - Ainda falta conferir em Firefox/Safari, celular e tela estreita, e a escuta humana.
 
 ## Verificação (primeira fatia)

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { locateNote, type NoteHit } from "../../src/services/render/locate";
+import { activeIdsAt, measureAtTick } from "../../src/services/render/playback";
 import { measuresOf, selectionKey, selectionSpans, toggleSelection, type SelectionItem } from "../../src/services/render/selection";
 import type { Measure, Note } from "../../src/core/model/score";
 
@@ -63,5 +64,33 @@ describe("elementos de seleção", () => {
   it("deriva os compassos afetados sem repetir", () => {
     expect(measuresOf([noteA, beat, measure, noteB])).toEqual([1, 2]);
     expect(measuresOf([])).toEqual([]);
+  });
+});
+
+describe("realce da reprodução", () => {
+  const bars = [{ start: 0, duration: 3840 }, { start: 3840, duration: 3840 }];
+  const beats = [
+    { id: 1, start: 0, duration: 960 },
+    { id: 2, start: 960, duration: 960 },
+    { id: 3, start: 0, duration: 1920 },
+    { id: 4, start: 3840, duration: 960 },
+    { id: 5, start: 3840, duration: 0 },
+  ];
+
+  it("encontra o compasso pelo tick, com fim exclusivo", () => {
+    expect(measureAtTick(bars, 0)).toBe(0);
+    expect(measureAtTick(bars, 3839)).toBe(0);
+    expect(measureAtTick(bars, 3840)).toBe(1);
+    expect(measureAtTick(bars, 7679)).toBe(1);
+    expect(measureAtTick(bars, -1)).toBeNull();
+    expect(measureAtTick(bars, 7680)).toBeNull();
+  });
+
+  it("devolve as batidas ativas de todas as vozes, sem durações vazias", () => {
+    expect(activeIdsAt(beats, 0)).toEqual([1, 3]);
+    expect(activeIdsAt(beats, 960)).toEqual([2, 3]);
+    expect(activeIdsAt(beats, 1920)).toEqual([]);
+    expect(activeIdsAt(beats, 3840)).toEqual([4]);
+    expect(activeIdsAt(beats, 7680)).toEqual([]);
   });
 });
