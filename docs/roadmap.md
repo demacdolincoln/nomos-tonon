@@ -95,7 +95,7 @@ Aceite:
 - **1.1 Base técnica e CI** — **Feito.** React 19, TypeScript strict, Vite, Vitest, ESLint; `npm run check`; lint de pureza do núcleo; workflow GitHub Pages.
 - **1.2 Fechar e indexar ADRs** — **Feito.** 013 e 014 aceitos; criados 002, 005, 006, 007, 010, 011 e 012; 008 e 015 atualizados; índice com 001–015.
 - **1.3 Restaurar e sincronizar a documentação** — **Feito.** Documentos completos originais em `docs/` e `AGENTS.md`; `README.md` corrigido; desvios registrados em `status.md`; vista `acordes` oficializada em `ui-spec.md`.
-- **1.4 Reexecutar `npm run check` no estado atual** — **Pendente.** Não foi possível na auditoria (sem Node/npm no ambiente).
+- **1.4 Reexecutar `npm run check` no estado atual** — **Feito.** 2026-12-25: 18 arquivos, 79 testes; `tsc --noEmit`, ESLint e Vitest passam.
 - **1.5 Procedimento de fechamento de fase** — **Feito.** Critérios de aceite explícitos por fase acima e regra de não avançar com pendência de aceite.
 
 ## 2. Modelo de domínio, formatos e persistência
@@ -142,20 +142,20 @@ Aceite:
 
 ## 6. Partitura e renderização (alphaTab)
 
-- **6.1 Integração alphaTab** — **Feito.** ADR-008, plugin Vite, Bravura offline no build, render somente leitura do MusicXML exportado, três fundos (S1 concluído).
-- **6.2 Destaque de seleção na pauta** — **Pendente.** Hoje só na tablatura própria.
-- **6.3 Camada de sobreposição** — **Pendente.** Rótulos, quebras de linha, notas fora da escala e seleção alinhados à pauta alphaTab, inclusive após redimensionar.
-- **6.4 Tema × fundo × cores do alphaTab** — **Pendente.** `dark` hoje só segue `prefers-color-scheme` e ignora tema manual; cores só recarregam quando o fundo muda. Garantir padrão claro no tema claro e papel no escuro, e atualização ao trocar tema/fundo.
+- **6.1 Integração alphaTab** — **Feito.** ADR-008, plugin Vite, Bravura e soundfont offline no build; o alphaTab desenha pauta + tablatura a partir do MusicXML exportado e toca a peça pelo próprio sintetizador (`PlayerMode.EnabledSynthesizer`).
+- **6.2 Destaque de seleção na pauta** — **Feito.** Compassos e elementos individuais (nota, batida/pausa e compasso) selecionados — inclusive não contíguos — destacados na pauta e na tablatura por sobreposição alinhada ao `boundsLookup` do alphaTab, com tokens próprios `selection-bg`/`selection-border` (azul mais forte que `accent-bg`); nota escolhida com contorno tracejado.
+- **6.3 Camada de sobreposição** — **Pendente.** Rótulos, quebras de linha e notas fora da escala alinhados à pauta alphaTab, inclusive após redimensionar (a sobreposição de seleção, reprodução e nota escolhida já existe).
+- **6.4 Tema × fundo × cores do alphaTab** — **Pendente.** Cores de voz já vêm dos tokens por fundo (`voice-1/2`). Ainda falta `dark` seguir o tema manual (hoje só `prefers-color-scheme`) e as cores recarregarem ao trocar o tema, não só o fundo; garantir padrão claro no tema claro e papel no escuro.
 - **6.5 Verificação ampliada** — **Pendente.** Firefox/Safari, celular, três fundos nos dois temas; registrar estratégia de teste.
 - **6.6 Quiálteras e figuras** — **Pendente.** Hoje não tratadas (grade de fusa); decidir escopo.
-- **6.7 Migrar interação para alphaTab e aposentar tablatura própria** — **Decisão/Pendente.** Decidido migrar (opção 3a); a tablatura própria em SVG é dívida temporária documentada no ADR-008, não solução final. Executar após 6.2, 6.3, 7.6–7.9 e 9.2.
+- **6.7 Migrar interação para alphaTab e aposentar tablatura própria** — **Feito.** Tablatura ASCII e `Rhythm.tsx` removidos; seleção de compassos, clique em nota para corda/casa, painel de baixos e reprodução (play/pausar, andamento, trecho selecionado) passam pelo alphaTab. Recursos novos de autoria/sobreposição seguem em 6.3 e 7.6–7.9.
 
 ## 7. Composição: tablatura, edição e painéis
 
 - **7.1 Abrir MIDI e visualizar** — **Feito.** Arquivo local, faixa, oitava, afinação, avisos, notas fora do alcance.
 - **7.2 Edição manual de corda/casa** — **Parcial.** Picker e ↑/↓ funcionam; corrigir 5.3; faltam alternativas de acorde (10.5).
-- **7.3 Tablatura própria com ritmo** — **Feito (temporária).** Figuras, pausas, ligaduras, barras, numeração; será substituída/retirada conforme 6.7.
-- **7.4 Seleção de compassos** — **Parcial.** Clique/Shift/Esc funciona; falta refletir na pauta (6.2) e ações sobre a seleção.
+- **7.3 Tablatura própria com ritmo** — **Feito (aposentada).** Substituída pela tablatura do alphaTab; `Rhythm.tsx` removido (6.7). `core/model/rhythm.ts` continua no MusicXML.
+- **7.4 Seleção de compassos** — **Feito.** Clique seleciona um compasso, `Shift+clique` alterna elementos individuais (nota, pausa/batida e compasso) na seleção, `Esc` limpa; destaque na pauta/tablatura e ligação com o painel de baixos. Ações sobre a seleção seguem em 6.3, 7.7 e 7.8.
 - **7.5 Vozes e baixos** — **Parcial.** Separação de vozes e inclusão/remoção de baixos (voz 2) funcionam; faltam entrada de notas, troca de voz e tocar por voz (9.2).
 - **7.6 Entrada de notas** — **Pendente.** Clique na pauta e número de casa sobre a corda; editar altura/duração; mover notas; subir/descer oitava por seleção; apagar.
 - **7.7 Rótulos de seção** — **Pendente.** `SectionLabel`, colchete, cor derivada do texto, faixa de estrutura opcional, edição com `R`; exportar como marcas de ensaio (P1).
@@ -164,7 +164,7 @@ Aceite:
 - **7.10 Nova composição** — **Pendente.** Nova composição em branco sem diálogo: padrões 4/4, 8 compassos, 90 BPM; “levar para composição” cria já com tom, modo e escala da Teoria.
 - **7.11 Coluna esquerda da Composição** — **Pendente.** Visão geral, tom com dicas/sugestões, círculo com os cinco estados, escala, campo harmônico e progressões.
 - **7.12 Coluna direita da Composição** — **Pendente.** Nota selecionada, alternativas de digitação, acorde do compasso, dificuldade.
-- **7.13 Barra de mídia e braço sincronizado** — **Parcial.** Hoje há play/parar, andamento 50/75/100%, faixa, oitava, afinação, exportar; faltam voltar ao início, voz 1/2/ambas, esmaecer voz inativa e faixa do braço sincronizada.
+- **7.13 Barra de mídia e braço sincronizado** — **Parcial.** Play/pausar e andamento 50/75/100% agora usam o motor do alphaTab; há faixa, oitava, afinação e exportar MusicXML; faltam voltar ao início, voz 1/2/ambas, esmaecer voz inativa e faixa do braço sincronizada.
 - **7.14 Atalhos e ajuda** — **Parcial.** Registro único tem só `Espaço`; faltam `1/2`, setas, `Ctrl+Enter`, `R`, `Enter`, `Esc`, `Ctrl+Z` e a tela de ajuda que lê o registro.
 
 ## 8. Exportação MusicXML
@@ -175,8 +175,8 @@ Aceite:
 
 ## 9. Áudio da Composição e prévias
 
-- **9.1 Reprodução da seleção/peça** — **Feito.** Compassos selecionados em sequência ou tudo; andamento ajustável; teste de agendamento.
-- **9.2 Reprodução por voz, velocidade ao vivo e cursor** — **Pendente.** Voz 1, voz 2, ambas; esmaecer a outra; velocidade de reprodução ajustável ao vivo (batidas por segundo/BPM); cursor sincronizado ao longo da pauta/tablatura com rolagem automática; pausa/retomada.
+- **9.1 Reprodução da seleção/peça** — **Feito.** Compassos selecionados (inclusive não contíguos, com salto nas lacunas) ou a peça inteira tocados pelo motor do alphaTab (ADR-008), com pausa/retomada e andamento 50/75/100%; faixas de ticks cobertas por teste.
+- **9.2 Reprodução por voz, velocidade ao vivo e cursor** — **Parcial.** Destaque de reprodução próprio (compasso em execução em `playing-bg`/`playing-border` e anel nas notas ativas na pauta/tablatura, sem linha vertical; cursor nativo do alphaTab desligado) com rolagem automática, velocidade ao vivo (50/75/100%) e pausa/retomada; faltam voz 1/2/ambas, esmaecer a voz inativa e BPM contínuo/ao vivo.
 - **9.3 Prévias com notas fantasmas** — **Pendente.** Depende de 10.4.
 - **9.4 Verificação auditiva** — **Parcial.** Escala/acorde aprovados; faltam progressões, seleção com duas vozes e escuta no celular.
 - **9.5 Soundfont de violão** — **Futuro.** Opcional, com ADR.
@@ -202,12 +202,12 @@ Aceite:
 
 ## 12. Qualidade e testes
 
-- **12.1 Testes de núcleo e serviços** — **Feito.** 17 arquivos em `tests/core`: pureza, áudio simulado, MIDI sintético, MusicXML, teoria, digitação, ritmo, seleção, storage.
+- **12.1 Testes de núcleo e serviços** — **Feito.** 18 arquivos em `tests/core` (79 testes): pureza, áudio simulado, MIDI sintético, MusicXML, teoria, digitação, ritmo, seleção de elementos, storage, localização de nota clicada, faixas de compasso selecionados e realce de reprodução (compasso e batidas ativas por tick).
 - **12.2 ADR-012 + infraestrutura de testes de interface** — **Pendente.** jsdom + Testing Library.
 - **12.3 Testes de UI** — **Pendente.** Zero arquivos em `tests/ui`; cobrir seleção, atalhos, troca de tônica/afinação.
 - **12.4 Fixtures e testes de propriedade** — **Pendente.** Ver 2.9.
 - **12.5 Cobertura dos vetores de teoria e digitação** — **Parcial.** Completar 3.5 e 5.5/5.6.
-- **12.6 Verificações manuais** — **Parcial.** Feitas: MuseScore 4 e alphaTab/Chromium. Faltam: MuseScore Mobile, PWA em modo avião, escuta no celular, outros navegadores, revisão humana da digitação em 2–3 peças.
+- **12.6 Verificações manuais** — **Parcial.** Feitas: MuseScore 4 e alphaTab/Chromium (render, seleção de compassos e de elementos individuais, cores de voz e destaque de seleção/reprodução nos três fundos, clique em nota, reprodução da seleção/peça, pausa/retomada e andamento). Faltam: MuseScore Mobile, PWA em modo avião, escuta no celular, outros navegadores, revisão humana da digitação em 2–3 peças.
 
 ## 13. PWA, backup e acabamento (M13)
 
@@ -245,7 +245,7 @@ Aceite:
 |---|---|
 | Fonte da verdade | Documentação original completa restaurada em `docs/`; desvios vão para ADR/`status.md`. |
 | Foco | Estudo e rascunho de música continuam o objetivo. Adaptar peças existentes mantém a mesma prioridade do rascunho (decisão 9b); a próxima frente é fechar M9/M10 com foco em autoria (decisão 2a). |
-| Tablatura própria × alphaTab | Migrar a interação para o alphaTab e aposentar a tablatura própria; a própria é dívida temporária (ADR-008). |
+| Tablatura própria × alphaTab | Migrar a interação e o áudio da Composição para o alphaTab e aposentar a tablatura própria; concluído em 2026-12-25 (ADR-008). |
 | Vista `acordes` do círculo | Mantida e oficializada em `docs/ui-spec.md` (teoria e composição). |
 | Persistência | Manter IndexedDB nativo (ADR-015): um projeto por vez, opcional; backup em um único JSON com projeto + `ViewState` + preferências. |
 | Fontes | Iosevka 400/500 em woff2, licença SIL OFL confirmada; Bravura via alphaTab; Fira Code/Fantasque apenas futuras. |
@@ -258,7 +258,6 @@ Aceite:
 - `src/state/` vazio; estado visual em componentes/`localStorage` (2.2).
 - `ViewState` e `Annotation` ainda não existem no código (2.2, 2.3).
 - Troca de afinação/oitava descarta `edits` em silêncio (5.3).
-- Tablatura própria em SVG em paralelo ao alphaTab (6.7, ADR-008).
 - Fontes Iosevka com caixa/caminho errados; `@font-face` de Bravura inexistente em `tokens.css` (11.2).
 - `README.md` corrigido nesta regularização; índice de ADRs completo.
 - Sem testes de UI, sem galeria, sem teste de contraste dos tokens (11.5, 11.6, 12.3).

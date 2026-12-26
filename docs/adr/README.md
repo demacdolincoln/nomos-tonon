@@ -11,7 +11,7 @@ Decisões estruturais devem ser registradas antes da implementação. Um ADR em 
 | [005](ADR-005-css-modules.md) | CSS Modules e variáveis CSS | aceita | M5 |
 | [006](ADR-006-fontes-licencas.md) | Fontes e licenças | proposta | M5 |
 | [007](ADR-007-tema-tokens.md) | Tema e tokens de cor | aceita | M5 |
-| [008](ADR-008-integracao-alphatab.md) | Integração alphaTab; migrar interação e aposentar tablatura própria | aceito | M9 |
+| [008](ADR-008-integracao-alphatab.md) | Integração alphaTab; áudio/interação e tablatura própria aposentada | aceito | M9 |
 | [009](ADR-009-motor-de-audio.md) | Motor de áudio | aceito | M8 |
 | [010](ADR-010-estado-visualizacao.md) | Estado de visualização separado do modelo | aceita (implementação pendente) | M5 |
 | [011](ADR-011-deteccao-tom.md) | Detecção de tom e sugestões | proposta | M12 |

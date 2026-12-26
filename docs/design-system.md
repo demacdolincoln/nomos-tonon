@@ -5,6 +5,7 @@ Fonte única de cores, tipografia e glifos. Os valores vivem em `src/ui/styles/t
 ## 1. Princípios
 
 - Base de cor derivada do **viridis** (azul, índigo e verde-azulado). Fundos são versões muito dessaturadas dessa família.
+- **Vozes:** roxo (voz 1) e verde (voz 2), derivados do viridis, com luminância ajustada em cada fundo (claro, papel, escuro) para contraste e distinção também sob daltonismo.
 - Tema escuro **sem preto puro**: fundo azul-arroxeado acinzentado; camadas por luminosidade, não por sombra.
 - Três "fundos" de contexto: **claro**, **escuro** e **papel** (envelhecido). O papel serve à partitura.
 - **Cor nunca é a única informação** (seção 5).
@@ -21,7 +22,11 @@ Fonte única de cores, tipografia e glifos. Os valores vivem em `src/ui/styles/t
 | `--color-text-2` | `#4A4E6E` | `#B4B8CF` | `#5A4A36` |
 | `--color-text-muted` | `#666B8C` | `#9498B4` | `#6B5A44` |
 | `--color-accent` | `#31688E` | `#6FB8D6` | `#245377` |
-| `--color-accent-bg` (seleção) | `#DDE3F3` | `#34406A` | `#D6C9A5` |
+| `--color-accent-bg` | `#DDE3F3` | `#34406A` | `#D6C9A5` |
+| `--color-selection-bg` (seleção) | `#C5D5F0` | `#3D4D7A` | `#B6C5E0` |
+| `--color-selection-border` | `#1F4E8C` | `#9CC4FF` | `#1F4A78` |
+| `--color-playing-bg` (reprodução) | `#F7E2A8` | `#4A3916` | `#E8CD80` |
+| `--color-playing-border` | `#946200` | `#F2C14E` | `#7A4E00` |
 | `--color-accent-fill` | `#31688E` | `#6FB8D6` | `#245377` |
 | `--color-on-accent` | `#FFFFFF` | `#14152A` | `#FFFFFF` |
 | `--color-border` | `#D5D8E6` | `#3A3E5A` | `#CFC2A0` |
@@ -30,10 +35,10 @@ Fonte única de cores, tipografia e glifos. Os valores vivem em `src/ui/styles/t
 | `--color-warn` (fora da escala) | `#C2410C` | `#FF8A4C` | `#A63A00` |
 | `--color-warn-bg` | `#FBE4DA` | `#4A2A1E` | `#EFCFB8` |
 | `--color-success` | `#1A7A4C` | `#6ECE58` | `#2F6B33` |
-| `--color-voice-1` | `#3E4989` | `#9AA5F2` | `#3E4989` |
-| `--color-voice-2` | `#1A8A77` | `#6ECE58` | `#1A7A68` |
+| `--color-voice-1` | `#512B8A` | `#D0BCFF` | `#4A2878` |
+| `--color-voice-2` | `#20804F` | `#6ECE58` | `#266845` |
 
-Contrastes verificados (WCAG): texto principal 15,2 / 14,0 / 11,7; secundário 7,4 / 8,6 / 6,3; discreto 4,8 / 5,9 / 4,9; acento 5,5 / 7,6 / 6,0; vozes ≥ 3,9; distância entre as duas vozes ≥ 21 (ΔE) mesmo sob protanopia, deuteranopia e tritanopia.
+Contrastes verificados (WCAG): texto principal 15,2 / 14,0 / 11,7; secundário 7,4 / 8,6 / 6,3; discreto 4,8 / 5,9 / 4,9; acento 5,5 / 7,6 / 6,0; vozes ≥ 4,9; distância entre as duas vozes ≥ 36 (ΔE CIE76) mesmo sob protanopia, deuteranopia e tritanopia. Seleção e reprodução foram verificadas à parte: bordas ≥ 6,7:1 (seleção) e ≥ 5,2:1 (reprodução) contra o fundo; preenchimentos distintos do fundo (ΔE ≥ 21 na seleção e ≥ 26 na reprodução); seleção × reprodução com ΔE ≥ 77 nas bordas; vozes sobre os preenchimentos ≥ 3,3:1.
 
 **Aplicação:** `data-theme="light|dark"` na raiz do app; `data-score-bg="light|paper|dark"` no cartão da partitura (redefine os mesmos tokens localmente). Sem `data-theme`, segue `prefers-color-scheme`.
 
@@ -75,7 +80,8 @@ Implementar em `ui/shared/degreeColors.ts` (função pura, testada).
 | Nota fora da escala | `warn` | Contorno tracejado e bequadro/acidente |
 | Grau da escala | Viridis | Número dentro, contorno, anel duplo na tônica |
 | Seção (rótulo) | Cor derivada do texto | Colchete e texto do rótulo |
-| Seleção | `accent-bg` | Contorno tracejado na nota selecionada |
+| Seleção | `selection-bg` + `selection-border` | Retângulo/contorno sobre o elemento selecionado (compasso, batida/pausa ou nota); nota escolhida para edição com contorno tracejado |
+| Reprodução | `playing-bg` + `playing-border` | Compasso em execução com borda superior mais espessa; cada nota ativa (cabeça na pauta e número na tablatura) com anel ao redor |
 | Opção ativa | `accent` | Sublinhado |
 
 ## 7. Geometria e movimento
