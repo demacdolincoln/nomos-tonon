@@ -17,9 +17,21 @@
   confirmação de IndexedDB nativo e backup em um JSON (projeto + `ViewState` + preferências);
   008 fechado com a migração da interação e do áudio da Composição para o alphaTab e a
   aposentadoria da tablatura própria.
-- **Verificação atual (2026-12-25):** `npm run check` passa (18 arquivos, 79 testes; `tsc`,
-  ESLint e Vitest) e `npm run build` gera o bundle (só o aviso de tamanho de chunk do
-  alphaTab; os de fonte foram resolvidos em 11.2). Após o 11.2: 19 arquivos, 82 testes.- **M0:** projeto React + TypeScript strict + Vite, `npm run check` e lint de pureza do núcleo;
+- **Verificação atual (2026-12-26):** `npm run check` passa (22 arquivos, 98 testes; `tsc`,
+  ESLint e Vitest) e `npm run build` gera o bundle.
+- **Item 7.10 — Nova composição (Fase 2 / M10):** nova composição em branco sem diálogo com
+  padrões 4/4, 8 compassos e 90 BPM (`src/core/model/blank.ts` com teste); “levar tom, modo e
+  escala para a composição” cria já com `keyHint` (armadura) e `minor` do tom/modo da Teoria
+  (`App.tsx`, `TheoryMode.tsx`, `Composer.tsx`). Corrigido loop infinito de renderização no
+  `ScoreView` (`renderVersion` não dispara mais `colors()`).
+- **Item 7.6 — Entrada de notas (Fase 2 / M10):** clique na pauta/tablatura escolhe corda e casa
+  (já existente); adicionar nota no compasso selecionado (`+ nota`), apagar nota, subir/descer
+  oitava (`Ctrl+↑`/`Ctrl+↓`) e alternar duração da nota selecionada; função pura `addNote`,
+  `removeNote`, `editNote`, `shiftOctave` em `src/core/model/edits.ts` coberta por teste.
+- **Item 7.9 — Desfazer/refazer (Fase 2 / M10):** `Ctrl+Z` / `Ctrl+Shift+Z` com histórico de
+  estados na Composição; botões ↶/↷ na barra de mídia; registro de atalhos em
+  `src/ui/shared/shortcuts.ts`.
+- **M0:** projeto React + TypeScript strict + Vite, `npm run check` e lint de pureza do núcleo;
   workflow GitHub Pages.
 - **M1:** modelo de domínio e leitor de MIDI próprio (ADR-014), formatos 0/1, separação de vozes
   e estimativa de duração; sem quantização ainda (P8 decidida: 1/16 = 120 ticks).
@@ -47,7 +59,8 @@
   Teoria.
 - **M10 (parcial):** correção manual de corda/casa por nota, projeto salvo no navegador
   (interruptor desligado por padrão, IndexedDB nativo — ADR-015), escolha de faixa,
-  adicionar/remover baixos (voz 2).
+  adicionar/remover baixos (voz 2). Itens 7.6, 7.9 e 7.10 concluídos; faltam
+  7.7 (rótulos), 7.8 (quebras de linha) e 7.14 (atalhos/ajuda).
 - **Fontes (11.2):** só Iosevka 400/500 (subconjuntos woff2 + licença OFL) em `public/fonts`;
   `tokens.css` com a caixa correta e base do Pages aplicada pelo Vite; `@font-face` de Bravura
   removido (o alphaTab a carrega); `npm run build` sem avisos de fonte; teste em
@@ -82,10 +95,10 @@
    manter as operações explícitas “manter casas” e “voltar às sugestões”.
 2. Corrigir cores/fundo do alphaTab conforme tema e escolha manual (item 6.4) (a das fontes Iosevka, item 11.2,
    já foi fechada).
-3. Seguir a Fase 2: sobreposição de rótulos/quebras (6.3), nova composição (7.10), entrada de
-   notas (7.6), rótulos (7.7), quebras de linha (7.8), desfazer/refazer (7.9) e atalhos/ajuda
-   (7.14). O item 2.2 (ViewState) está concluído; a seleção na pauta (6.2), a aposentadoria da
-   tablatura própria (6.7) e o motor de áudio do alphaTab já estão feitos.
+3. Seguir a Fase 2: sobreposição de rótulos/quebras (6.3), rótulos (7.7), quebras de linha
+   (7.8) e atalhos/ajuda (7.14). O item 2.2 (ViewState) está concluído; a seleção na pauta
+   (6.2), a aposentadoria da tablatura própria (6.7), o motor de áudio do alphaTab, a nova
+   composição (7.10), a entrada de notas (7.6) e o desfazer/refazer (7.9) já estão feitos.
 
 ## Decisões recentes
 
@@ -95,6 +108,7 @@
 - Vista `acordes` do círculo mantida e oficializada na `ui-spec` (decisão 4a).
 - IndexedDB nativo (ADR-015), um projeto + backup JSON (decisão 5a).
 - P1–P9 fechadas; ver tabela em `docs/roadmap.md` §14.2.
+- Item 7.10 (nova composição em branco 4/4, 8 compassos, 90 BPM; “levar tom, modo e escala para a composição”) implementado no `m10/nova-composicao`.
 
 ## Verificações manuais
 

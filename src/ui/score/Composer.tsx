@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { arrange } from "../../core/model/arrange";
+import { addNote, editNote, removeNote, shiftOctave } from "../../core/model/edits";
 import { bestShift, suggestFingering } from "../../core/fingering/suggest";
 import { importMidi, type ImportResult } from "../../core/formats/midi";
 import { ScoreView, type ScoreActions } from "./ScoreView";
@@ -35,9 +36,9 @@ export interface Loaded {
 }
 
 interface Saving { enabled: boolean; toggle: (on: boolean) => void; error: boolean }
-interface Props { file: Loaded | null; onLoad: (f: Loaded) => void; saving: Saving }
+interface Props { file: Loaded | null; onLoad: (f: Loaded) => void; saving: Saving; onNewBlank?: () => void }
 
-export function Composer({ file, onLoad, saving }: Props) {
+export function Composer({ file, onLoad, saving, onNewBlank }: Props) {
   const octave = file?.octave ?? "original";
   const tuning = file?.tuning ?? "Padrão";
   const [note, setNote] = useState<string | null>(null);
@@ -81,6 +82,10 @@ export function Composer({ file, onLoad, saving }: Props) {
   const selected = useMemo(() => measuresOf(selection), [selection]);
   const [speed, setSpeed] = useState<Speed>("100%");
   const [playing, setPlaying] = useState(false);
+  /** Histórico de estados para desfazer/refazer (item 7.9). */
+  const [history, setHistory] = useState<Loaded[]>([]);
+  const [historyIndex, setHistoryIndex] = useState(0);
+  const isHistoryAction = useRef(false);
   const scoreRef = useRef<ScoreActions>(null);
   const score = file?.result.ok ? file.result.score : null;
   const notes = useMemo(() => suggestFingering(
@@ -99,9 +104,92 @@ export function Composer({ file, onLoad, saving }: Props) {
     const edits = { ...file.edits };
     if (spot) edits[current.id] = spot;
     else delete edits[current.id];
-    onLoad({ ...file, edits });
+    commit({ ...file, edits });
   };
   const missing = notes.filter((n) => n.fret === undefined).length;
+
+  /** Grava um novo estado no histórico e aplica. */
+  const commit = (next: Loaded) => {
+    isHistoryAction.current = true;
+    setHistory((prev) => {
+      const trimmed = prev.slice(0, prev.length > 0 ? Math.min(prev.length, historyIndex + 1) : 0);
+      return [...trimmed, next];
+    });
+    setHistoryIndex((prev) => prev + 1);
+    onLoad(next);
+    isHistoryAction.current = false;
+  };
+
+  const undo = () => {
+    if (historyIndex <= 0) return;
+    const next = history[historyIndex - 1]!;
+    isHistoryAction.current = true;
+    setHistoryIndex(historyIndex - 1);
+    onLoad(next);
+    isHistoryAction.current = false;
+  };
+
+  const redo = () => {
+    if (historyIndex >= history.length - 1) return;
+    const next = history[historyIndex + 1]!;
+    isHistoryAction.current = true;
+    setHistoryIndex(historyIndex + 1);
+    onLoad(next);
+    isHistoryAction.current = false;
+  };
+
+  /** Aplica uma transformação nas notas da trilha ativa. */
+  const applyNotes = (transform: (notes: Note[]) => Note[]) => {
+    if (!file || !file.result.ok) return;
+    const trackIdx = file.track ?? 0;
+    const score = file.result.score;
+    const newScore = {
+      ...score,
+      tracks: score.tracks.map((t, i) =>
+        i === trackIdx ? { ...t, notes: transform(t.notes) } : t,
+      ),
+    };
+    const next: Loaded = {
+      ...file,
+      result: { ok: true, score: newScore, warnings: file.result.warnings },
+    };
+    commit(next);
+  };
+
+  /** Adiciona uma nota (semínima, voz 1, dó central) no início do compasso. */
+  const addNoteToMeasure = (measureIndex: number) => {
+    if (!file || !file.result.ok) return;
+    const measure = file.result.score.measures[measureIndex];
+    if (!measure) return;
+    applyNotes((notes) => addNote(notes, { start: measure.start, duration: 480, pitch: 60, voice: 1 }));
+  };
+
+  /** Remove a nota atualmente escolhida para edição. */
+  const removeCurrentNote = () => {
+    if (!note || !file) return;
+    applyNotes((notes) => removeNote(notes, note));
+    setNote(null);
+  };
+
+  /** Sobe ou desce a oitava da nota atualmente escolhida. */
+  const shiftCurrentOctave = (semitones: number) => {
+    if (!note) return;
+    applyNotes((notes) => shiftOctave(notes, [note], semitones));
+  };
+
+  /** Muda a duração da nota atualmente escolhida. */
+  const setCurrentDuration = (duration: number) => {
+    if (!note) return;
+    applyNotes((notes) => editNote(notes, note, { duration }));
+  };
+
+  // Reseta o histórico quando um projeto/arquivo novo é carregado de fora
+  // (não por ação de desfazer/refazer).
+  useEffect(() => {
+    if (!file || isHistoryAction.current) return;
+    setHistory([file]);
+    setHistoryIndex(0);
+  }, [file, isHistoryAction.current]);
 
   const toggle = () => { scoreRef.current?.playPause(); };
   const pickNote = (hit: NoteClick) => {
@@ -135,6 +223,21 @@ export function Composer({ file, onLoad, saving }: Props) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.code === "Escape") { setSelection([]); setNote(null); }
+      if (e.ctrlKey && e.code === "KeyZ") {
+        e.preventDefault();
+        if (e.shiftKey) redo(); else undo();
+        return;
+      }
+      if ((e.code === "Delete" || e.code === "Backspace")) {
+        e.preventDefault();
+        removeCurrentNote();
+        return;
+      }
+      if (e.ctrlKey && (e.code === "ArrowUp" || e.code === "ArrowDown")) {
+        e.preventDefault();
+        shiftCurrentOctave(e.code === "ArrowUp" ? 12 : -12);
+        return;
+      }
       if (current && (e.code === "ArrowUp" || e.code === "ArrowDown")) {
         e.preventDefault();
         const step = e.code === "ArrowUp" ? -1 : 1;
@@ -165,6 +268,7 @@ export function Composer({ file, onLoad, saving }: Props) {
         const octave = shift === 0 ? "original" : shift < 0 ? "uma abaixo" : "uma acima";
         onLoad({ name: chosen.name, result, octave, tuning: "Padrão", edits: {} });
       }} /></label>
+      {!file && <button type="button" className={css.end} onClick={() => onNewBlank?.()}>Nova composição em branco</button>}
       <p className={css.legend}>O arquivo é lido no navegador e não é enviado. <a href={`${import.meta.env.BASE_URL}esboco.html`}>Ver o esboço do editor</a>.</p>
       {file && !file.result.ok && <p role="alert">Não foi possível abrir: {file.result.error.code}.</p>}
       {score && (
@@ -174,6 +278,8 @@ export function Composer({ file, onLoad, saving }: Props) {
           {file?.result.ok && file.result.warnings.map((w, i) => <p key={i} className={css.warn}>⚠ {WARNINGS[w.code]}</p>)}
           <div className={css.bar}>
             <button type="button" className={css.play} onClick={toggle} aria-label={playing ? "parar" : "tocar"}>{playing ? "■" : "▶"}</button>
+            <button type="button" onClick={undo} disabled={historyIndex <= 0} aria-label="desfazer">↶</button>
+            <button type="button" onClick={redo} disabled={historyIndex >= history.length - 1} aria-label="refazer">↷</button>
             <OptionGroup label="andamento" options={Object.keys(SPEEDS) as Speed[]} value={speed} onChange={setSpeed} />
             {score.tracks.length > 1 && <OptionGroup label="faixa" options={score.tracks.map((_, i) => String(i + 1))}
               value={String((file?.track ?? 0) + 1)} onChange={(v) => change({ track: Number(v) - 1, added: [], removed: [] })} />}
@@ -182,6 +288,9 @@ export function Composer({ file, onLoad, saving }: Props) {
             <button type="button" className={css.end} onClick={download}>⤓ exportar MusicXML</button>
           </div>
           {missing > 0 && <p role="alert" className={css.warn}>⚠ {missing} notas fora do alcance (marcadas com ×).</p>}
+          {file && selected.length === 1 && !note && (
+            <button type="button" onClick={() => addNoteToMeasure(selected[0]!)} aria-label="adicionar nota no compasso">+ nota</button>
+          )}
           <p className={css.legend}>{selected.length ? `Seleção: compassos ${[...selected].sort((a, b) => a - b).map((i) => i + 1).join(", ")}. ` : ""}Clique num compasso; Shift+clique seleciona notas, pausas e compassos individualmente; Esc limpa.</p>
           {file && addedCount > 0 && <button type="button" onClick={() => onLoad({ ...file, added: [], removed: [] })}>desfazer todos os baixos</button>}
           <div className={css.picker}>
@@ -193,6 +302,12 @@ export function Composer({ file, onLoad, saving }: Props) {
                 </button>
               ))}
               {file?.edits[current.id] && <button type="button" onClick={() => choose()}>voltar à sugestão</button>}
+              <div className={css.end}>
+                <button type="button" onClick={() => shiftCurrentOctave(-12)} aria-label="descer oitava">oitava ↓</button>
+                <button type="button" onClick={() => shiftCurrentOctave(12)} aria-label="subir oitava">oitava ↑</button>
+                <button type="button" onClick={() => setCurrentDuration(current.duration === 480 ? 240 : 480)} aria-label="alternar duração">duração {current.duration === 480 ? "semínima" : "colcheia"}</button>
+                <button type="button" onClick={removeCurrentNote} aria-label="apagar nota">apagar</button>
+              </div>
             </>)}
           </div>
           {xml && <ScoreView ref={scoreRef} xml={xml} selection={selection} speed={SPEEDS[speed]} pickedNote={current?.id ?? null}

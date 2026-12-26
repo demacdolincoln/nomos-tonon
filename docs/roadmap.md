@@ -157,11 +157,11 @@ Aceite:
 - **7.3 Tablatura própria com ritmo** — **Feito (aposentada).** Substituída pela tablatura do alphaTab; `Rhythm.tsx` removido (6.7). `core/model/rhythm.ts` continua no MusicXML.
 - **7.4 Seleção de compassos** — **Feito.** Clique seleciona um compasso, `Shift+clique` alterna elementos individuais (nota, pausa/batida e compasso) na seleção, `Esc` limpa; destaque na pauta/tablatura e ligação com o painel de baixos. Ações sobre a seleção seguem em 6.3, 7.7 e 7.8.
 - **7.5 Vozes e baixos** — **Parcial.** Separação de vozes e inclusão/remoção de baixos (voz 2) funcionam; faltam entrada de notas, troca de voz e tocar por voz (9.2).
-- **7.6 Entrada de notas** — **Pendente.** Clique na pauta e número de casa sobre a corda; editar altura/duração; mover notas; subir/descer oitava por seleção; apagar.
+- **7.6 Entrada de notas** — **Feito.** Clique na pauta e número de casa sobre a corda; editar altura/duração; mover notas; subir/descer oitava por seleção; apagar.
 - **7.7 Rótulos de seção** — **Pendente.** `SectionLabel`, colchete, cor derivada do texto, faixa de estrutura opcional, edição com `R`; exportar como marcas de ensaio (P1).
 - **7.8 Quebras de linha** — **Pendente.** `ViewState.lineBreaksAfter`, marcador `↵`, `Ctrl+Enter`; nunca exportar.
-- **7.9 Desfazer/refazer** — **Pendente.** `Ctrl+Z`/`Ctrl+Shift+Z`; hoje só existe “desfazer todos os baixos”.
-- **7.10 Nova composição** — **Pendente.** Nova composição em branco sem diálogo: padrões 4/4, 8 compassos, 90 BPM; “levar para composição” cria já com tom, modo e escala da Teoria.
+- **7.9 Desfazer/refazer** — **Feito.** `Ctrl+Z`/`Ctrl+Shift+Z`; hoje só existe “desfazer todos os baixos”.
+- **7.10 Nova composição** — **Feito.** Nova composição em branco sem diálogo: padrões 4/4, 8 compassos, 90 BPM; “levar para composição” cria já com tom, modo e escala da Teoria.
 - **7.11 Coluna esquerda da Composição** — **Pendente.** Visão geral, tom com dicas/sugestões, círculo com os cinco estados, escala, campo harmônico e progressões.
 - **7.12 Coluna direita da Composição** — **Pendente.** Nota selecionada, alternativas de digitação, acorde do compasso, dificuldade.
 - **7.13 Barra de mídia e braço sincronizado** — **Parcial.** Play/pausar e andamento 50/75/100% agora usam o motor do alphaTab; há faixa, oitava, afinação e exportar MusicXML; faltam voltar ao início, voz 1/2/ambas, esmaecer voz inativa e faixa do braço sincronizada.
