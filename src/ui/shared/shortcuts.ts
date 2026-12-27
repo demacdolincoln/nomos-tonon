@@ -7,4 +7,5 @@ export const SHORTCUTS = {
   octaveUp: { code: "ArrowUp", ctrl: true, label: "Ctrl+↑", action: "subir a oitava da nota selecionada" },
   octaveDown: { code: "ArrowDown", ctrl: true, label: "Ctrl+↓", action: "descer a oitava da nota selecionada" },
   lineBreak: { code: "Enter", ctrl: true, label: "Ctrl+Enter", action: "quebra de linha após o compasso selecionado" },
+  label: { code: "KeyR", label: "R", action: "editar rótulo (seção) do compasso selecionado" },
 } as const;

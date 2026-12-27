@@ -52,3 +52,22 @@ it("declara violão clássico, não o instrumento do arquivo de origem", () => {
   expect(xml).toContain("<midi-program>25</midi-program>");
   expect(xml).not.toContain("A &amp; B");
 });
+
+it("exporta rótulos de seção como marcas de ensaio (P1)", () => {
+  const s: Score = score([note(0, 1920, 65)], 3);
+  s.sections = [
+    { startMeasure: 0, endMeasure: 1, text: "Verso" },
+    { startMeasure: 2, endMeasure: 2, text: "Refrão" },
+  ];
+  const xml = exportMusicXml(s);
+  // marca de ensaio no compasso 1 (índice 0)
+  expect(xml).toContain('<measure number="1">');
+  expect(xml).toContain("<rehearsal>Verso</rehearsal>");
+  // marca de ensaio no compasso 3 (índice 2)
+  expect(xml).toContain("<rehearsal>Refrão</rehearsal>");
+  // sem marca em compassos sem rótulo
+  const measure3 = xml.match(/<measure number="3">[\s\S]*?<\/measure>/)![0];
+  expect(measure3).toContain("<rehearsal>Refrão</rehearsal>");
+  const measure2 = xml.match(/<measure number="2">[\s\S]*?<\/measure>/)![0];
+  expect(measure2).not.toContain("<rehearsal>");
+});

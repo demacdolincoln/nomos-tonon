@@ -241,7 +241,7 @@ export const ScoreView = forwardRef<ScoreActions, Props>(function ScoreView(
                   </svg>
                 </div>
               ))}
-              {/* Rótulos de seção: colchete acima dos compassos, texto no início, cor derivada do texto */}
+              {/* Rótulos de seção: colchete acima dos compassos, com cor derivada do texto. O texto é o marcador nativo do alphaTab (ver notation.ts) */}
               {sectionRects.map(({ startMeasure, endMeasure, text, color, startRect, endRect }, i) => {
                 const left = startRect.x;
                 const width = Math.max(12, endRect.x + endRect.w - startRect.x);
@@ -251,12 +251,11 @@ export const ScoreView = forwardRef<ScoreActions, Props>(function ScoreView(
                     left, top, width,
                   }} role="button" tabIndex={-1} aria-label={`Rótulo “${text}” (compasso ${startMeasure + 1} a ${endMeasure + 1})`}
                     onClick={() => latest.current.onSelect(startMeasure, 0, false)}>
-                    <svg width={width} height={14} style={{ display: "block", marginBottom: 2 }}>
+                    <svg width={width} height={14} className={css[color]} style={{ display: "block", marginBottom: 2 }}>
                       <line x1={0} y1={0} x2={width} y2={0} className={css.labelBracket} />
                       <line x1={0} y1={0} x2={0} y2={10} className={css.labelBracket} />
                       <line x1={width} y1={0} x2={width} y2={10} className={css.labelBracket} />
                     </svg>
-                    <span className={css[color]}>{text}</span>
                   </div>
                 );
               })}

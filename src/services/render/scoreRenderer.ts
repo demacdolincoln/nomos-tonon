@@ -1,4 +1,5 @@
 import { AlphaTabApi, importer, model, PlayerMode, Settings, synth } from "@coderline/alphatab";
+import { configureNotation } from "./notation";
 import { activeIdsAt, measureAtTick } from "./playback";
 import { measuresOf, selectionKey, selectionSpans, type SelectionItem } from "./selection";
 
@@ -68,6 +69,8 @@ export function createScoreRenderer(element: HTMLElement, callbacks: RendererCal
   settings.player.enableCursor = false;
   settings.player.enableElementHighlighting = false;
   settings.core.includeNoteBounds = true;
+  // o texto do rótulo de seção é o marcador nativo; a sobreposição desenha só o colchete
+  configureNotation(settings);
   // fonte e soundfont ficam na raiz do site (copiados pelo plugin vite), não ao lado do pacote JS
   settings.core.fontDirectory = `${import.meta.env.BASE_URL}font/`;
   settings.player.soundFont = `${import.meta.env.BASE_URL}soundfont/sonivox.sf3`;

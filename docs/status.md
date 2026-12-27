@@ -33,6 +33,16 @@
 - **Item 7.9 — Desfazer/refazer (Fase 2 / M10):** `Ctrl+Z` / `Ctrl+Shift+Z` com histórico de
   estados na Composição; botões ↶/↷ na barra de mídia; registro de atalhos em
   `src/ui/shared/shortcuts.ts`.
+- **Item 7.7 — Rótulos de seção (Fase 2 / M10):** exportação como marcas de ensaio
+  (`<rehearsal>`) no MusicXML (P1) em `src/core/formats/musicxml.ts`, com teste; edição com
+  tecla `R` (abre campo de texto no compasso selecionado; Enter salva, Esc cancela) em
+  `src/ui/score/Composer.tsx`; atalho registrado em `src/ui/shared/shortcuts.ts`.
+  Duplicidade corrigida: a marca de ensaio do MusicXML era desenhada duas vezes, pelo alphaTab
+  (marcador nativo, maior e acima da pauta) e pela sobreposição (texto pequeno atrás da pauta).
+  Fica o nativo; a sobreposição desenha só o colchete, com cor derivada do texto.
+  `configureNotation` (`src/services/render/notation.ts`) mantém `NotationElement.EffectMarker`
+  visível; o MusicXML exportado não muda. Testes em `tests/core/notation.test.ts`.
+  Falta conferir no navegador (dois temas, três fundos).
 - **M0:** projeto React + TypeScript strict + Vite, `npm run check` e lint de pureza do núcleo;
   workflow GitHub Pages.
 - **M1:** modelo de domínio e leitor de MIDI próprio (ADR-014), formatos 0/1, separação de vozes
@@ -63,7 +73,8 @@
   (interruptor desligado por padrão, IndexedDB nativo — ADR-015), escolha de faixa,
   adicionar/remover baixos (voz 2). Itens 7.6, 7.9 e 7.10 concluídos; 6.3 (sobreposição) e 7.8
   (quebras de linha por projeto, só visualização, `Ctrl+Enter`) corrigidos em 2026-12-26 e
-  aguardando conferência no navegador; faltam 7.7 (edição de rótulos), o botão de quebra na
+  aguardando conferência no navegador; **7.7 (rótulos de seção: exportação como marcas de
+  ensaio no MusicXML + edição com `R`) concluído**; faltam o botão de quebra na
   faixa de seleção e 7.14 (tela de ajuda).
 - **Fontes (11.2):** só Iosevka 400/500 (subconjuntos woff2 + licença OFL) em `public/fonts`;
   `tokens.css` com a caixa correta e base do Pages aplicada pelo Vite; `@font-face` de Bravura
