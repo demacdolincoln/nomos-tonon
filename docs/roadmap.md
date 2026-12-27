@@ -158,7 +158,7 @@ Aceite:
 - **7.4 Seleção de compassos** — **Feito.** Clique seleciona um compasso, `Shift+clique` alterna elementos individuais (nota, pausa/batida e compasso) na seleção, `Esc` limpa; destaque na pauta/tablatura e ligação com o painel de baixos. Ações sobre a seleção seguem em 6.3, 7.7 e 7.8.
 - **7.5 Vozes e baixos** — **Parcial.** Separação de vozes e inclusão/remoção de baixos (voz 2) funcionam; faltam entrada de notas, troca de voz e tocar por voz (9.2).
 - **7.6 Entrada de notas** — **Feito.** Clique na pauta e número de casa sobre a corda; editar altura/duração; mover notas; subir/descer oitava por seleção; apagar.
-- **7.7 Rótulos de seção** — **Parcial.** Feito: `SectionLabel`, colchete e cor derivada do texto na sobreposição, edição com `R` (desfazível), exportação como marcas de ensaio (P1) e marcador nativo do alphaTab oculto para não duplicar o rótulo (`configureNotation`). Falta: faixa de estrutura opcional, botão de rótulo na faixa de seleção, tela de ajuda (7.14) e conferência visual nos dois temas/três fundos.
+- **7.7 Rótulos de seção** — **Parcial.** Feito: `SectionLabel`, edição com `R` (desfazível), exportação como marcas de ensaio (P1); o texto do rótulo é o marcador nativo do alphaTab e a sobreposição desenha só o colchete, com cor derivada do texto (`configureNotation`). Falta: faixa de estrutura opcional, botão de rótulo na faixa de seleção, tela de ajuda (7.14) e conferência visual nos dois temas/três fundos.
 - **7.8 Quebras de linha** — **Parcial.** `Ctrl+Enter` alterna a quebra após o compasso selecionado (um só compasso); por projeto (`Project.lineBreaksAfter`), aplicada ao layout do alphaTab (`Track.lineBreaks`) com ícone de marcação; nunca exportada (teste). Falta o botão na faixa de seleção (ui-spec 5.2.2).
 - **7.9 Desfazer/refazer** — **Feito.** `Ctrl+Z`/`Ctrl+Shift+Z`; hoje só existe “desfazer todos os baixos”.
 - **7.10 Nova composição** — **Feito.** Nova composição em branco sem diálogo: padrões 4/4, 8 compassos, 90 BPM; “levar para composição” cria já com tom, modo e escala da Teoria.
@@ -250,7 +250,7 @@ Aceite:
 | Persistência | Manter IndexedDB nativo (ADR-015): um projeto por vez, opcional; backup em um único JSON com projeto + `ViewState` + preferências. |
 | Fontes | Iosevka 400/500 em woff2, licença SIL OFL confirmada; Bravura via alphaTab; Fira Code/Fantasque apenas futuras. |
 | Nova composição | Sem diálogo: 4/4, 8 compassos, 90 BPM; “levar para composição” cria com tom, modo e escala da Teoria. |
-| Rótulo de seção no desenho | Um só rótulo na tela: a sobreposição do app. O marcador de seção nativo do alphaTab fica oculto (`NotationElement.EffectMarker`); a marca de ensaio continua no MusicXML exportado. |
+| Rótulo de seção no desenho | Um só texto na tela: o marcador de seção nativo do alphaTab (`NotationElement.EffectMarker`, maior e acima da pauta). A sobreposição do app desenha só o colchete. A marca de ensaio continua no MusicXML exportado. |
 | Troca de afinação/oitava | Alturas preservadas; posições manuais válidas permanecem; incompatíveis recalculadas pelo custo com aviso e desfazer; “manter casas” permanece como operação explícita separada. |
 | Spikes | S1 (alphaTab), S3 (áudio) e S4 (MuseScore 4) fechados; S2 (fontes offline) pendente (fontes já corretas no build, falta o PWA). |
 

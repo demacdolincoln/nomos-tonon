@@ -37,10 +37,11 @@
   (`<rehearsal>`) no MusicXML (P1) em `src/core/formats/musicxml.ts`, com teste; edição com
   tecla `R` (abre campo de texto no compasso selecionado; Enter salva, Esc cancela) em
   `src/ui/score/Composer.tsx`; atalho registrado em `src/ui/shared/shortcuts.ts`.
-  Duplicidade corrigida: a marca de ensaio do MusicXML também era desenhada pelo alphaTab
-  (texto verde, atrás da seleção) além da sobreposição. `configureNotation`
-  (`src/services/render/notation.ts`) oculta o marcador nativo (`NotationElement.EffectMarker`)
-  só no desenho; o MusicXML exportado não muda. Testes em `tests/core/notation.test.ts`.
+  Duplicidade corrigida: a marca de ensaio do MusicXML era desenhada duas vezes, pelo alphaTab
+  (marcador nativo, maior e acima da pauta) e pela sobreposição (texto pequeno atrás da pauta).
+  Fica o nativo; a sobreposição desenha só o colchete, com cor derivada do texto.
+  `configureNotation` (`src/services/render/notation.ts`) mantém `NotationElement.EffectMarker`
+  visível; o MusicXML exportado não muda. Testes em `tests/core/notation.test.ts`.
   Falta conferir no navegador (dois temas, três fundos).
 - **M0:** projeto React + TypeScript strict + Vite, `npm run check` e lint de pureza do núcleo;
   workflow GitHub Pages.

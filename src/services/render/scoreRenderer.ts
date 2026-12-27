@@ -69,7 +69,7 @@ export function createScoreRenderer(element: HTMLElement, callbacks: RendererCal
   settings.player.enableCursor = false;
   settings.player.enableElementHighlighting = false;
   settings.core.includeNoteBounds = true;
-  // o rótulo de seção é desenhado pela sobreposição; o marcador nativo ficaria duplicado
+  // o texto do rótulo de seção é o marcador nativo; a sobreposição desenha só o colchete
   configureNotation(settings);
   // fonte e soundfont ficam na raiz do site (copiados pelo plugin vite), não ao lado do pacote JS
   settings.core.fontDirectory = `${import.meta.env.BASE_URL}font/`;

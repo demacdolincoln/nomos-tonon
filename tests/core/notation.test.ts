@@ -11,22 +11,21 @@ const blank = (measures: number): Score => ({
   sections: [{ startMeasure: 0, endMeasure: 1, text: "Verso" }],
 } as unknown as Score);
 
-describe("notação do alphaTab (item 7.7)", () => {
-  it("esconde o marcador de seção nativo, porque o rótulo é desenhado pela sobreposição", () => {
+describe("rótulo de seção no alphaTab (item 7.7)", () => {
+  it("mantém visível o marcador de seção nativo: é ele que desenha o texto do rótulo", () => {
     const settings = new Settings();
-    expect(settings.notation.isNotationElementVisible(NotationElement.EffectMarker)).toBe(true);
     configureNotation(settings);
-    expect(settings.notation.isNotationElementVisible(NotationElement.EffectMarker)).toBe(false);
+    expect(settings.notation.isNotationElementVisible(NotationElement.EffectMarker)).toBe(true);
   });
 
-  it("não esconde outras marcações (andamento, cifras)", () => {
+  it("mantém visíveis as outras marcações (andamento, cifras)", () => {
     const settings = new Settings();
     configureNotation(settings);
     expect(settings.notation.isNotationElementVisible(NotationElement.EffectTempo)).toBe(true);
     expect(settings.notation.isNotationElementVisible(NotationElement.EffectChordNames)).toBe(true);
   });
 
-  it("não altera o MusicXML: a marca de ensaio continua exportada e o alphaTab a lê como seção", () => {
+  it("a marca de ensaio exportada é lida pelo alphaTab como seção, que vira o texto do rótulo", () => {
     const xml = exportMusicXml(blank(2));
     expect(xml).toContain("<rehearsal>Verso</rehearsal>");
     const settings = new Settings();
