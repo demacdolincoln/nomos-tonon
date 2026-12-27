@@ -89,6 +89,13 @@
   `scoreBackground` criado em `src/state/`; seleção, tema, fundo e afinação movidos de
   `localStorage` para stores IndexedDB em `src/state/`; `localStorage` removido de estado
   visual; `npm run check` passa (19 arquivos, 82 testes).
+- **Item 2.8 (Persistência):** banco IndexedDB único (`src/services/storage/db.ts`) que cria
+  todos os stores (`projects`, `viewState`, `preferencesState`, `selectionState`) em um único
+  `onupgradeneeded`, corrigindo o bug em que `services/storage` e `state/useStore` abriam o
+  mesmo banco v1 e cada um criava só seu próprio store. `ViewState` e preferências são
+  persistidos e restaurados coerentemente; `useSavedProject` e `ThemeSelect` preservam
+  afinação, capo e tema do usuário em vez de sobrescrever com valores fixos. Testes em
+  `tests/core/db.test.ts`. `npm run check` passa (27 arquivos, 117 testes).
 
 ## Dívidas e desvios registrados
 
