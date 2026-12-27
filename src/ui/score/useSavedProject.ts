@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useStore } from "../../state";
 import { projects } from "../../services/storage";
 import type { Loaded } from "./Composer";
+import type { Preferences } from "../../state/preferencesStore";
 
 // O store de preferências substitui o localStorage "salvar-projeto"
 
@@ -11,7 +12,7 @@ export function useSavedProject(file: Loaded | null, setFile: (f: Loaded) => voi
   const [error, setError] = useState(false);
   const [ready, setReady] = useState(false);
 
-  // Carrega estado salvo ao montar
+  // Carrega estado salvo ao montar (preferências já são lidas pelo useStore)
   useEffect(() => {
     setState(prefs !== null);
   }, [prefs]);
@@ -36,12 +37,13 @@ export function useSavedProject(file: Loaded | null, setFile: (f: Loaded) => voi
   const toggle = (on: boolean) => {
     setState(on);
     setError(false);
-    // Atualiza preferências em IndexedDB
+    // Atualiza preferências em IndexedDB preservando as escolhas do usuário
+    // (tema, afinação e capo) e só alterando o que o interruptor controla.
+    const current = (prefs as Preferences | undefined) ?? { theme: "sistema", scoreBackground: null, tuningName: "Padrão", capo: 0 };
     setPrefs({
-      theme: on ? "claro" : "sistema",
-      scoreBackground: on ? "light" : null,
-      tuningName: "Padrão",
-      capo: 0,
+      ...current,
+      theme: on ? current.theme : "sistema",
+      scoreBackground: on ? current.scoreBackground ?? "light" : null,
     });
     if (!on) projects.clear().catch(() => {/* fail */});
   };

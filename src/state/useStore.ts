@@ -1,61 +1,16 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { del, get, put } from "../services/storage/db";
 
 export type StoreKey = "viewState" | "selectionState" | "preferencesState";
-
-async function getFromIndexedDB(key: StoreKey): Promise<unknown> {
-  return new Promise((resolve) => {
-    const open = indexedDB.open("nomos-tonon", 1);
-    open.onupgradeneeded = () => {
-      const db = open.result;
-      if (key === "viewState" && !db.objectStoreNames.contains("viewState"))
-        db.createObjectStore("viewState");
-      if (key === "selectionState" && !db.objectStoreNames.contains("selectionState"))
-        db.createObjectStore("selectionState");
-      if (key === "preferencesState" && !db.objectStoreNames.contains("preferencesState"))
-        db.createObjectStore("preferencesState");
-    };
-    open.onsuccess = () => {
-      const db = open.result;
-      if (db.objectStoreNames.contains(key)) {
-        const tx = db.transaction(key, "readonly");
-        const req = tx.objectStore(key).get("atual");
-        req.onsuccess = () => resolve(req.result);
-        tx.oncomplete = () => db.close();
-      } else {
-        resolve(null);
-        db.close();
-      }
-    };
-    open.onerror = () => { resolve(null); open.result.close(); };
-  });
-}
-
-async function saveToIndexedDB(key: StoreKey, value: unknown) {
-  return new Promise((resolve, reject) => {
-    const open = indexedDB.open("nomos-tonon", 1);
-    open.onupgradeneeded = () => {
-      const db = open.result;
-      if (key === "viewState" && !db.objectStoreNames.contains("viewState")) db.createObjectStore("viewState");
-      if (key === "selectionState" && !db.objectStoreNames.contains("selectionState")) db.createObjectStore("selectionState");
-      if (key === "preferencesState" && !db.objectStoreNames.contains("preferencesState")) db.createObjectStore("preferencesState");
-    };
-    open.onsuccess = () => {
-      const db = open.result;
-      if (db.objectStoreNames.contains(key)) {
-        const tx = db.transaction(key, "readwrite");
-        tx.objectStore(key).put(value, "atual");
-        tx.oncomplete = () => { resolve(undefined); db.close(); };
-        tx.onerror = () => { reject(tx.error); db.close(); };
-      } else { resolve(undefined); db.close(); }
-    };
-    open.onerror = () => { reject(open.error); open.result.close(); };
-  });
-}
 
 /**
  * React hook que lê do IndexedDB ao montar e fornece um setter estável.
  * O valor inicial é carregado uma vez; o `set` é estável (useCallback),
  * evitando loops infinitos em useEffect que dependem dele.
+ *
+ * Todos os stores usam a conexão única de IndexedDB em src/services/storage/db,
+ * que cria todos os object stores (projects, viewState, preferencesState,
+ * selectionState) em um único onupgradeneeded.
  */
 export function useStore(key: StoreKey) {
   const [value, setValue] = useState<unknown>(undefined);
@@ -65,7 +20,7 @@ export function useStore(key: StoreKey) {
   useEffect(() => {
     if (loaded.current) return;
     loaded.current = true;
-    getFromIndexedDB(key).then((val) => {
+    get<unknown>(key, "atual").then((val) => {
       setValue(val);
     });
   }, [key]);
@@ -73,8 +28,13 @@ export function useStore(key: StoreKey) {
   // Setter estável: mesma referência de função entre renders
   const set = useCallback(async (newValue: unknown) => {
     setValue(newValue);
-    await saveToIndexedDB(key, newValue);
+    await put(key, "atual", newValue);
   }, [key]);
 
-  return { value, set };
+  const remove = useCallback(async () => {
+    setValue(undefined);
+    await del(key, "atual");
+  }, [key]);
+
+  return { value, set, remove };
 }
