@@ -263,6 +263,9 @@ export function Composer({ file, onLoad, saving, onNewBlank }: Props) {
   const addedCount = (file?.added?.length ?? 0) + (file?.removed?.length ?? 0);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      // Não tratar atalhos globais quando o foco está num campo de texto
+      if ((e.target as HTMLElement).closest("input, textarea, select")) return;
+
       if (e.code === "Escape") { setSelection([]); setNote(null); }
       if (e.ctrlKey && e.code === "KeyZ") {
         e.preventDefault();
