@@ -94,8 +94,15 @@
   `onupgradeneeded`, corrigindo o bug em que `services/storage` e `state/useStore` abriam o
   mesmo banco v1 e cada um criava só seu próprio store. `ViewState` e preferências são
   persistidos e restaurados coerentemente; `useSavedProject` e `ThemeSelect` preservam
-  afinação, capo e tema do usuário em vez de sobrescrever com valores fixos. Testes em
-  `tests/core/db.test.ts`. `npm run check` passa (27 arquivos, 117 testes).
+  afinação, capo e tema do usuário em vez de sobrescrever com valores fixos.
+- **Correções do item 2.8:** a conexão compartilhada do IndexedDB não é mais fechada a cada
+  transação (o que causava `InvalidStateError: database connection is closing` e loop de
+  erros), e é reaberta se o navegador a fechar; `ThemeSelect` não grava mais preferências
+  dentro do efeito de tema (loop infinito) e persiste apenas o tema via
+  `updatePreferences` (merge), preservando os demais campos; o interruptor "salvar no
+  navegador" usa o campo explícito `Preferences.savingEnabled`, então pode ser desligado.
+  Testes em `tests/core/db.test.ts` (mock com semântica real de `close`) e
+  `tests/core/preferences.test.ts`. `npm run check` passa (28 arquivos, 121 testes).
 
 ## Dívidas e desvios registrados
 

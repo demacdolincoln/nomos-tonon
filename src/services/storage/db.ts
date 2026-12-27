@@ -31,7 +31,15 @@ function openDb(): Promise<IDBDatabase> {
         }
       }
     };
-    request.onsuccess = () => resolve(request.result);
+    request.onsuccess = () => {
+      const db = request.result;
+      // Se o navegador fechar a conexão (ex.: limpeza de dados/versão),
+      // descarta o cache para que a próxima operação reabra o banco.
+      const reset = () => { if (dbPromise) dbPromise = null; };
+      db.onclose = reset;
+      db.onversionchange = () => { db.close(); reset(); };
+      resolve(db);
+    };
     request.onerror = () => { dbPromise = null; reject(request.error); };
   });
   return dbPromise;
@@ -43,8 +51,8 @@ export function get<T>(store: StoreName, key: string): Promise<T | undefined> {
     const tx = db.transaction(store, "readonly");
     const req = tx.objectStore(store).get(key);
     req.onsuccess = () => resolve(req.result as T | undefined);
-    tx.oncomplete = () => db.close();
     tx.onerror = () => reject(tx.error);
+    tx.onabort = () => reject(tx.error);
   }));
 }
 
@@ -53,8 +61,9 @@ export function put<T>(store: StoreName, key: string, value: T): Promise<void> {
   return openDb().then((db) => new Promise<void>((resolve, reject) => {
     const tx = db.transaction(store, "readwrite");
     tx.objectStore(store).put(value, key);
-    tx.oncomplete = () => { resolve(undefined); db.close(); };
+    tx.oncomplete = () => resolve(undefined);
     tx.onerror = () => reject(tx.error);
+    tx.onabort = () => reject(tx.error);
   }));
 }
 
@@ -63,7 +72,8 @@ export function del(store: StoreName, key: string): Promise<void> {
   return openDb().then((db) => new Promise<void>((resolve, reject) => {
     const tx = db.transaction(store, "readwrite");
     tx.objectStore(store).delete(key);
-    tx.oncomplete = () => { resolve(undefined); db.close(); };
+    tx.oncomplete = () => resolve(undefined);
     tx.onerror = () => reject(tx.error);
+    tx.onabort = () => reject(tx.error);
   }));
 }

@@ -34,6 +34,7 @@ function mockIndexedDB() {
   const stores = new Map<string, Map<string, unknown>>();
 
   const storeNames: string[] = [];
+  let closed = false;
   const db: MockDB = {
     objectStoreNames: {
       contains: (name: string) => storeNames.includes(name),
@@ -44,6 +45,11 @@ function mockIndexedDB() {
     },
     transaction: (storeName: string, _mode: string): MockTransaction => {
       void _mode;
+      if (closed) {
+        const err = new Error("The database connection is closing.");
+        err.name = "InvalidStateError";
+        throw err;
+      }
       const store = stores.get(storeName)!;
       const tx: MockTransaction = {
         objectStore: () => ({
@@ -61,7 +67,7 @@ function mockIndexedDB() {
       Promise.resolve().then(() => { if (tx.oncomplete) tx.oncomplete(); });
       return tx;
     },
-    close: () => {},
+    close: () => { closed = true; },
   };
 
   const request: MockRequest = {
