@@ -40,5 +40,6 @@ export function createBlankScore({
     tempos: [{ tick: 0, bpm }],
     tracks: [track],
     sections: [],
+    annotations: [],
   };
 }

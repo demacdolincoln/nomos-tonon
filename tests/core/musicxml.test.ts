@@ -7,6 +7,7 @@ const note = (start: number, duration: number, pitch: number, extra: Partial<Not
 const score = (notes: Note[], measures = 1): Score => ({
   measures: Array.from({ length: measures }, (_, i) => ({ start: i * 1920, duration: 1920, timeSignature: [4, 4] })),
   tempos: [{ tick: 0, bpm: 82 }], keyHint: { fifths: -2, minor: true }, sections: [],
+  annotations: [],
   tracks: [{ name: "A & B\u0000", capo: 0, tuning: { name: "Padrão", strings: [40, 45, 50, 55, 59, 64] }, notes }],
 });
 /** Soma das durações de cada voz em cada compasso e pauta. */

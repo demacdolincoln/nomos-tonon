@@ -102,7 +102,7 @@ Aceite:
 
 - **2.1 `Score` e invariantes** — **Feito.** `Measure`, `Track`, `Tuning`, `Note`, `tempos`, `keyHint`, `sections`; PPQ 480; C4 = 60; `assertValidScore`.
 - **2.2 `ViewState` e estado separado** — **Parcial.** `src/state/` existe (fundo, seleção, preferências); as quebras de linha passaram a ser por projeto (`Project.lineBreaksAfter`, ADR-010). Falta verificar a persistência dos stores de `src/state/` (ver 14.4) e criar `Annotation` (2.3).
-- **2.3 Cifras/anotações (`Annotation`)** — **Pendente.** Definir campos e persistência em `Score`; exportar no MusicXML.
+- **2.3 Cifras/anotações (`Annotation`)** — **Feito.** Tipo `Annotation` (`measure`, `tick`, `text`) adicionado a `Score`; exportação no MusicXML como `<direction><words>` acima da pauta; coberto por teste.
 - **2.4 Importação MIDI** — **Feito.** Formatos 0/1, PPQ, tempos, compassos, armadura, até duas vozes heurísticas, avisos e `ImportError` tipado (ADR-014).
 - **2.5 Quantização MIDI** — **Pendente.** Padrão 1/16 (120 ticks), decidido em P8.
 - **2.6 Importação GP3–GP5** — **Pendente.** ADR-002; importar trilhas/notas/afinação/capo por trilha; avisos de efeitos ignorados; versão não suportada devolve `ImportError`. Incluir helper de afinações (Padrão, Drop D, DADGAD, personalizada).
@@ -256,7 +256,6 @@ Aceite:
 
 ### 14.4 Desvios registrados (dívida)
 
-- `Annotation` ainda não existe no código (2.3).
 - Dois módulos abrem o IndexedDB `nomos-tonon` v1 e cada um só cria o próprio object store no `onupgradeneeded` (`services/storage` e `state/useStore`); quem abrir primeiro pode deixar o outro sem store e o fundo/preferências não persistirem. A verificar.
 - Desfazer/refazer: o efeito que reinicia o histórico depende de `file` e dispara a cada `commit`; provável histórico perdido a cada edição. A verificar e corrigir com teste.
 - `Delete`/`Backspace`/`Ctrl+Z`/`Ctrl+Enter` não ignoram o foco em `input`/`select`.

@@ -120,6 +120,7 @@ function read(data: Uint8Array): { score: Score; warnings: ImportWarning[] } {
       ...(keyHint && { keyHint }),
       tracks,
       sections: [],
+      annotations: [],
     },
     warnings,
   };

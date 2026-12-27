@@ -7,7 +7,7 @@ function memory(): Backend {
 }
 const project: Project = {
   name: "a.mid", octave: "uma abaixo", tuning: "Padrão", edits: { "0-1": { string: 2, fret: 5 } },
-  score: { measures: [], tempos: [], tracks: [], sections: [] },
+  score: { measures: [], tempos: [], tracks: [], sections: [], annotations: [] },
 };
 
 describe("projeto salvo", () => {
