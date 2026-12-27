@@ -115,3 +115,79 @@ line.edge { fill: none; }
 .scoreOutOfScale { position: absolute; box-sizing: border-box; border: 2px dashed var(--color-warn); border-radius: 3px; pointer-events: none; }
 .scoreOutOfScaleAccident { position: absolute; font-size: 10px; line-height: 1; color: var(--color-warn); pointer-events: none; }
 .scorePicked { position: absolute; box-sizing: border-box; z-index: 4; border: 2px dashed var(--color-accent); border-radius: 3px; }
+
+/* Botão de ícone da barra superior (ex.: teclado de atalhos) */
+.iconButton {
+  background: none;
+  border: 0;
+  color: inherit;
+  cursor: pointer;
+  padding: 2px;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.iconButton:hover { color: var(--color-accent); }
+
+/* Tela de ajuda de atalhos */
+.helpOverlay {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.45);
+  backdrop-filter: blur(2px);
+}
+.helpPanel {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+  width: min(640px, 92vw);
+  max-height: 85vh;
+  overflow: auto;
+  padding: 14px 16px;
+  position: relative;
+  color: var(--color-text);
+  font-size: var(--text-sm);
+  line-height: 1.5;
+}
+.helpTitle {
+  margin: 0 0 12px 0;
+  font-size: var(--text-lg);
+  font-weight: 500;
+  color: var(--color-text);
+}
+.helpClose {
+  position: absolute;
+  top: 8px;
+  right: 10px;
+  background: none;
+  border: 0;
+  color: var(--color-text-muted);
+  font-size: var(--text-lg);
+  cursor: pointer;
+  line-height: 1;
+}
+.helpClose:hover { color: var(--color-text); }
+.helpSection { margin-bottom: 14px; }
+.helpSection:last-child { margin-bottom: 0; }
+.helpModeTitle {
+  margin: 0 0 6px 0;
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+.helpTable { width: 100%; border-collapse: collapse; }
+.helpTable td { padding: 4px 6px; border-bottom: 1px solid var(--color-border); vertical-align: top; }
+.helpKey {
+  text-align: right;
+  width: 34%;
+  color: var(--color-accent);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.helpAction { color: var(--color-text-2); }
