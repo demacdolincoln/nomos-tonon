@@ -84,6 +84,8 @@ export function Composer({ file, onLoad, saving, onNewBlank }: Props) {
   };
   const [selection, setSelection] = useState<SelectionItem[]>([]);
   const selected = useMemo(() => measuresOf(selection), [selection]);
+  /** Rótulo de seção em edição (tecla R): compasso e texto digitado. */
+  const [labelEditing, setLabelEditing] = useState<{ measure: number; text: string } | null>(null);
   const [speed, setSpeed] = useState<Speed>("100%");
   const [playing, setPlaying] = useState(false);
   /** Histórico de estados para desfazer/refazer (item 7.9). */
@@ -91,6 +93,7 @@ export function Composer({ file, onLoad, saving, onNewBlank }: Props) {
   const [historyIndex, setHistoryIndex] = useState(0);
   const isHistoryAction = useRef(false);
   const scoreRef = useRef<ScoreActions>(null);
+  const labelInputRef = useRef<HTMLInputElement>(null);
   const score = file?.result.ok ? file.result.score : null;
   const measureCount = score?.measures.length ?? 0;
   const lineBreaksAfter = useMemo(
@@ -196,10 +199,29 @@ export function Composer({ file, onLoad, saving, onNewBlank }: Props) {
     applyNotes((notes) => editNote(notes, note, { duration }));
   };
 
+  const selectionLabel = () => selected.length ? `Seleção: compassos ${[...selected].sort((a, b) => a - b).map((i) => i + 1).join(", ")}. ` : "";
+
   /** Liga ou desliga a quebra de linha após o compasso (por projeto, fora do histórico, nunca exportada). */
   const toggleLineBreak = (measure: number) => {
     if (!file) return;
     onLoad({ ...file, lineBreaksAfter: toggleBreak(lineBreaksAfter, measure, measureCount) });
+  };
+
+  /** Edita (ou cria) o rótulo de seção que começa num compasso. Texto vazio remove o rótulo. */
+  const setSectionLabel = (measure: number, text: string) => {
+    if (!file || !file.result.ok) return;
+    const trimmed = text.trim();
+    const newSections = score!.sections.filter((s) => s.startMeasure !== measure);
+    if (trimmed) {
+      newSections.push({ startMeasure: measure, endMeasure: measure, text: trimmed });
+      newSections.sort((a, b) => a.startMeasure - b.startMeasure);
+    }
+    const next: Loaded = {
+      ...file,
+      result: { ok: true, score: { ...score!, sections: newSections }, warnings: file.result.warnings },
+    };
+    commit(next);
+    setLabelEditing(null);
   };
 
   // Reseta o histórico quando um projeto/arquivo novo é carregado de fora
@@ -258,6 +280,15 @@ export function Composer({ file, onLoad, saving, onNewBlank }: Props) {
         if (m !== null) toggleLineBreak(m);
         return;
       }
+      if (!e.ctrlKey && !e.shiftKey && !e.altKey && e.code === "KeyR") {
+        e.preventDefault();
+        if (labelEditing) return;
+        const m = singleMeasure(selection);
+        if (m === null) return;
+        const existing = score?.sections.find((s) => s.startMeasure === m);
+        setLabelEditing({ measure: m, text: existing?.text ?? "" });
+        return;
+      }
       if (e.ctrlKey && (e.code === "ArrowUp" || e.code === "ArrowDown")) {
         e.preventDefault();
         shiftCurrentOctave(e.code === "ArrowUp" ? 12 : -12);
@@ -276,6 +307,12 @@ export function Composer({ file, onLoad, saving, onNewBlank }: Props) {
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   });
+
+  // Foca o input ao abrir a edição do rótulo.
+  useEffect(() => {
+    if (!labelEditing) return;
+    labelInputRef.current?.focus();
+  }, [labelEditing]);
 
   return (
     <section className={css.card}>
@@ -316,7 +353,25 @@ export function Composer({ file, onLoad, saving, onNewBlank }: Props) {
           {file && selected.length === 1 && !note && (
             <button type="button" onClick={() => addNoteToMeasure(selected[0]!)} aria-label="adicionar nota no compasso">+ nota</button>
           )}
-          <p className={css.legend}>{selected.length ? `Seleção: compassos ${[...selected].sort((a, b) => a - b).map((i) => i + 1).join(", ")}. ` : ""}Clique num compasso; Shift+clique seleciona notas, pausas e compassos individualmente; Esc limpa.</p>
+          <p className={css.legend}>{selectionLabel()}Clique num compasso; Shift+clique seleciona notas, pausas e compassos individualmente; Esc limpa.</p>
+          {labelEditing && (
+            <div className={css.group}>
+              <label>Rótulo (compasso {labelEditing.measure + 1}):</label>
+              <input
+                ref={labelInputRef}
+                className={css.input}
+                value={labelEditing.text}
+                onChange={(e) => setLabelEditing({ ...labelEditing, text: e.target.value })}
+                onKeyDown={(e) => {
+                  if (e.code === "Enter") { e.preventDefault(); setSectionLabel(labelEditing.measure, labelEditing.text); }
+                  if (e.code === "Escape") { e.preventDefault(); setLabelEditing(null); }
+                }}
+                aria-label={`Rótulo do compasso ${labelEditing.measure + 1}`}
+              />
+              <button type="button" onClick={() => setSectionLabel(labelEditing.measure, labelEditing.text)}>OK</button>
+              <button type="button" onClick={() => setLabelEditing(null)}>Cancelar</button>
+            </div>
+          )}
           {file && addedCount > 0 && <button type="button" onClick={() => onLoad({ ...file, added: [], removed: [] })}>desfazer todos os baixos</button>}
           <div className={css.picker}>
             {!current ? <span>Clique numa nota da pauta ou da tablatura para escolher a corda (↑ ↓ trocam).</span> : (<>
