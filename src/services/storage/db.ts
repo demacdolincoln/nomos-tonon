@@ -11,7 +11,10 @@
  */
 
 const DB_NAME = "nomos-tonon";
-const DB_VERSION = 1;
+// v2: bancos criados pela versão anterior (v1) podem ter só um dos stores
+// (projects OU viewState); subir a versão dispara onupgradeneeded neles e
+// cria os stores que faltam.
+const DB_VERSION = 2;
 
 /** Todos os object stores do aplicativo, criados de uma só vez. */
 const STORES = ["projects", "viewState", "preferencesState", "selectionState"] as const;

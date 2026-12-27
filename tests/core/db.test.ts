@@ -89,7 +89,7 @@ function mockIndexedDB() {
     open: open as unknown as (...args: unknown[]) => unknown,
   };
 
-  return { stores };
+  return { stores, open };
 }
 
 async function putAndRun(store: StoreName, key: string, value: unknown) {
@@ -121,7 +121,7 @@ describe("banco compartilhado IndexedDB (item 2.8)", () => {
   });
 
   it("cria todos os stores (projects, viewState, preferencesState, selectionState) em um único onupgradeneeded", async () => {
-    const { stores } = mockIndexedDB();
+    const { stores, open } = mockIndexedDB();
 
     await putAndRun("projects", "atual", {
       version: 1,
@@ -133,6 +133,10 @@ describe("banco compartilhado IndexedDB (item 2.8)", () => {
         edits: {},
       },
     });
+
+    // Versão >= 2 garante upgrade de bancos v1 antigos (que tinham só um store)
+    expect(open).toHaveBeenCalledWith("nomos-tonon", expect.any(Number));
+    expect(open.mock.calls[0]![1] as number).toBeGreaterThanOrEqual(2);
 
     // Todos os quatro stores devem existir
     for (const store of STORES) {
