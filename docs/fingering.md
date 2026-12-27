@@ -50,3 +50,13 @@ Limitações: não considera dedos, notas ainda soando nem ligados. Os pesos sã
 ## Notas repetidas (P7)
 
 Sem preferência fixa por corda mais aguda ou mais grave: o custo decide. A fórmula exata desse custo será definida e aprovada em tarefa própria antes de codificar.
+
+## Dificuldade por compasso (item 7.12)
+
+Calculada sobre as posições já sugeridas ou manuais (notas sem corda/casa são ignoradas):
+
+- **span:** maior diferença entre a menor e a maior casa pressionada num mesmo ataque;
+- **saltos de mão:** soma das distâncias entre a menor casa pressionada de ataques consecutivos;
+- **trocas de corda:** número de vezes em que o conjunto de cordas atacadas muda entre ataques consecutivos.
+
+Pontuação inicial = `1,5 × span + 0,5 × saltos + 0,5 × trocas de corda`; até 4,5 é **Baixa**, até 7 é **Média**, acima disso é **Alta**. Pesos e limiares iniciais, a validar.

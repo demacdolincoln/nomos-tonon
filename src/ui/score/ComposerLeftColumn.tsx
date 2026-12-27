@@ -163,7 +163,7 @@ export function ComposerLeftColumn({
       ? { tonic: tip.tonic, mode: tip.mode, reason: tip.reason }
       : null;
   const hintChordShape = hintChord
-    ? chordShapes(tuning.strings, hintChord.tones[0] ?? 0, /(m|°|\+)7?$/.exec(hintChord.name)?.[1] ?? "")[0]
+    ? chordShapes(tuning.strings, hintChord.tones[0] ?? 0, /(m|°|\+)7?$/.exec(hintChord.name)?.[1] ?? "", capo)[0]
     : null;
 
   const measure = score.measures[0];

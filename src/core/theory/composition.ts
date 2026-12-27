@@ -7,7 +7,7 @@
  */
 import type { Note } from "../model/score";
 import { borrowedChords } from "./harmony";
-import { buildScale, diatonicChords, MODES, type Mode } from "./theory";
+import { buildScale, diatonicChords, noteName, MODES, type Mode } from "./theory";
 
 export interface KeyChoice {
   tonic: number;
@@ -132,4 +132,71 @@ export function nextChordSuggestions(
     result.push({ name: borrowed.name, tones: borrowed.tones, reason: "empréstimo modal" });
   }
   return result;
+}
+
+export interface NoteScaleInfo {
+  /** Nome da nota com oitava, ex.: "F 4". */
+  name: string;
+  inScale: boolean;
+  /** Quando fora da escala, a nota do tom com a mesma letra (ou vizinha cromática). */
+  scaleUses?: string;
+}
+
+/** Nome da nota com oitava e, se fora da escala do tom, qual nota o tom usa. */
+export function noteScaleInfo(pitch: number, tonic: number, mode: Mode): NoteScaleInfo {
+  const pc = ((pitch % 12) + 12) % 12;
+  const name = noteName(pc, tonic, mode);
+  const octave = Math.floor(pitch / 12) - 1;
+  const label = `${name} ${octave}`;
+  const scale = buildScale(tonic, mode);
+  if (scale.includes(pc)) return { name: label, inScale: true };
+  const scaleNames = scale.map((p) => noteName(p, tonic, mode));
+  const sameLetter = scaleNames.find((n) => n[0] === name[0]);
+  const neighbor = [(pc + 1) % 12, (pc + 11) % 12].find((p) => scale.includes(p));
+  const scaleUses = sameLetter ?? (neighbor !== undefined ? noteName(neighbor, tonic, mode) : undefined);
+  return scaleUses === undefined
+    ? { name: label, inScale: false }
+    : { name: label, inScale: false, scaleUses };
+}
+
+export interface MeasureDifficulty {
+  /** Maior extensão da mão (diferença entre a maior e a menor casa pressionada) entre ataques. */
+  span: number;
+  /** Soma dos deslocamentos de mão entre ataques consecutivos (em casas). */
+  jumps: number;
+  /** Trocas do conjunto de cordas entre ataques consecutivos. */
+  stringChanges: number;
+  level: "Baixa" | "Média" | "Alta";
+}
+
+/** Dificuldade resumida de um compasso a partir das posições já sugeridas/manuais. */
+export function measureDifficulty(notes: readonly Note[]): MeasureDifficulty {
+  const groups = new Map<number, Note[]>();
+  for (const n of notes) {
+    if (n.string === undefined || n.fret === undefined) continue;
+    const group = groups.get(n.start) ?? [];
+    group.push(n);
+    groups.set(n.start, group);
+  }
+  const ordered = [...groups.entries()].sort(([a], [b]) => a - b).map(([, g]) => g);
+  let span = 0;
+  let jumps = 0;
+  let stringChanges = 0;
+  let previousHand: number | null = null;
+  let previousStrings = "";
+  for (const group of ordered) {
+    const pressed = group.map((n) => n.fret!).filter((f) => f > 0);
+    if (pressed.length > 0) span = Math.max(span, Math.max(...pressed) - Math.min(...pressed));
+    const hand = pressed.length > 0 ? Math.min(...pressed) : null;
+    if (hand !== null) {
+      if (previousHand !== null) jumps += Math.abs(hand - previousHand);
+      previousHand = hand;
+    }
+    const strings = [...new Set(group.map((n) => n.string!))].sort((a, b) => a - b).join(",");
+    if (previousStrings && strings !== previousStrings) stringChanges += 1;
+    previousStrings = strings;
+  }
+  const score = span * 1.5 + jumps * 0.5 + stringChanges * 0.5;
+  const level = score <= 4.5 ? "Baixa" : score <= 7 ? "Média" : "Alta";
+  return { span, jumps, stringChanges, level };
 }

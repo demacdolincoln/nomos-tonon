@@ -28,6 +28,7 @@ describe("formas", () => {
     expect(form(0, "", "A")).toEqual([-1, 3, 5, 5, 5, 3]);
     expect(form(9, "", "D")).toEqual([-1, -1, 7, 9, 10, 9]);
     expect(form(4, "", "E", [38, ...STANDARD.slice(1)])).toEqual([2, 2, 2, 1, 0, 0]);
+    expect(chordShapes(STANDARD, 2, "", 2).find((s) => s.name === "A")?.frets).toEqual([-1, 3, 5, 5, 5, 3]);
   });
   it("aumentado não tem forma", () => expect(chordShapes(STANDARD, 0, "+")).toEqual([]));
 });

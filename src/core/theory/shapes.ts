@@ -8,13 +8,13 @@ const SHAPES: Record<string, [string, number, (number | null)[]][]> = {
   "°": [["D", 2, [x, x, 0, -2, -3, -2]]],
 };
 
-export function chordShapes(tuning: readonly number[], root: number, quality: string) {
+export function chordShapes(tuning: readonly number[], root: number, quality: string, capo = 0) {
   return (SHAPES[quality] ?? []).map(([name, openPc, offsets]) => {
     let n = (root - openPc + 12) % 12;
     if (quality === "°" && n < 4) n += 12;
     const frets = offsets.map((offset, i) => {
       if (offset === null) return -1;
-      const fret = (STANDARD[i] ?? 0) + n + offset - (tuning[i] ?? 0);
+      const fret = (STANDARD[i] ?? 0) + n + offset - (tuning[i] ?? 0) - capo;
       return fret < 0 || fret > 15 ? -1 : fret;
     });
     return { name, frets };
