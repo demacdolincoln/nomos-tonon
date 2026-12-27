@@ -1,32 +1,31 @@
 import { useEffect, useState } from "react";
-import { useStore } from "../../state";
 import { OptionGroup } from "../shared/OptionGroup";
-
-type Theme = "sistema" | "claro" | "escuro";
+import { loadPreferences, updatePreferences, type Theme } from "../../state/preferencesStore";
 
 export function ThemeSelect() {
-  const { value: savedPrefs, set: setPrefs } = useStore("preferencesState");
   const [state, setState] = useState<Theme>("sistema");
 
-  // Lê o tema das preferências em IndexedDB ao montar (setPrefs é estável)
+  // Lê o tema salvo uma única vez ao montar.
   useEffect(() => {
-    const prefs = savedPrefs as { theme?: "sistema" | "claro" | "escuro" } | undefined;
-    const t = prefs ? (prefs.theme === "sistema" ? "sistema" : prefs.theme ?? "sistema") : "sistema";
-    setState(t);
-  }, [savedPrefs]);
+    let active = true;
+    loadPreferences()
+      .then((prefs) => { if (active) setState(prefs.theme); })
+      .catch(() => {/* mantém o padrão */});
+    return () => { active = false; };
+  }, []);
 
+  // Aplica o tema ao documento. Não grava nada aqui (evita loop).
   useEffect(() => {
     const root = document.documentElement;
     if (state === "sistema") root.removeAttribute("data-theme");
     else root.setAttribute("data-theme", state === "claro" ? "light" : "dark");
-    // Persiste em IndexedDB
-    setPrefs({
-      theme: state,
-      scoreBackground: null,
-      tuningName: "Padrão",
-      capo: 0,
-    });
-  }, [state, setPrefs]);
+  }, [state]);
 
-  return <OptionGroup label="tema" options={["sistema", "claro", "escuro"]} value={state} onChange={setState} />;
+  const changeTheme = (theme: Theme) => {
+    setState(theme);
+    // Persiste só o tema, preservando afinação, capo e "salvar no navegador".
+    void updatePreferences({ theme });
+  };
+
+  return <OptionGroup label="tema" options={["sistema", "claro", "escuro"]} value={state} onChange={changeTheme} />;
 }
