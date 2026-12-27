@@ -17,8 +17,10 @@
   confirmação de IndexedDB nativo e backup em um JSON (projeto + `ViewState` + preferências);
   008 fechado com a migração da interação e do áudio da Composição para o alphaTab e a
   aposentadoria da tablatura própria.
-- **Verificação atual (2026-12-26):** `npm run check` passa (22 arquivos, 100 testes; `tsc`,
-  ESLint e Vitest) e `npm run build` gera o bundle.
+- **Verificação atual (2026-12-26):** `npm run check` passa (23 arquivos, 106 testes; `tsc`,
+  ESLint e Vitest) e `npm run build` gera o bundle. PR #28 (itens 6.3 e 7.8) verificado no
+  navegador: seleção de compassos visível nos três fundos e dois temas; `Ctrl+Enter` quebra a
+  linha após o compasso selecionado e persiste ao recarregar.
 - **Item 7.10 — Nova composição (Fase 2 / M10):** nova composição em branco sem diálogo com
   padrões 4/4, 8 compassos e 90 BPM (`src/core/model/blank.ts` com teste); “levar tom, modo e
   escala para a composição” cria já com `keyHint` (armadura) e `minor` do tom/modo da Teoria
@@ -122,7 +124,7 @@
 | 2026-12-25 | alphaTab: seleção, clique em nota, reprodução, pausa/retomada e andamento (Chromium) | OK em MIDI sintético de 4 compassos/2 vozes: seleção 1,3 pula o compasso 2; clique acha a nota (corda/casa); Esc limpa; 50% toca; sem erros no console |
 | 2026-12-25 | alphaTab: seleção de elementos individuais e cores de voz (Chromium) | OK: `Shift+clique` alterna nota/pausa/compasso com retângulos próprios; seleção de compasso cobre só a linha do compasso (não a pauta inteira); cor de seleção visível (sem opacidade fraca); linha "baixo"/BassPanel removida |
 | 2026-12-25 | alphaTab: destaque de seleção e reprodução nos três fundos (Chromium) | OK: seleção em azul mais forte; reprodução em âmbar no compasso em execução (só na linha da pauta, borda superior mais espessa) e anel nas notas ativas da pauta/tablatura; sem linha vertical; pausa limpa o destaque e retomada o repõe; rolagem automática mantida; sem cursor/highlight nativos do alphaTab |
-| 2026-12-26 | Sobreposição (seleção, quebras de linha) em `npm run dev` com StrictMode, MIDI com armadura (sem aviso de `key`) | **não realizada** — correção feita sem navegador; a conferir nos três fundos e dois temas |
+| 2026-12-26 | PR #28 — sobreposição (seleção, quebras de linha) em `npm run dev` com StrictMode, MIDI com armadura (sem aviso de `key`) | OK: seleção de compassos visível na pauta nos três fundos (claro/papel/escuro) e nos dois temas (claro/escuro); `Ctrl+Enter` com um compasso selecionado quebra a linha após ele e persiste ao recarregar; sem aviso de `key` no console |
 | — | MuseScore Mobile | não realizada |
 | — | PWA em modo avião | não realizada |
 | — | Escuta em celular | não realizada |
