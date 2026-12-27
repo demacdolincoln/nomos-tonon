@@ -29,8 +29,8 @@ export function useSavedProject(file: Loaded | null, setFile: (f: Loaded) => voi
   // Grava o projeto a cada mudança, se ativado
   useEffect(() => {
     if (!ready || !state || !file?.result.ok) return;
-    const { name, octave, tuning, edits, track, added, removed, result } = file;
-    projects.save({ name, octave, tuning, edits, track, added, removed, score: result.score }).then(() => setError(false)).catch(() => setError(true));
+    const { name, octave, tuning, edits, track, added, removed, lineBreaksAfter, result } = file;
+    projects.save({ name, octave, tuning, edits, track, added, removed, lineBreaksAfter, score: result.score }).then(() => setError(false)).catch(() => setError(true));
   }, [ready, state, file]);
 
   const toggle = (on: boolean) => {

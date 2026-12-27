@@ -5,14 +5,16 @@ import { bestShift, suggestFingering } from "../../core/fingering/suggest";
 import { importMidi, type ImportResult } from "../../core/formats/midi";
 import { ScoreView, type ScoreActions } from "./ScoreView";
 import { exportMusicXml } from "../../core/formats/musicxml";
+import { sanitizeLineBreaks, toggleLineBreak as toggleBreak } from "../../services/render/lineBreaks";
 import { locateNote } from "../../services/render/locate";
 import type { NoteClick } from "../../services/render/scoreRenderer";
-import { measuresOf, toggleSelection, type SelectionItem } from "../../services/render/selection";
+import { measuresOf, singleMeasure, toggleSelection, type SelectionItem } from "../../services/render/selection";
 import { OptionGroup } from "../shared/OptionGroup";
 import { SHORTCUTS } from "../shared/shortcuts";
 import { Switch } from "../shared/Switch";
 import type { Note } from "../../core/model/score";
 import { MAX_FRET } from "../../core/fingering/suggest";
+import { scaleFromKeyHint } from "../../core/theory/harmony";
 import css from "../app.module.css";
 
 const TUNINGS = { "Padrão": [40, 45, 50, 55, 59, 64], "Drop D": [38, 45, 50, 55, 59, 64] };
@@ -33,6 +35,8 @@ export interface Loaded {
   track?: number;
   name: string; result: ImportResult;
   octave: keyof typeof OCTAVES; tuning: keyof typeof TUNINGS; edits: Record<string, Spot>;
+  /** Quebras de linha deste projeto (só visualização, nunca exportadas; ADR-010). */
+  lineBreaksAfter?: number[];
 }
 
 interface Saving { enabled: boolean; toggle: (on: boolean) => void; error: boolean }
@@ -88,6 +92,15 @@ export function Composer({ file, onLoad, saving, onNewBlank }: Props) {
   const isHistoryAction = useRef(false);
   const scoreRef = useRef<ScoreActions>(null);
   const score = file?.result.ok ? file.result.score : null;
+  const measureCount = score?.measures.length ?? 0;
+  const lineBreaksAfter = useMemo(
+    () => sanitizeLineBreaks(file?.lineBreaksAfter ?? [], measureCount),
+    [file?.lineBreaksAfter, measureCount],
+  );
+  const scalePcs = useMemo(() => {
+    if (!score?.keyHint) return undefined;
+    return scaleFromKeyHint(score.keyHint.fifths, score.keyHint.minor);
+  }, [score?.keyHint]);
   const notes = useMemo(() => suggestFingering(
     arrange((score?.tracks[file?.track ?? 0]?.notes ?? []).map((n) => ({ ...n, pitch: n.pitch + OCTAVES[octave] })),
       file?.added ?? [], file?.removed ?? []).map((n) => {
@@ -122,7 +135,7 @@ export function Composer({ file, onLoad, saving, onNewBlank }: Props) {
 
   const undo = () => {
     if (historyIndex <= 0) return;
-    const next = history[historyIndex - 1]!;
+    const next = { ...history[historyIndex - 1]!, lineBreaksAfter: file?.lineBreaksAfter };
     isHistoryAction.current = true;
     setHistoryIndex(historyIndex - 1);
     onLoad(next);
@@ -131,7 +144,7 @@ export function Composer({ file, onLoad, saving, onNewBlank }: Props) {
 
   const redo = () => {
     if (historyIndex >= history.length - 1) return;
-    const next = history[historyIndex + 1]!;
+    const next = { ...history[historyIndex + 1]!, lineBreaksAfter: file?.lineBreaksAfter };
     isHistoryAction.current = true;
     setHistoryIndex(historyIndex + 1);
     onLoad(next);
@@ -183,6 +196,12 @@ export function Composer({ file, onLoad, saving, onNewBlank }: Props) {
     applyNotes((notes) => editNote(notes, note, { duration }));
   };
 
+  /** Liga ou desliga a quebra de linha após o compasso (por projeto, fora do histórico, nunca exportada). */
+  const toggleLineBreak = (measure: number) => {
+    if (!file) return;
+    onLoad({ ...file, lineBreaksAfter: toggleBreak(lineBreaksAfter, measure, measureCount) });
+  };
+
   // Reseta o histórico quando um projeto/arquivo novo é carregado de fora
   // (não por ação de desfazer/refazer).
   useEffect(() => {
@@ -231,6 +250,12 @@ export function Composer({ file, onLoad, saving, onNewBlank }: Props) {
       if ((e.code === "Delete" || e.code === "Backspace")) {
         e.preventDefault();
         removeCurrentNote();
+        return;
+      }
+      if (e.ctrlKey && e.code === SHORTCUTS.lineBreak.code) {
+        e.preventDefault();
+        const m = singleMeasure(selection);
+        if (m !== null) toggleLineBreak(m);
         return;
       }
       if (e.ctrlKey && (e.code === "ArrowUp" || e.code === "ArrowDown")) {
@@ -311,7 +336,8 @@ export function Composer({ file, onLoad, saving, onNewBlank }: Props) {
             </>)}
           </div>
           {xml && <ScoreView ref={scoreRef} xml={xml} selection={selection} speed={SPEEDS[speed]} pickedNote={current?.id ?? null}
-            onSelect={selectMeasure} onSelectElement={selectElement} onPickNote={pickNote} onPlayingChange={setPlaying} />}
+            onSelect={selectMeasure} onSelectElement={selectElement} onPickNote={pickNote} onPlayingChange={setPlaying}
+            lineBreaksAfter={lineBreaksAfter} measureCount={measureCount} sections={score?.sections ?? []} scalePcs={scalePcs} />}
         </>
       )}
     </section>

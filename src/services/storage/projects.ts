@@ -9,6 +9,8 @@ export interface Project {
   added?: Note[];
   removed?: string[];
   edits: Record<string, { string: number; fret: number }>;
+  /** Estado de visualização do projeto (ADR-010): quebras de linha após estes compassos. Nunca exportado. */
+  lineBreaksAfter?: number[];
 }
 export interface Backend {
   get: () => Promise<unknown>;

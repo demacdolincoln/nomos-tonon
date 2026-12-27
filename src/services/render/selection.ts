@@ -47,6 +47,12 @@ export function measuresOf(selected: readonly SelectionItem[]): number[] {
   return measures;
 }
 
+/** O único compasso envolvido na seleção, ou null se não houver nenhum ou houver vários. */
+export function singleMeasure(selected: readonly SelectionItem[]): number | null {
+  const measures = measuresOf(selected);
+  return measures.length === 1 ? measures[0]! : null;
+}
+
 /** Junta compassos vizinhos numa só faixa e ignora índices inválidos ou repetidos. */
 export function selectionSpans(selected: readonly number[], bars: readonly MeasuredBar[]): TickSpan[] {
   const spans = [...new Set(selected)]

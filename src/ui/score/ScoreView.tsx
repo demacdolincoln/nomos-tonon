@@ -1,13 +1,26 @@
-import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from "react";
-import { createScoreRenderer, type NoteClick, type PlaybackHighlight, type Rect } from "../../services/render/scoreRenderer";
+import { Fragment, forwardRef, useEffect, useImperativeHandle, useRef, useState } from "react";
+import { createScoreRenderer, type NoteClick, type PlaybackHighlight, type Rect, type SelectionRect } from "../../services/render/scoreRenderer";
 import type { SelectionItem } from "../../services/render/selection";
 import { useStore } from "../../state";
 import { OptionGroup } from "../shared/OptionGroup";
+import type { SectionLabel } from "../../core/model/score";
+import { alphaTabBreakIndexes } from "../../services/render/lineBreaks";
 import css from "../app.module.css";
 
 type Background = "claro" | "papel" | "escuro";
 const ATTR: Record<Background, "light" | "paper" | "dark"> = { claro: "light", papel: "paper", escuro: "dark" };
 const FROM_ATTR: Record<"light" | "paper" | "dark", Background> = { light: "claro", paper: "papel", dark: "escuro" };
+
+/** Cinco cores de rótulo derivadas de tokens (cor não é a única informação: o texto do rótulo é o conteúdo). */
+const LABEL_CLASSES = ["label0", "label1", "label2", "label3", "label4"] as const;
+function labelColorIndex(text: string): 0 | 1 | 2 | 3 | 4 {
+  let hash = 0;
+  for (let i = 0; i < text.length; i++) {
+    hash = ((hash << 5) - hash) + text.charCodeAt(i);
+    hash |= 0;
+  }
+  return (Math.abs(hash) % LABEL_CLASSES.length) as 0 | 1 | 2 | 3 | 4;
+}
 
 function themeVars(container: HTMLElement) {
   const style = getComputedStyle(container);
@@ -32,19 +45,37 @@ interface Props {
   onSelectElement: (item: SelectionItem) => void;
   onPickNote: (hit: NoteClick) => void;
   onPlayingChange: (playing: boolean) => void;
+  /** Compassos após os quais a linha quebra (por projeto, só visualização, nunca exportado). */
+  lineBreaksAfter: number[];
+  /** Número de compassos da peça (para validar as quebras). */
+  measureCount: number;
+  /** Rótulos de seção do Score (exportados como marcas de ensaio em 8.2). */
+  sections: SectionLabel[];
+  /** Classes de altura da escala do tom atual (undefined = não marcar notas fora da escala). */
+  scalePcs: number[] | undefined;
 }
 
 export const ScoreView = forwardRef<ScoreActions, Props>(function ScoreView(
-  { xml, selection, speed, pickedNote, onSelect, onSelectElement, onPickNote, onPlayingChange }, ref,
+  { xml, selection, speed, pickedNote, onSelect, onSelectElement, onPickNote, onPlayingChange,
+    lineBreaksAfter, measureCount, sections, scalePcs }, ref,
 ) {
   const containerRef = useRef<HTMLDivElement>(null);
   const rendererRef = useRef<ReturnType<typeof createScoreRenderer> | null>(null);
-  const latest = useRef({ onSelect, onSelectElement, onPickNote, onPlayingChange });
-  latest.current = { onSelect, onSelectElement, onPickNote, onPlayingChange };
+  const latest = useRef({ onSelect, onSelectElement, onPickNote, onPlayingChange, lineBreaksAfter });
+  latest.current = { onSelect, onSelectElement, onPickNote, onPlayingChange, lineBreaksAfter };
+  const measureCountRef = useRef(measureCount);
+  measureCountRef.current = measureCount;
   const [renderVersion, setRenderVersion] = useState(0);
-  const [rects, setRects] = useState<Rect[]>([]);
+  const [rects, setRects] = useState<SelectionRect[]>([]);
   const [pickedRect, setPickedRect] = useState<Rect | null>(null);
   const [playback, setPlayback] = useState<PlaybackHighlight | null>(null);
+  /** Posições calculadas a partir dos bounds do alphaTab (recalculadas a cada render/redimensionamento). */
+  const [lineBreakRects, setLineBreakRects] = useState<Array<{ measure: number; rect: Rect }>>([]);
+  const [sectionRects, setSectionRects] = useState<Array<{
+    startMeasure: number; endMeasure: number; text: string; color: string;
+    startRect: Rect; endRect: Rect;
+  }>>([]);
+  const [outOfScaleRects, setOutOfScaleRects] = useState<Array<{ item: SelectionItem; rect: Rect }>>([]);
 
   // Substitui o localStorage: usa o store de viewState em IndexedDB
   const { value: viewStateData, set: setViewState } = useStore("viewState");
@@ -88,7 +119,7 @@ export const ScoreView = forwardRef<ScoreActions, Props>(function ScoreView(
   useImperativeHandle(ref, () => ({ playPause: () => rendererRef.current?.playPause() }), []);
 
   // Aplica as cores do tema ao alphaTab. Só depende do fundo: renderVersion é
-  // usado apenas para recalcular retângulos de seleção (abaixo), para evitar
+  // usado apenas para recalcular retângulos (abaixo), para evitar
   // loop infinito (colors() → api.render() → onRender → setRenderVersion).
   useEffect(() => {
     const card = containerRef.current?.closest(`.${css.card}`) as HTMLElement | null;
@@ -106,13 +137,56 @@ export const ScoreView = forwardRef<ScoreActions, Props>(function ScoreView(
   }, [selection]);
 
   useEffect(() => {
+    rendererRef.current?.setLineBreaks(alphaTabBreakIndexes(lineBreaksAfter, measureCount));
+  }, [lineBreaksAfter, measureCount]);
+
+  useEffect(() => {
     setRects(rendererRef.current?.selectionRects(selection) ?? []);
   }, [selection, renderVersion]);
+
+  /** Recalcula as posições dos marcadores de sobreposição após cada render/redimensionamento do alphaTab. */
+  useEffect(() => {
+    const renderer = rendererRef.current;
+    if (!renderer) return;
+
+    const breaks: Array<{ measure: number; rect: Rect }> = [];
+    for (const measure of lineBreaksAfter) {
+      const rect = renderer.getMeasureRect(measure, 0);
+      if (rect) breaks.push({ measure, rect });
+    }
+    setLineBreakRects(breaks);
+
+    const secs: Array<{
+      startMeasure: number; endMeasure: number; text: string; color: string;
+      startRect: Rect; endRect: Rect;
+    }> = [];
+    for (const section of sections) {
+      const startRect = renderer.getMeasureRect(section.startMeasure, 0);
+      const endRect = section.endMeasure !== section.startMeasure
+        ? renderer.getMeasureRect(section.endMeasure, 0)
+        : startRect;
+      if (!startRect || !endRect) continue;
+      secs.push({
+        startMeasure: section.startMeasure, endMeasure: section.endMeasure, text: section.text,
+        color: LABEL_CLASSES[labelColorIndex(section.text)],
+        startRect, endRect,
+      });
+    }
+    setSectionRects(secs);
+
+    const outs: Array<{ item: SelectionItem; rect: Rect }> = [];
+    if (scalePcs !== undefined) {
+      for (const n of renderer.getOutOfScaleNoteRects(scalePcs)) {
+        outs.push({ item: { kind: "note", measure: n.measure, staff: n.staff, voice: n.voice, beat: n.beat, note: n.note }, rect: n.rect });
+      }
+    }
+    setOutOfScaleRects(outs);
+  }, [renderVersion, lineBreaksAfter, sections, scalePcs]);
 
   useEffect(() => {
     setPickedRect(null);
     setPlayback(null);
-    rendererRef.current?.loadMusicXml(xml);
+    rendererRef.current?.loadMusicXml(xml, alphaTabBreakIndexes(latest.current.lineBreaksAfter, measureCountRef.current));
     const card = containerRef.current?.closest(`.${css.card}`) as HTMLElement | null;
     if (card && rendererRef.current) {
       card.dataset.scoreBg = ATTR[background];
@@ -121,9 +195,9 @@ export const ScoreView = forwardRef<ScoreActions, Props>(function ScoreView(
   }, [xml, background]);
 
   const choose = (value: Background) => {
-    // Persiste em IndexedDB via store
+    // Persiste o fundo no store de visualização (as quebras de linha são do projeto)
     const internal: "light" | "paper" | "dark" = ATTR[value];
-    setViewState({ lineBreaksAfter: [], scoreBackground: internal });
+    setViewState({ scoreBackground: internal });
   };
 
   return (
@@ -131,27 +205,72 @@ export const ScoreView = forwardRef<ScoreActions, Props>(function ScoreView(
       <OptionGroup label="fundo" options={["claro", "papel", "escuro"]} value={background} onChange={choose} />
       <div className={css.score}>
         <div className={css.scoreStage}>
+          {/* O alphaTab é dono deste elemento: o destroy() dele faz innerHTML = "" (apagaria a sobreposição). */}
           <div ref={containerRef} className={css.scoreHost} />
+          {/* Sobreposição irmã do host, na mesma origem do stage (coordenadas do boundsLookup) */}
           <div className={css.scoreOverlay} aria-hidden="true">
-            {rects.map((r, i) => (
-              <div key={i} className={css.scoreSelected} style={{ left: r.x, top: r.y, width: r.w, height: r.h }} />
-            ))}
-            {playback?.measureRect && (
-              <div className={css.scorePlaying} style={{
-                left: playback.measureRect.x, top: playback.measureRect.y,
-                width: playback.measureRect.w, height: playback.measureRect.h,
-              }} />
-            )}
-            {playback?.notes.map((r, i) => (
-              <div key={`n${i}`} className={css.scoreSounding} style={{
-                left: r.x - 2, top: r.y - 2, width: r.w + 4, height: r.h + 4,
-              }} />
-            ))}
-            {pickedRect && pickedNote && (
-              <div className={css.scorePicked} style={{
-                left: pickedRect.x, top: pickedRect.y, width: pickedRect.w, height: pickedRect.h,
-              }} />
-            )}
+              {/* Seleção de compassos/elementos/notas */}
+              {rects.map(({ key, rect }) => (
+                <div key={key} className={css.scoreSelected} style={{ left: rect.x, top: rect.y, width: rect.w, height: rect.h }} />
+              ))}
+              {/* Reprodução: compasso em execução e notas ativas */}
+              {playback?.measureRect && (
+                <div className={css.scorePlaying} style={{
+                  left: playback.measureRect.x, top: playback.measureRect.y,
+                  width: playback.measureRect.w, height: playback.measureRect.h,
+                }} />
+              )}
+              {playback?.notes.map((r, i) => (
+                <div key={`n${i}`} className={css.scoreSounding} style={{
+                  left: r.x - 2, top: r.y - 2, width: r.w + 4, height: r.h + 4,
+                }} />
+              ))}
+              {/* Nota escolhida para edição */}
+              {pickedRect && pickedNote && (
+                <div className={css.scorePicked} style={{
+                  left: pickedRect.x, top: pickedRect.y, width: pickedRect.w, height: pickedRect.h,
+                }} />
+              )}
+              {/* Quebras de linha: ícone no fim do compasso (só exibição, nunca exportado) */}
+              {lineBreakRects.map(({ measure, rect }) => (
+                <div key={`lb-${measure}`} className={css.scoreLineBreak} style={{
+                  left: rect.x + rect.w - 10, top: rect.y - 18, width: 12, height: 12,
+                }} title={`Quebra de linha após o compasso ${measure + 1}`} aria-label={`Quebra de linha após o compasso ${measure + 1}`}>
+                  <svg viewBox="0 0 12 12" width={12} height={12} aria-hidden="true">
+                    <path d="M10 1v5H3M5.5 3.5 3 6l2.5 2.5" fill="none" stroke="currentColor" strokeWidth={1.5} strokeLinecap="round" strokeLinejoin="round" />
+                  </svg>
+                </div>
+              ))}
+              {/* Rótulos de seção: colchete acima dos compassos, texto no início, cor derivada do texto */}
+              {sectionRects.map(({ startMeasure, endMeasure, text, color, startRect, endRect }, i) => {
+                const left = startRect.x;
+                const width = Math.max(12, endRect.x + endRect.w - startRect.x);
+                const top = startRect.y - 24;
+                return (
+                  <div key={`label-${i}`} className={css.scoreLabel} style={{
+                    left, top, width,
+                  }} role="button" tabIndex={-1} aria-label={`Rótulo “${text}” (compasso ${startMeasure + 1} a ${endMeasure + 1})`}
+                    onClick={() => latest.current.onSelect(startMeasure, 0, false)}>
+                    <svg width={width} height={14} style={{ display: "block", marginBottom: 2 }}>
+                      <line x1={0} y1={0} x2={width} y2={0} className={css.labelBracket} />
+                      <line x1={0} y1={0} x2={0} y2={10} className={css.labelBracket} />
+                      <line x1={width} y1={0} x2={width} y2={10} className={css.labelBracket} />
+                    </svg>
+                    <span className={css[color]}>{text}</span>
+                  </div>
+                );
+              })}
+              {/* Notas fora da escala: contorno tracejado + bequadro/acidente */}
+              {outOfScaleRects.map(({ rect }, i) => (
+                <Fragment key={`oos-${i}`}>
+                  <div className={css.scoreOutOfScale} style={{
+                    left: rect.x - 2, top: rect.y - 2, width: rect.w + 4, height: rect.h + 4,
+                  }} />
+                  <div className={css.scoreOutOfScaleAccident} style={{
+                    left: rect.x + rect.w + 2, top: rect.y - 1,
+                  }} aria-label="Nota fora da escala">♮</div>
+                </Fragment>
+              ))}
           </div>
         </div>
       </div>

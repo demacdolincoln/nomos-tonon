@@ -1,10 +1,9 @@
 /**
- * ViewState — quebras de linha e fundo da partitura.
- * Persistido em IndexedDB junto ao projeto e preferências globais.
+ * ViewState global — fundo da partitura.
+ * As quebras de linha são por projeto: ficam em `Project.lineBreaksAfter` (ADR-010).
  * Nunca é exportado (fica interno ao aplicativo).
  */
 export interface ViewState {
-  lineBreaksAfter: number[];
   scoreBackground: "light" | "paper" | "dark" | null;
 }
 

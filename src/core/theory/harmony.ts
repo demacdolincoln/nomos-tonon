@@ -1,4 +1,4 @@
-import { diatonicChords, MODES, type Mode } from "./theory";
+import { buildScale, diatonicChords, MODES, type Mode } from "./theory";
 
 export const functions = (mode: Mode): string[] | null =>
   mode === "ionian" ? [..."TSTSDTD"] : mode === "aeolian" ? [..."TSTSDSD"] : null;
@@ -34,4 +34,29 @@ export function keySignature(tonic: number, mode: Mode): number {
   const parent = (tonic - MODES.ionian[Object.keys(MODES).indexOf(mode)]! + 12) % 12;
   const i = (parent * 7) % 12;
   return i <= 6 ? i : i - 12;
+}
+
+/** Ordem de tons maiores por sustenidos (0-7) e por bemóis (0-7). */
+const SHARP_TONICS = [0, 7, 2, 9, 4, 11, 6, 1]; // C G D A E B F# C#
+const FLAT_TONICS = [0, 5, 10, 3, 8, 1, 6, 11]; // C F Bb Eb Ab Db Gb Cb
+/** Ordem de tons menores por sustenidos (0-7) e por bemóis (0-7). */
+const SHARP_MINOR_TONICS = [9, 4, 11, 6, 1, 8, 3, 10]; // A E B F# C# G# D# A#
+const FLAT_MINOR_TONICS = [2, 7, 0, 5, 10, 3, 8]; // D G C F Bb Eb Ab
+
+/** Deriva a tônica MIDI (pc) a partir de um keyHint (fifths, minor). */
+export function keyHintToTonic(fifths: number, minor: boolean): number {
+  const idx = Math.abs(fifths);
+  if (minor) {
+    if (fifths >= 0) return SHARP_MINOR_TONICS[idx] ?? 0;
+    return FLAT_MINOR_TONICS[idx] ?? 0;
+  }
+  if (fifths >= 0) return SHARP_TONICS[idx] ?? 0;
+  return FLAT_TONICS[idx] ?? 0;
+}
+
+/** Devolve as classes de altura da escala declarada por um keyHint. */
+export function scaleFromKeyHint(fifths: number, minor: boolean): number[] {
+  const tonic = keyHintToTonic(fifths, minor);
+  const mode: Mode = minor ? "aeolian" : "ionian";
+  return buildScale(tonic, mode);
 }

@@ -17,8 +17,10 @@
   confirmação de IndexedDB nativo e backup em um JSON (projeto + `ViewState` + preferências);
   008 fechado com a migração da interação e do áudio da Composição para o alphaTab e a
   aposentadoria da tablatura própria.
-- **Verificação atual (2026-12-26):** `npm run check` passa (22 arquivos, 98 testes; `tsc`,
-  ESLint e Vitest) e `npm run build` gera o bundle.
+- **Verificação atual (2026-12-26):** `npm run check` passa (23 arquivos, 106 testes; `tsc`,
+  ESLint e Vitest) e `npm run build` gera o bundle. PR #28 (itens 6.3 e 7.8) verificado no
+  navegador: seleção de compassos visível nos três fundos e dois temas; `Ctrl+Enter` quebra a
+  linha após o compasso selecionado e persiste ao recarregar.
 - **Item 7.10 — Nova composição (Fase 2 / M10):** nova composição em branco sem diálogo com
   padrões 4/4, 8 compassos e 90 BPM (`src/core/model/blank.ts` com teste); “levar tom, modo e
   escala para a composição” cria já com `keyHint` (armadura) e `minor` do tom/modo da Teoria
@@ -59,13 +61,15 @@
   Teoria.
 - **M10 (parcial):** correção manual de corda/casa por nota, projeto salvo no navegador
   (interruptor desligado por padrão, IndexedDB nativo — ADR-015), escolha de faixa,
-  adicionar/remover baixos (voz 2). Itens 7.6, 7.9 e 7.10 concluídos; faltam
-  7.7 (rótulos), 7.8 (quebras de linha) e 7.14 (atalhos/ajuda).
+  adicionar/remover baixos (voz 2). Itens 7.6, 7.9 e 7.10 concluídos; 6.3 (sobreposição) e 7.8
+  (quebras de linha por projeto, só visualização, `Ctrl+Enter`) corrigidos em 2026-12-26 e
+  aguardando conferência no navegador; faltam 7.7 (edição de rótulos), o botão de quebra na
+  faixa de seleção e 7.14 (tela de ajuda).
 - **Fontes (11.2):** só Iosevka 400/500 (subconjuntos woff2 + licença OFL) em `public/fonts`;
   `tokens.css` com a caixa correta e base do Pages aplicada pelo Vite; `@font-face` de Bravura
   removido (o alphaTab a carrega); `npm run build` sem avisos de fonte; teste em
   `tests/build/fonts.test.ts`. Falta conferir no navegador (site publicado) e S2 offline (M13).
-  Os subconjuntos não incluem `↵` (U+21B5), previsto para 7.8.
+  Os subconjuntos não incluem `↵` (U+21B5); a quebra de linha usa ícone SVG.
 - **Item 2.2 (ViewState e estado separado):** `ViewState` com `lineBreaksAfter` e
   `scoreBackground` criado em `src/state/`; seleção, tema, fundo e afinação movidos de
   `localStorage` para stores IndexedDB em `src/state/`; `localStorage` removido de estado
@@ -78,8 +82,8 @@
 - O tema manual ainda não atualiza as cores do alphaTab nem o fundo padrão por tema; só a
   troca de fundo recalcula a paleta da partitura (item 6.4). As cores de voz por fundo já
   seguem os tokens `--color-voice-1/2`. A sobreposição na pauta cobre seleção (compasso,
-  batida/pausa e nota), destaque de reprodução (compasso em execução e anel nas notas ativas)
-  e nota escolhida; rótulos, quebras de linha e notas fora da escala continuam pendentes
+  batida/pausa e nota), destaque de reprodução (compasso em execução e anel nas notas ativas),
+  nota escolhida, rótulos (item 6.3), quebras de linha (item 6.3) e notas fora da escala
   (item 6.3).
 - Reprodução de seleção não contígua usa um único `playbackRange` do alphaTab (do primeiro ao
   último compasso) e salta as lacunas ajustando `tickPosition` em `playerPositionChanged`;
@@ -95,10 +99,11 @@
    manter as operações explícitas “manter casas” e “voltar às sugestões”.
 2. Corrigir cores/fundo do alphaTab conforme tema e escolha manual (item 6.4) (a das fontes Iosevka, item 11.2,
    já foi fechada).
-3. Seguir a Fase 2: sobreposição de rótulos/quebras (6.3), rótulos (7.7), quebras de linha
-   (7.8) e atalhos/ajuda (7.14). O item 2.2 (ViewState) está concluído; a seleção na pauta
-   (6.2), a aposentadoria da tablatura própria (6.7), o motor de áudio do alphaTab, a nova
-   composição (7.10), a entrada de notas (7.6) e o desfazer/refazer (7.9) já estão feitos.
+3. Seguir a Fase 2: edição de rótulos (7.7), edição de quebras de linha (7.8) e tela de
+   atalhos/ajuda (7.14). O item 2.2 (ViewState) está concluído; a seleção na pauta (6.2),
+   a aposentadoria da tablatura própria (6.7), o motor de áudio do alphaTab, a sobreposição
+   de rótulos/quebras/notas fora da escala (6.3), a nova composição (7.10), a entrada de
+   notas (7.6) e o desfazer/refazer (7.9) já estão feitos.
 
 ## Decisões recentes
 
@@ -119,6 +124,7 @@
 | 2026-12-25 | alphaTab: seleção, clique em nota, reprodução, pausa/retomada e andamento (Chromium) | OK em MIDI sintético de 4 compassos/2 vozes: seleção 1,3 pula o compasso 2; clique acha a nota (corda/casa); Esc limpa; 50% toca; sem erros no console |
 | 2026-12-25 | alphaTab: seleção de elementos individuais e cores de voz (Chromium) | OK: `Shift+clique` alterna nota/pausa/compasso com retângulos próprios; seleção de compasso cobre só a linha do compasso (não a pauta inteira); cor de seleção visível (sem opacidade fraca); linha "baixo"/BassPanel removida |
 | 2026-12-25 | alphaTab: destaque de seleção e reprodução nos três fundos (Chromium) | OK: seleção em azul mais forte; reprodução em âmbar no compasso em execução (só na linha da pauta, borda superior mais espessa) e anel nas notas ativas da pauta/tablatura; sem linha vertical; pausa limpa o destaque e retomada o repõe; rolagem automática mantida; sem cursor/highlight nativos do alphaTab |
+| 2026-12-26 | PR #28 — sobreposição (seleção, quebras de linha) em `npm run dev` com StrictMode, MIDI com armadura (sem aviso de `key`) | OK: seleção de compassos visível na pauta nos três fundos (claro/papel/escuro) e nos dois temas (claro/escuro); `Ctrl+Enter` com um compasso selecionado quebra a linha após ele e persiste ao recarregar; sem aviso de `key` no console |
 | — | MuseScore Mobile | não realizada |
 | — | PWA em modo avião | não realizada |
 | — | Escuta em celular | não realizada |
