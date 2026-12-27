@@ -9,6 +9,7 @@ const blank = (measures: number): Score => ({
   tracks: [{ name: "Violão", tuning: { name: "Padrão", strings: [40, 45, 50, 55, 59, 64] }, capo: 0, notes: [] }],
   tempos: [{ tick: 0, bpm: 90 }],
   sections: [{ startMeasure: 0, endMeasure: 1, text: "Verso" }],
+  annotations: [],
 } as unknown as Score);
 
 describe("rótulo de seção no alphaTab (item 7.7)", () => {

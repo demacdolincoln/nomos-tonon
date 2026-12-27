@@ -17,10 +17,12 @@ export interface Note {
 export interface Track { name: string; tuning: Tuning; capo: number; notes: Note[] }
 export interface Measure { start: Tick; duration: Tick; timeSignature: [number, number] }
 export interface SectionLabel { startMeasure: number; endMeasure: number; text: string }
+export interface Annotation { measure: number; tick: number; text: string }
 export interface Score {
   measures: Measure[];
   tempos: { tick: Tick; bpm: number }[];
   keyHint?: { fifths: number; minor: boolean }; // o que o arquivo declara; não é verdade
   tracks: Track[];
   sections: SectionLabel[];
+  annotations: Annotation[];
 }

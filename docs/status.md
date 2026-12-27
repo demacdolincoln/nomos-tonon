@@ -43,6 +43,10 @@
   `configureNotation` (`src/services/render/notation.ts`) mantém `NotationElement.EffectMarker`
   visível; o MusicXML exportado não muda. Testes em `tests/core/notation.test.ts`.
   Falta conferir no navegador (dois temas, três fundos).
+- **Item 2.3 — Cifras/anotações (`Annotation`) (Fase 2 / M10):** tipo `Annotation` (`measure`, `tick`, `text`)
+  adicionado a `Score` em `src/core/model/score.ts`; exportação no MusicXML como
+  `<direction><words>` acima da pauta em `src/core/formats/musicxml.ts`; coberto por teste em
+  `tests/core/annotation.test.ts`.
 - **M0:** projeto React + TypeScript strict + Vite, `npm run check` e lint de pureza do núcleo;
   workflow GitHub Pages.
 - **M1:** modelo de domínio e leitor de MIDI próprio (ADR-014), formatos 0/1, separação de vozes

@@ -1,5 +1,5 @@
 import { measureRhythm, spans, type Span } from "../model/rhythm";
-import { PPQ, type Score, type SectionLabel, type Track } from "../model/score";
+import { PPQ, type Annotation, type Score, type SectionLabel, type Track } from "../model/score";
 
 const SHARPS = "C C# D D# E F F# G G# A A# B".split(" ");
 const FLATS = "C Db D Eb E F Gb G Ab A Bb B".split(" ");
@@ -45,6 +45,13 @@ function rehearsalMarks(sections: readonly SectionLabel[], measureIndex: number)
   return marks.map((s) => `<direction placement="above"><direction-type><rehearsal>${escape(s.text)}</rehearsal></direction-type><staff>1</staff></direction>`).join("");
 }
 
+/** Cifras (anotações) como texto acima da pauta, no compasso e ticks informados. */
+function cifras(annotations: readonly Annotation[], measureIndex: number): string {
+  const marks = annotations.filter((a) => a.measure === measureIndex);
+  if (marks.length === 0) return "";
+  return marks.map((a) => `<direction placement="above"><direction-type><words>${escape(a.text)}</words></direction-type><staff>1</staff></direction>`).join("");
+}
+
 export function exportMusicXml(score: Score, title = "Sem título"): string {
   const track = score.tracks[0]!;
   const fifths = score.keyHint?.fifths ?? 0;
@@ -61,6 +68,7 @@ export function exportMusicXml(score: Score, title = "Sem título"): string {
       head += `<direction placement="above"><direction-type><metronome><beat-unit>quarter</beat-unit><per-minute>${t.bpm}</per-minute></metronome></direction-type><staff>1</staff><sound tempo="${t.bpm}"/></direction>`;
     }
     head += rehearsalMarks(score.sections, i);
+    head += cifras(score.annotations, i);
     const parts = ([1, 2] as const).flatMap((staff) => voices
       .map((list, v) => ({ list, voice: (staff - 1) * 4 + v + 1, v }))
       .filter(({ list, v }) => v === 0 || list.some((s) => s.end > m.start && s.start < end))
