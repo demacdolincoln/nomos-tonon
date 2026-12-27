@@ -136,7 +136,7 @@ Aceite:
 - **5.1 `Tuning` e capo como parâmetros** — **Feito.** Núcleo não assume afinação padrão (ADR-004).
 - **5.2 Algoritmo Viterbi** — **Feito.** Candidatos, custos, corda ainda soando, posição manual fixa, oitava automática.
 - **5.3 Troca de afinação/oitava com posições manuais** — **Pendente.** Preservar alturas; posições manuais válidas permanecem; incompatíveis são recalculadas pelo custo com aviso e opção de desfazer, nunca em silêncio; manter a operação explícita “manter casas” separada e “voltar às sugestões”. Hoje `change()` zera `edits` silenciosamente.
-- **5.4 Painel de afinação e capo** — **Pendente.** Predefinições, nota por corda, personalizada, capo e persistência; hoje só Padrão/Drop D na composição; usar helper do 2.6.
+- **5.4 Painel de afinação e capo** — **Feito.** Predefinições (Padrão, Drop D, DADGAD), nota por corda, personalizada, capo e persistência (`src/core/tuning.ts`, `TuningPanel`); usa o helper de afinações.
 - **5.5 Custo para notas repetidas (P7)** — **Pendente.** Sem preferência fixa entre corda aguda/grave: o custo decide; definir e aprovar a fórmula antes de codificar.
 - **5.6 Revisão humana da digitação** — **Pendente.** Olhar a sugestão em 2–3 peças reais e registrar em `docs/status.md`.
 

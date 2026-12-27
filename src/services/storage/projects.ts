@@ -5,7 +5,11 @@ export interface Project {
   name: string;
   score: Score;
   octave: "uma abaixo" | "original" | "uma acima";
-  tuning: "Padrão" | "Drop D";
+  tuning: string;
+  /** Cordas da afinação (MIDI, da 6ª à 1ª); ausente em projetos antigos. */
+  tuningStrings?: number[];
+  /** Capo em casas; ausente equivale a 0. */
+  capo?: number;
   track?: number;
   added?: Note[];
   removed?: string[];

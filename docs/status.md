@@ -103,6 +103,15 @@
   navegador" usa o campo explícito `Preferences.savingEnabled`, então pode ser desligado.
   Testes em `tests/core/db.test.ts` (mock com semântica real de `close`) e
   `tests/core/preferences.test.ts`. `npm run check` passa (28 arquivos, 121 testes).
+- **Item 5.4 (Painel de afinação e capo):** criado helper `src/core/tuning.ts` (predefinições
+  Padrão, Drop D e DADGAD, `resolveTuning`, `clampCapo`, `midiToNoteName`), com testes em
+  `tests/core/tuning.test.ts`. Novo `TuningPanel` (modal) aberto pelo botão
+  `Afinação: <nome> · capo N` na Composição: predefinições, nota de cada corda (trocar uma
+  corda passa para personalizada), nome da personalizada e capo. Afinação, cordas e capo
+  persistem no projeto salvo e em `preferencesState` (`tuningStrings` incluído); posições
+  manuais são recalculadas ao trocar afinação/capo, preservando as alturas. Afinação/capo
+  aplicados à sugestão de digitação, alternativas, alternar corda e exportação MusicXML.
+  `npm run check` passa (29 arquivos, 130 testes).
 
 ## Dívidas e desvios registrados
 

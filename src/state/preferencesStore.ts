@@ -13,6 +13,8 @@ export interface Preferences {
   scoreBackground: "light" | "paper" | "dark" | null;
   // Afinação atual (nome amigável); o valor real vem do core/Tuning
   tuningName: string;
+  // Cordas da afinação personalizada (MIDI, da 6ª à 1ª), quando não é predefinição
+  tuningStrings?: number[];
   // Capo posiiton
   capo: number;
   // Interruptor "salvar no navegador"
@@ -41,10 +43,17 @@ export function normalizePreferences(raw: unknown): Preferences {
     p.scoreBackground === "light" || p.scoreBackground === "paper" || p.scoreBackground === "dark"
       ? p.scoreBackground
       : null;
+  const tuningStrings =
+    Array.isArray(p.tuningStrings) &&
+    p.tuningStrings.length === 6 &&
+    p.tuningStrings.every((n) => typeof n === "number" && Number.isInteger(n) && n >= 0 && n <= 127)
+      ? [...(p.tuningStrings as number[])]
+      : undefined;
   return {
     theme,
     scoreBackground,
     tuningName: typeof p.tuningName === "string" ? p.tuningName : "Padrão",
+    ...(tuningStrings ? { tuningStrings } : {}),
     capo: typeof p.capo === "number" && Number.isFinite(p.capo) ? p.capo : 0,
     savingEnabled: p.savingEnabled === true,
   };
