@@ -162,7 +162,7 @@ Aceite:
 - **7.8 Quebras de linha** — **Parcial.** `Ctrl+Enter` alterna a quebra após o compasso selecionado (um só compasso); por projeto (`Project.lineBreaksAfter`), aplicada ao layout do alphaTab (`Track.lineBreaks`) com ícone de marcação; nunca exportada (teste). Falta o botão na faixa de seleção (ui-spec 5.2.2).
 - **7.9 Desfazer/refazer** — **Feito.** `Ctrl+Z`/`Ctrl+Shift+Z`; hoje só existe “desfazer todos os baixos”.
 - **7.10 Nova composição** — **Feito.** Nova composição em branco sem diálogo: padrões 4/4, 8 compassos, 90 BPM; “levar para composição” cria já com tom, modo e escala da Teoria.
-- **7.11 Coluna esquerda da Composição** — **Pendente.** Visão geral, tom com dicas/sugestões, círculo com os cinco estados, escala, campo harmônico e progressões.
+- **7.11 Coluna esquerda da Composição** — **Feito.** Visão geral (com afinação/capo clicáveis), tom com chips de sugestões, dica (armadura e caráter) e campo editável de modos gregos, círculo com as três vistas e os cinco estados por prioridade (progressão, acorde, próximos acordes, compasso(s) selecionado(s), tom), escala em arcos, campo harmônico com dica de diagrama, dominantes/empréstimo e progressões com prévia sonora (`src/core/theory/composition.ts`, `src/core/theory/progressions.ts`, `ComposerLeftColumn.tsx`, `ComposerCircle.tsx`). Detecção de tom (10.2) e prévia/efetivar/descartar (10.4) ficam para a Fase 4; a dica de acorde mostra o diagrama sem ícones de ação.
 - **7.12 Coluna direita da Composição** — **Pendente.** Nota selecionada, alternativas de digitação, acorde do compasso, dificuldade.
 - **7.13 Barra de mídia e braço sincronizado** — **Parcial.** Play/pausar e andamento 50/75/100% agora usam o motor do alphaTab; há faixa, oitava, afinação e exportar MusicXML; faltam voltar ao início, voz 1/2/ambas, esmaecer voz inativa e faixa do braço sincronizada.
 - **7.14 Atalhos e ajuda** — **Parcial.** Registro único tem só `Espaço`; faltam `1/2`, setas, `Ctrl+Enter`, `R`, `Enter`, `Esc`, `Ctrl+Z` e a tela de ajuda que lê o registro.
@@ -223,7 +223,7 @@ Aceite:
 ### 14.1 Abertas
 
 - Nenhuma decisão musical, visual ou de produto está em aberto.
-- **Definição técnica pendente (não é escolha de produto):** fórmula do custo para notas repetidas (P7), a ser proposta e aprovada antes de codificar (item 5.5); campos de `Annotation` (item 2.3); detalhamento do ADR-011 (item 10.1).
+- **Definição técnica pendente (não é escolha de produto):** fórmula do custo para notas repetidas (P7), a ser proposta e aprovada antes de codificar (item 5.5); campos de `Annotation` (item 2.3); detalhamento do ADR-011 (item 10.1). Lista inicial de progressões da coluna esquerda (item 7.11: I–V–vi–IV, I–IV–V–I, vi–IV–I–V, ii–V–I, i–VI–III–VII), editável em `src/core/theory/progressions.ts`, a confirmar/ajustar.
 
 ### 14.2 Decisões registradas (P1–P9)
 

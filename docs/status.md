@@ -1,7 +1,7 @@
 # Status
 
 **Fase ativa:** Fase 1 — Regularização documental e correções de regra (`docs/roadmap.md`)
-**Última atualização:** 2026-12-26
+**Última atualização:** 2026-12-27
 
 ## Feito
 
@@ -103,6 +103,20 @@
   navegador" usa o campo explícito `Preferences.savingEnabled`, então pode ser desligado.
   Testes em `tests/core/db.test.ts` (mock com semântica real de `close`) e
   `tests/core/preferences.test.ts`. `npm run check` passa (28 arquivos, 121 testes).
+- **Item 7.11 (Coluna esquerda da Composição):** nova coluna esquerda com Visão geral
+  (compassos, fórmula, andamento e `Afinação: <nome> · capo N` clicável), Tom (chips com tom atual,
+  relativo e vizinhos, dica com armadura/mini pauta e caráter, campo editável com modos gregos),
+  Círculo pequeno com as vistas `quintas · tonal · acordes`, ícone de próximos acordes e os cinco
+  estados por prioridade (progressão > acorde do campo > próximos acordes > compasso(s)
+  selecionado(s) > tom), Escala em arcos, Campo harmônico com dica de `ChordDiagram`, Dominantes e
+  empréstimo, e Progressões com ícone de tocar e visualização no círculo. Helpers puros em
+  `src/core/theory/composition.ts` (`keySuggestions`, `analyzeMeasure`, `nextChordSuggestions`) e
+  `src/core/theory/progressions.ts` (`PROGRESSIONS`, `resolveProgression`), com testes em
+  `tests/core/composition.test.ts`. Trocar o tom/modo atualiza `Score.keyHint` de forma desfazível
+  e mantém a coluna sincronizada com a seleção de compassos e com o painel de afinação. A detecção
+  completa de tom (10.2) e a prévia/efetivar/descartar sugestões (10.4) permanecem na Fase 4; por
+  isso o primeiro chip é o tom atual/declarado e a dica de acorde mostra o diagrama sem os ícones
+  de ação. `npm run check` passa (30 arquivos, 140 testes).
 - **Item 5.4 (Painel de afinação e capo):** criado helper `src/core/tuning.ts` (predefinições
   Padrão, Drop D e DADGAD, `resolveTuning`, `clampCapo`, `midiToNoteName`), com testes em
   `tests/core/tuning.test.ts`. Novo `TuningPanel` (modal) aberto pelo botão

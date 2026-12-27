@@ -14,10 +14,12 @@ import { SHORTCUTS } from "../shared/shortcuts";
 import { Switch } from "../shared/Switch";
 import type { Note, Tuning } from "../../core/model/score";
 import { MAX_FRET } from "../../core/fingering/suggest";
-import { scaleFromKeyHint } from "../../core/theory/harmony";
+import { keyHintToTonic, keySignature, scaleFromKeyHint } from "../../core/theory/harmony";
+import type { Mode } from "../../core/theory/theory";
 import { defaultTuning, tuningToStrings } from "../../core/tuning";
 import { updatePreferences } from "../../state/preferencesStore";
 import { TuningPanel } from "../shared/TuningPanel";
+import { ComposerLeftColumn } from "./ComposerLeftColumn";
 import css from "../app.module.css";
 
 const OCTAVES = { "uma abaixo": -12, original: 0, "uma acima": 12 };
@@ -31,6 +33,16 @@ const WARNINGS: Record<string, string> = {
   percussion_ignored: "A percussão foi ignorada.",
   note_without_end: "Há notas sem fim no arquivo.",
 };
+const KEY_MODES: Record<Mode, boolean> = {
+  ionian: false, dorian: true, phrygian: true, lydian: false,
+  mixolydian: false, aeolian: true, locrian: true,
+};
+
+function keyFromHint(hint: { fifths: number; minor: boolean } | undefined): { tonic: number; mode: Mode } {
+  if (!hint) return { tonic: 0, mode: "ionian" };
+  return { tonic: keyHintToTonic(hint.fifths, hint.minor), mode: hint.minor ? "aeolian" : "ionian" };
+}
+
 export interface Loaded {
   added?: Note[];
   removed?: string[];
@@ -55,6 +67,9 @@ export function Composer({ file, onLoad, saving, onNewBlank, initialTuning, init
   const octave = file?.octave ?? "original";
   const tuning = file?.tuning ?? initialTuning ?? defaultTuning();
   const capo = file?.capo ?? initialCapo ?? 0;
+  const initialHint = file?.result.ok ? file.result.score.keyHint : undefined;
+  const [keyChoice, setKeyChoice] = useState(() => keyFromHint(initialHint));
+  const lastHint = useRef(initialHint);
   const [note, setNote] = useState<string | null>(null);
   const [tuningOpen, setTuningOpen] = useState(false);
   // Mudar afinação, capo ou oitava preserva as alturas e recalcula as
@@ -111,6 +126,7 @@ export function Composer({ file, onLoad, saving, onNewBlank, initialTuning, init
   const labelInputRef = useRef<HTMLInputElement>(null);
   const score = file?.result.ok ? file.result.score : null;
   const measureCount = score?.measures.length ?? 0;
+  const selectedSet = useMemo(() => new Set(selected), [selected]);
   const lineBreaksAfter = useMemo(
     () => sanitizeLineBreaks(file?.lineBreaksAfter ?? [], measureCount),
     [file?.lineBreaksAfter, measureCount],
@@ -119,6 +135,13 @@ export function Composer({ file, onLoad, saving, onNewBlank, initialTuning, init
     if (!score?.keyHint) return undefined;
     return scaleFromKeyHint(score.keyHint.fifths, score.keyHint.minor);
   }, [score?.keyHint]);
+  useEffect(() => {
+    const hint = score?.keyHint;
+    if (hint === lastHint.current) return;
+    lastHint.current = hint;
+    setKeyChoice(keyFromHint(hint));
+  }, [score?.keyHint]);
+
   const notes = useMemo(() => suggestFingering(
     arrange((score?.tracks[file?.track ?? 0]?.notes ?? []).map((n) => ({ ...n, pitch: n.pitch + OCTAVES[octave] })),
       file?.added ?? [], file?.removed ?? []).map((n) => {
@@ -149,6 +172,22 @@ export function Composer({ file, onLoad, saving, onNewBlank, initialTuning, init
     setHistoryIndex((prev) => prev + 1);
     onLoad(next);
     isHistoryAction.current = false;
+  };
+
+  /** Troca o tom/modo sugerido da coluna esquerda e atualiza a armadura declarada (desfazível). */
+  const changeKey = (nextTonic: number, nextMode: Mode) => {
+    if (!file || !file.result.ok) return;
+    const hint = { fifths: keySignature(nextTonic, nextMode), minor: KEY_MODES[nextMode] };
+    lastHint.current = hint;
+    setKeyChoice({ tonic: nextTonic, mode: nextMode });
+    commit({
+      ...file,
+      result: {
+        ok: true,
+        score: { ...file.result.score, keyHint: hint },
+        warnings: file.result.warnings,
+      },
+    });
   };
 
   const undo = () => {
@@ -333,7 +372,21 @@ export function Composer({ file, onLoad, saving, onNewBlank, initialTuning, init
   }, [labelEditing]);
 
   return (
-    <section className={css.card}>
+    <div className={score ? css.composerLayout : undefined}>
+      {score && (
+        <ComposerLeftColumn
+          score={score}
+          notes={notes}
+          tuning={tuning}
+          capo={capo}
+          onOpenTuning={() => setTuningOpen(true)}
+          tonic={keyChoice.tonic}
+          mode={keyChoice.mode}
+          onKeyChange={changeKey}
+          selectedMeasures={selectedSet}
+        />
+      )}
+      <section className={css.card}>
       <div className={css.save}>
         <Switch label="salvar no navegador" checked={saving.enabled} onChange={saving.toggle} />
         {saving.error && <span role="alert" className={css.warn}>Não foi possível usar o armazenamento.</span>}
@@ -422,6 +475,7 @@ export function Composer({ file, onLoad, saving, onNewBlank, initialTuning, init
             lineBreaksAfter={lineBreaksAfter} measureCount={measureCount} sections={score?.sections ?? []} scalePcs={scalePcs} />}
         </>
       )}
-    </section>
+      </section>
+    </div>
   );
 }
