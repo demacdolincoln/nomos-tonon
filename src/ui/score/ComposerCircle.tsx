@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { chordPositions, majorAt, minorAt } from "../../core/theory/circle";
 import type { MeasureNoteSummary, NextChord } from "../../core/theory/composition";
 import { keySignature } from "../../core/theory/harmony";
@@ -88,11 +88,11 @@ export function ComposerCircle({
       .map((i) => point(i, isTonal ? 106 : 118).join(",")).join(" ")} />
   );
 
-  const renderNormal = (highlight: number | null) => {
+  const renderNormal = (highlight: number | null, overlay?: ReactNode, legend?: string) => {
     if (view === "acordes") {
       return (
         <ChordCircle tonic={tonic} mode={mode} chord={highlight} extra={extra}
-          onChord={onChord} onExtra={onExtra} />
+          onChord={onChord} onExtra={onExtra} overlay={overlay} legend={legend} />
       );
     }
     const selectedChord = highlight === null ? undefined : chords[highlight];
@@ -136,10 +136,11 @@ export function ComposerCircle({
                 () => onKeyChange(pc, nodeMode), chords[degree]?.numeral ?? "", minor ? -22 : 24);
             }))
           )}
+          {overlay}
         </svg>
-        <p className={css.legend} aria-live="polite">{tip || (tonal
+        <p className={css.legend} aria-live="polite">{legend ?? (tip || (tonal
           ? "Clique numa nota para trocar a tônica. Linha cheia = tom, tracejada = semitom."
-          : "Clique numa tonalidade para trocá-la.")}</p>
+          : "Clique numa tonalidade para trocá-la."))}</p>
       </>
     );
   };
@@ -241,6 +242,33 @@ export function ComposerCircle({
   if (measure && !hasChordState) {
     const chordForMeasure = measure.chordIndex === null ? undefined : chords[measure.chordIndex];
     const notes = measure.notes;
+    const overlay = (
+      <g>
+        {notes.map((n, i) => {
+          const [x, y] = ring(i, Math.max(notes.length, 1), 55);
+          const r = 5 + Math.min(n.count, 6) * 1.8;
+          const name = noteName(n.pc, tonic, mode);
+          const voice2 = n.voices.includes(2);
+          const className = [
+            voice2 ? css.compVoice2 : css.compVoice1,
+            n.inScale ? "" : css.compOutScale,
+          ].join(" ");
+          return (
+            <g key={n.pc} onMouseEnter={() => setTip(`${name}: ${n.count} nota(s), voz ${n.voices.join(" e ")}${n.inScale ? "" : " (fora da escala)"}`)}
+              onMouseLeave={() => setTip("")}>
+              {voice2 ? (
+                <rect className={className} x={x - r} y={y - r} width={r * 2} height={r * 2} rx={2} />
+              ) : (
+                <circle className={className} cx={x} cy={y} r={r} />
+              )}
+              <text x={x} y={y + 3} className={css.compNoteLabel}>{name}</text>
+            </g>
+          );
+        })}
+      </g>
+    );
+    const legend = tip || (chordForMeasure ? `Acorde do compasso: ${chordForMeasure.name}. ` : "Sem acorde reconhecido. ") +
+      "Tamanho = frequência · círculo = voz 1, quadrado = voz 2 · tracejado = fora da escala.";
     return (
       <div className={css.composerCircle}>
         <div className={css.circleHead}>
@@ -248,34 +276,7 @@ export function ComposerCircle({
             onChange={(v) => onView(v)} />
           <NextButton active={nextActive} canNext={canNext} onClick={onToggleNext} />
         </div>
-        <svg viewBox="-10 -10 320 320" aria-label="compasso selecionado no círculo">
-          {triangle(chordForMeasure?.tones, false)}
-          {notes.map((n, i) => {
-            const [x, y] = ring(i, Math.max(notes.length, 1), 55);
-            const r = 5 + Math.min(n.count, 6) * 1.8;
-            const name = noteName(n.pc, tonic, mode);
-            const voice2 = n.voices.includes(2);
-            const className = [
-              voice2 ? css.compVoice2 : css.compVoice1,
-              n.inScale ? "" : css.compOutScale,
-            ].join(" ");
-            return (
-              <g key={n.pc} onMouseEnter={() => setTip(`${name}: ${n.count} nota(s), voz ${n.voices.join(" e ")}${n.inScale ? "" : " (fora da escala)"}`)}
-                onMouseLeave={() => setTip("")}>
-                {voice2 ? (
-                  <rect className={className} x={x - r} y={y - r} width={r * 2} height={r * 2} rx={2} />
-                ) : (
-                  <circle className={className} cx={x} cy={y} r={r} />
-                )}
-                <text x={x} y={y + 3} className={css.compNoteLabel}>{name}</text>
-              </g>
-            );
-          })}
-        </svg>
-        <p className={css.legend} aria-live="polite">
-          {tip || (chordForMeasure ? `Acorde do compasso: ${chordForMeasure.name}. ` : "Sem acorde reconhecido. ") +
-            "Tamanho = frequência · círculo = voz 1, quadrado = voz 2 · tracejado = fora da escala."}
-        </p>
+        {renderNormal(measure.chordIndex, overlay, legend)}
       </div>
     );
   }
