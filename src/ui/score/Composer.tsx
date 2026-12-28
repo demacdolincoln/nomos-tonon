@@ -19,6 +19,7 @@ import { keyHintToTonic, keySignature, scaleFromKeyHint } from "../../core/theor
 import type { Mode } from "../../core/theory/theory";
 import { defaultTuning, tuningToStrings } from "../../core/tuning";
 import { updatePreferences } from "../../state/preferencesStore";
+import { canRedo, canUndo, pushHistory, redoHistory, replacePresent, startHistory, syncHistory, undoHistory, type History } from "../../state/history";
 import { TuningPanel } from "../shared/TuningPanel";
 import { ComposerLeftColumn } from "./ComposerLeftColumn";
 import { ComposerRightColumn } from "./ComposerRightColumn";
@@ -105,7 +106,7 @@ export function Composer({ file, onLoad, saving, onNewBlank, initialTuning, init
       newEdits = { ...file.edits, ...patch.edits };
     }
 
-    onLoad({ ...file, edits: newEdits, ...patch });
+    commit({ ...file, edits: newEdits, ...patch });
   };
   /** Aplica afinação/capo do painel e persiste nas preferências. */
   const applyTuning = (nextTuning: Tuning, nextCapo: number) => {
@@ -123,10 +124,10 @@ export function Composer({ file, onLoad, saving, onNewBlank, initialTuning, init
   const [speed, setSpeed] = useState<Speed>("100%");
   const [playing, setPlaying] = useState(false);
   /** Histórico de estados para desfazer/refazer (item 7.9). */
-  const [history, setHistory] = useState<Loaded[]>([]);
-  const [historyIndex, setHistoryIndex] = useState(0);
-  /** Próximo `file` vindo do próprio histórico; não reinicia a pilha ao chegar. */
-  const historyFile = useRef<Loaded | null>(null);
+  const [history, setHistory] = useState<History<Loaded> | null>(null);
+  // Arquivo de fora (novo, importado, aberto) reinicia o histórico; o que veio de uma edição, não.
+  const syncedHistory = syncHistory(history, file);
+  if (syncedHistory !== history) setHistory(syncedHistory);
   const scoreRef = useRef<ScoreActions>(null);
   const labelInputRef = useRef<HTMLInputElement>(null);
   const score = file?.result.ok ? file.result.score : null;
@@ -192,12 +193,7 @@ export function Composer({ file, onLoad, saving, onNewBlank, initialTuning, init
 
   /** Grava um novo estado no histórico e aplica. */
   const commit = (next: Loaded) => {
-    historyFile.current = next;
-    setHistory((prev) => {
-      const trimmed = prev.slice(0, prev.length > 0 ? Math.min(prev.length, historyIndex + 1) : 0);
-      return [...trimmed, next];
-    });
-    setHistoryIndex((prev) => prev + 1);
+    setHistory((prev) => pushHistory(prev ?? startHistory(file as Loaded), next));
     onLoad(next);
   };
 
@@ -217,20 +213,21 @@ export function Composer({ file, onLoad, saving, onNewBlank, initialTuning, init
     });
   };
 
+  // quebras de linha ficam fora do histórico (ADR-010): desfazer mantém as atuais
+  const keepBreaks = (state: Loaded): Loaded => ({ ...state, lineBreaksAfter: file?.lineBreaksAfter });
+
   const undo = () => {
-    if (historyIndex <= 0) return;
-    const next = { ...history[historyIndex - 1]!, lineBreaksAfter: file?.lineBreaksAfter };
-    historyFile.current = next;
-    setHistoryIndex(historyIndex - 1);
-    onLoad(next);
+    if (!history || !canUndo(history)) return;
+    const next = undoHistory(history, keepBreaks);
+    setHistory(next);
+    onLoad(next.present);
   };
 
   const redo = () => {
-    if (historyIndex >= history.length - 1) return;
-    const next = { ...history[historyIndex + 1]!, lineBreaksAfter: file?.lineBreaksAfter };
-    historyFile.current = next;
-    setHistoryIndex(historyIndex + 1);
-    onLoad(next);
+    if (!history || !canRedo(history)) return;
+    const next = redoHistory(history, keepBreaks);
+    setHistory(next);
+    onLoad(next.present);
   };
 
   /** Aplica uma transformação nas notas da trilha ativa. */
@@ -283,7 +280,9 @@ export function Composer({ file, onLoad, saving, onNewBlank, initialTuning, init
   /** Liga ou desliga a quebra de linha após o compasso (por projeto, fora do histórico, nunca exportada). */
   const toggleLineBreak = (measure: number) => {
     if (!file) return;
-    onLoad({ ...file, lineBreaksAfter: toggleBreak(lineBreaksAfter, measure, measureCount) });
+    const next: Loaded = { ...file, lineBreaksAfter: toggleBreak(lineBreaksAfter, measure, measureCount) };
+    setHistory((prev) => (prev ? replacePresent(prev, next) : prev));
+    onLoad(next);
   };
 
   /** Edita (ou cria) o rótulo de seção que começa num compasso. Texto vazio remove o rótulo. */
@@ -302,18 +301,6 @@ export function Composer({ file, onLoad, saving, onNewBlank, initialTuning, init
     commit(next);
     setLabelEditing(null);
   };
-
-  // Reseta o histórico quando um projeto/arquivo novo é carregado de fora
-  // (não por ação de desfazer/refazer).
-  useEffect(() => {
-    if (!file) return;
-    if (historyFile.current === file) {
-      historyFile.current = null;
-      return;
-    }
-    setHistory([file]);
-    setHistoryIndex(0);
-  }, [file]);
 
   const toggle = () => { scoreRef.current?.playPause(); };
   const pickNote = (hit: NoteClick) => {
@@ -467,8 +454,8 @@ export function Composer({ file, onLoad, saving, onNewBlank, initialTuning, init
           {file?.result.ok && file.result.warnings.map((w, i) => <p key={i} className={css.warn}>⚠ {WARNINGS[w.code]}</p>)}
           <div className={css.bar}>
             <button type="button" className={css.play} onClick={toggle} aria-label={playing ? "parar" : "tocar"}>{playing ? "■" : "▶"}</button>
-            <button type="button" onClick={undo} disabled={historyIndex <= 0} aria-label="desfazer">↶</button>
-            <button type="button" onClick={redo} disabled={historyIndex >= history.length - 1} aria-label="refazer">↷</button>
+            <button type="button" onClick={undo} disabled={!history || !canUndo(history)} aria-label="desfazer">↶</button>
+            <button type="button" onClick={redo} disabled={!history || !canRedo(history)} aria-label="refazer">↷</button>
             <OptionGroup label="andamento" options={Object.keys(SPEEDS) as Speed[]} value={speed} onChange={setSpeed} />
             {score.tracks.length > 1 && <OptionGroup label="faixa" options={score.tracks.map((_, i) => String(i + 1))}
               value={String((file?.track ?? 0) + 1)} onChange={(v) => change({ track: Number(v) - 1, added: [], removed: [] })} />}
@@ -508,7 +495,7 @@ export function Composer({ file, onLoad, saving, onNewBlank, initialTuning, init
               <button type="button" onClick={() => setLabelEditing(null)}>Cancelar</button>
             </div>
           )}
-          {file && addedCount > 0 && <button type="button" onClick={() => onLoad({ ...file, added: [], removed: [] })}>desfazer todos os baixos</button>}
+          {file && addedCount > 0 && <button type="button" onClick={() => commit({ ...file, added: [], removed: [] })}>desfazer todos os baixos</button>}
           <div className={css.picker}>
             {!current ? <span>Clique numa nota da pauta ou da tablatura para escolher a corda (↑ ↓ trocam).</span> : (<>
               <span>Nota selecionada:</span>

@@ -160,9 +160,9 @@ Aceite:
 - **7.6 Entrada de notas** — **Feito.** Clique na pauta e número de casa sobre a corda; editar altura/duração; mover notas; subir/descer oitava por seleção; apagar.
 - **7.7 Rótulos de seção** — **Parcial.** Feito: `SectionLabel`, edição com `R` (desfazível), exportação como marcas de ensaio (P1); o texto do rótulo é o marcador nativo do alphaTab e a sobreposição desenha só o colchete, com cor derivada do texto (`configureNotation`). Falta: faixa de estrutura opcional, botão de rótulo na faixa de seleção, tela de ajuda (7.14) e conferência visual nos dois temas/três fundos.
 - **7.8 Quebras de linha** — **Parcial.** `Ctrl+Enter` alterna a quebra após o compasso selecionado (um só compasso); por projeto (`Project.lineBreaksAfter`), aplicada ao layout do alphaTab (`Track.lineBreaks`) com ícone de marcação; nunca exportada (teste). Falta o botão na faixa de seleção (ui-spec 5.2.2).
-- **7.9 Desfazer/refazer** — **Feito.** `Ctrl+Z`/`Ctrl+Shift+Z`; hoje só existe “desfazer todos os baixos”.
+- **7.9 Desfazer/refazer** — **Feito.** `Ctrl+Z`/`Ctrl+Shift+Z` e botões ↶ ↷ desfazem e refazem notas, apagar, oitava da nota, rótulos de seção, afinação, oitava global, troca de faixa e “desfazer todos os baixos”. Histórico em funções puras (`src/state/history.ts`); um arquivo de fora (novo, importado, aberto) o reinicia. Quebras de linha ficam fora do histórico (ADR-010): desfazer preserva as atuais.
 - **7.10 Nova composição** — **Feito.** Nova composição em branco sem diálogo: padrões 4/4, 8 compassos, 90 BPM; “levar para composição” cria já com tom, modo e escala da Teoria.
-- **7.11 Coluna esquerda da Composição** — **Feito.** Visão geral (com afinação/capo clicáveis), tom com chips de sugestões, dica (armadura e caráter) e campo editável de modos gregos, círculo com as três vistas e os cinco estados por prioridade (progressão, acorde, próximos acordes, compasso(s) selecionado(s), tom), escala em arcos, campo harmônico com dica de diagrama, dominantes/empréstimo e progressões com prévia sonora (`src/core/theory/composition.ts`, `src/core/theory/progressions.ts`, `ComposerLeftColumn.tsx`, `ComposerCircle.tsx`). Detecção de tom (10.2) e prévia/efetivar/descartar (10.4) ficam para a Fase 4; a dica de acorde mostra o diagrama sem ícones de ação.
+- **7.11 Coluna esquerda da Composição** — **Feito.** Visão geral (com afinação/capo clicáveis), tom com chips de sugestões, dica (armadura e caráter) e campo editável de modos gregos, círculo com as três vistas e os cinco estados por prioridade (progressão, acorde, próximos acordes, compasso(s) selecionado(s), tom; no estado de compasso os nós do círculo permanecem e as notas são sobrepostas), escala em arcos, campo harmônico com dica de diagrama, dominantes/empréstimo e progressões com prévia sonora (`src/core/theory/composition.ts`, `src/core/theory/progressions.ts`, `ComposerLeftColumn.tsx`, `ComposerCircle.tsx`). Detecção de tom (10.2) e prévia/efetivar/descartar (10.4) ficam para a Fase 4; a dica de acorde mostra o diagrama sem ícones de ação.
 - **7.12 Coluna direita da Composição** — **Feito.** Coluna esmaecida sem seleção e ativa com nota/compasso; nota selecionada com nome, corda, casa e aviso de nota fora da escala com a nota usada pelo tom; alternativas de digitação de nota e formas do acorde do compasso em `ChordDiagram` com efetivar/descartar (ícones, `Enter`, `Esc`, desfazível); dificuldade do compasso com span, saltos de mão, trocas de corda e nível (`noteScaleInfo`, `measureDifficulty`, `chordShapeEdits`). Alternativas de acorde completo (várias notas simultâneas) ficam em 10.5.
 - **7.13 Barra de mídia e braço sincronizado** — **Parcial.** Play/pausar e andamento 50/75/100% agora usam o motor do alphaTab; há faixa, oitava, afinação e exportar MusicXML; faltam voltar ao início, voz 1/2/ambas, esmaecer voz inativa e faixa do braço sincronizada.
 - **7.14 Atalhos e ajuda** — **Parcial.** Registro único tem só `Espaço`; faltam `1/2`, setas, `Ctrl+Enter`, `R`, `Enter`, `Esc`, `Ctrl+Z` e a tela de ajuda que lê o registro.
@@ -203,8 +203,8 @@ Aceite:
 ## 12. Qualidade e testes
 
 - **12.1 Testes de núcleo e serviços** — **Feito.** 18 arquivos em `tests/core` (79 testes): pureza, áudio simulado, MIDI sintético, MusicXML, teoria, digitação, ritmo, seleção de elementos, storage, localização de nota clicada, faixas de compasso selecionados e realce de reprodução (compasso e batidas ativas por tick).
-- **12.2 ADR-012 + infraestrutura de testes de interface** — **Pendente.** jsdom + Testing Library.
-- **12.3 Testes de UI** — **Pendente.** Zero arquivos em `tests/ui`; cobrir seleção, atalhos, troca de tônica/afinação.
+- **12.2 ADR-012 + infraestrutura de testes de interface** — **Feito.** ADR-012 aceito; `jsdom` 31.0.1, `@testing-library/react` 16.3.3 e `@testing-library/dom` 10.4.2 fixados em `devDependencies`; ambiente por arquivo (`// @vitest-environment jsdom`); `ScoreView` simulado nos testes do `Composer`.
+- **12.3 Testes de UI** — **Parcial.** `tests/ui/composerHistory.test.tsx` (7 cenários: desfazer, refazer, botões, afinação, arquivo de fora, quebra de linha). Faltam seleção, atalhos, troca de tônica/afinação com aviso (5.3) e estados do círculo.
 - **12.4 Fixtures e testes de propriedade** — **Pendente.** Ver 2.9.
 - **12.5 Cobertura dos vetores de teoria e digitação** — **Parcial.** Completar 3.5 e 5.5/5.6.
 - **12.6 Verificações manuais** — **Parcial.** Feitas: MuseScore 4 e alphaTab/Chromium (render, seleção de compassos e de elementos individuais, cores de voz e destaque de seleção/reprodução nos três fundos, clique em nota, reprodução da seleção/peça, pausa/retomada e andamento). Faltam: MuseScore Mobile, PWA em modo avião, escuta no celular, outros navegadores, revisão humana da digitação em 2–3 peças.
@@ -257,11 +257,10 @@ Aceite:
 ### 14.4 Desvios registrados (dívida)
 
 - Dois módulos abrem o IndexedDB `nomos-tonon` v1 e cada um só cria o próprio object store no `onupgradeneeded` (`services/storage` e `state/useStore`); quem abrir primeiro pode deixar o outro sem store e o fundo/preferências não persistirem. A verificar.
-- Desfazer/refazer: o efeito que reinicia o histórico depende de `file` e dispara a cada `commit`; provável histórico perdido a cada edição. A verificar e corrigir com teste.
 - `Delete`/`Backspace`/`Ctrl+Z`/`Ctrl+Enter` não ignoram o foco em `input`/`select`.
 - Troca de afinação/oitava descarta `edits` em silêncio (5.3).
 - `README.md` corrigido nesta regularização; índice de ADRs completo.
-- Sem testes de UI, sem galeria, sem teste de contraste dos tokens (11.5, 11.6, 12.3).
+- Poucos testes de UI (só o histórico do `Composer`), sem galeria, sem teste de contraste dos tokens (11.5, 11.6, 12.3).
 - PWA/backup/offline completos ausentes (13.1–13.4).
 - `npm run check` não foi reexecutado na regularização (1.4).
 

@@ -1,7 +1,7 @@
 # Status
 
 **Fase ativa:** Fase 1 — Regularização documental e correções de regra (`docs/roadmap.md`)
-**Última atualização:** 2026-12-27
+**Última atualização:** 2026-12-28
 
 ## Feito
 
@@ -17,11 +17,14 @@
   confirmação de IndexedDB nativo e backup em um JSON (projeto + `ViewState` + preferências);
   008 fechado com a migração da interação e do áudio da Composição para o alphaTab e a
   aposentadoria da tablatura própria.
-- **Verificação atual (2026-12-27):** `npm run check` passa (31 arquivos, 146 testes; `tsc`,
-  ESLint e Vitest). Item 7.12 verificado no navegador com MIDI sintético: nota e compasso
+- **Verificação atual (2026-12-28):** `npm run check` passa (34 arquivos, 166 testes; `tsc`,
+  ESLint e Vitest). Branch de 7.12 atualizado com a `main` (histórico puro de 7.9 e testes de
+  interface do ADR-012). Item 7.12 verificado no navegador com MIDI sintético: nota e compasso
   selecionam a coluna direita, aviso de nota fora da escala, alternativas de digitação de nota
   e formas de acorde com efetivar/descartar (ícones, `Enter`, `Esc`), dificuldade do compasso
-  e desfazer/refazer; temas claro e escuro e viewport estreito em coluna única. Item 6.4
+  e desfazer/refazer; temas claro e escuro e viewport estreito em coluna única. Corrigido no
+  círculo da coluna esquerda o estado de compasso selecionado, que substituía os itens do
+  círculo em vez de sobrepor as notas; coberto por `tests/ui/composerCircle.test.tsx`. Item 6.4
   (tema × fundo × cores do alphaTab) segue pendente.
 - **Item 7.10 — Nova composição (Fase 2 / M10):** nova composição em branco sem diálogo com
   padrões 4/4, 8 compassos e 90 BPM (`src/core/model/blank.ts` com teste); “levar tom, modo e
@@ -32,9 +35,20 @@
   (já existente); adicionar nota no compasso selecionado (`+ nota`), apagar nota, subir/descer
   oitava (`Ctrl+↑`/`Ctrl+↓`) e alternar duração da nota selecionada; função pura `addNote`,
   `removeNote`, `editNote`, `shiftOctave` em `src/core/model/edits.ts` coberta por teste.
-- **Item 7.9 — Desfazer/refazer (Fase 2 / M10):** `Ctrl+Z` / `Ctrl+Shift+Z` com histórico de
-  estados na Composição; botões ↶/↷ na barra de mídia; registro de atalhos em
-  `src/ui/shared/shortcuts.ts`.
+- **Item 7.9 — Desfazer/refazer (Fase 2 / M10):** `Ctrl+Z` / `Ctrl+Shift+Z` e botões ↶/↷ na barra
+  de mídia; registro de atalhos em `src/ui/shared/shortcuts.ts`. Correção: o histórico era
+  zerado a cada edição (efeito que dependia de uma flag já desligada), então desfazer nunca
+  funcionou. Agora o histórico é puro (`src/state/history.ts`, testes em
+  `tests/core/history.test.ts`) e um arquivo de fora o reinicia por identidade. Afinação,
+  oitava global, faixa, rótulos e baixos passam pelo histórico; quebras de linha continuam fora
+  (ADR-010). Teste permanente de ligação em `tests/ui/composerHistory.test.tsx` (item 12.3).
+- **Itens 12.2 e 12.3 — Testes de interface:** ADR-012 aceito. `jsdom` 31.0.1,
+  `@testing-library/react` 16.3.3 e `@testing-library/dom` 10.4.2 em `devDependencies` (versões
+  exatas). Primeiro arquivo: `tests/ui/composerHistory.test.tsx`, com o `ScoreView` simulado.
+  O teste pegou um defeito do item 7.9: inserir uma quebra de linha reiniciava o histórico
+  (`toggleLineBreak` trocava o arquivo com `onLoad` direto, e o histórico o tomava por arquivo
+  de fora). Corrigido com `replacePresent` (`src/state/history.ts`): a quebra muda o arquivo
+  sem virar passo do histórico.
 - **Item 7.7 — Rótulos de seção (Fase 2 / M10):** exportação como marcas de ensaio
   (`<rehearsal>`) no MusicXML (P1) em `src/core/formats/musicxml.ts`, com teste; edição com
   tecla `R` (abre campo de texto no compasso selecionado; Enter salva, Esc cancela) em
@@ -114,9 +128,9 @@
   `noteScaleInfo`, `measureDifficulty` em `src/core/theory/composition.ts`;
   `chordShapeEdits` e `ChordShape` em `src/core/fingering/alternatives.ts`; `chordShapes`
   aceita capo. Testes em `tests/core/composition.test.ts`, `tests/core/alternatives.test.ts` e
-  `tests/core/positions.test.ts`. Também corrigido o histórico de desfazer/refazer, que era
-  reiniciado a cada edição pelo efeito de sincronização. Alternativas de acorde completo
-  (seleção de várias notas de um acorde) permanecem em 10.5.
+  `tests/core/positions.test.ts`. O desfazer/refazer usa o histórico puro da `main`
+  (`src/state/history.ts`, item 7.9). Alternativas de acorde completo (seleção de várias notas
+  de um acorde) permanecem em 10.5.
 - **Item 7.11 (Coluna esquerda da Composição):** nova coluna esquerda com Visão geral
   (compassos, fórmula, andamento e `Afinação: <nome> · capo N` clicável), Tom (chips com tom atual,
   relativo e vizinhos, dica com armadura/mini pauta e caráter, campo editável com modos gregos),
@@ -126,7 +140,9 @@
   empréstimo, e Progressões com ícone de tocar e visualização no círculo. Helpers puros em
   `src/core/theory/composition.ts` (`keySuggestions`, `analyzeMeasure`, `nextChordSuggestions`) e
   `src/core/theory/progressions.ts` (`PROGRESSIONS`, `resolveProgression`), com testes em
-  `tests/core/composition.test.ts`. Trocar o tom/modo atualiza `Score.keyHint` de forma desfazível
+  `tests/core/composition.test.ts`. O estado de compasso selecionado mantém os nós do círculo
+  e sobrepõe as notas (corrigido em 2026-12-28, em `quintas`, `tonal` e `acordes`). Trocar o
+  tom/modo atualiza `Score.keyHint` de forma desfazível
   e mantém a coluna sincronizada com a seleção de compassos e com o painel de afinação. A detecção
   completa de tom (10.2) e a prévia/efetivar/descartar sugestões (10.4) permanecem na Fase 4; por
   isso o primeiro chip é o tom atual/declarado e a dica de acorde mostra o diagrama sem os ícones
@@ -192,6 +208,7 @@
 | 2026-12-25 | alphaTab: destaque de seleção e reprodução nos três fundos (Chromium) | OK: seleção em azul mais forte; reprodução em âmbar no compasso em execução (só na linha da pauta, borda superior mais espessa) e anel nas notas ativas da pauta/tablatura; sem linha vertical; pausa limpa o destaque e retomada o repõe; rolagem automática mantida; sem cursor/highlight nativos do alphaTab |
 | 2026-12-26 | PR #28 — sobreposição (seleção, quebras de linha) em `npm run dev` com StrictMode, MIDI com armadura (sem aviso de `key`) | OK: seleção de compassos visível na pauta nos três fundos (claro/papel/escuro) e nos dois temas (claro/escuro); `Ctrl+Enter` com um compasso selecionado quebra a linha após ele e persiste ao recarregar; sem aviso de `key` no console |
 | 2026-12-27 | Item 7.12 — coluna direita (Chromium, MIDI sintético com C4 E4 G4 C♯5) | OK: coluna esmaecida sem seleção; nota selecionada mostra C 4 · 3ª corda, casa 5 e C♯ 5 · 1ª corda, casa 9 com aviso "o tom usa C"; alternativas de nota e formas de acorde com efetivar/descartar por ícone, Enter e Esc; aplicação altera a tablatura e atualiza a dificuldade; desfazer/refazer restaura; sem erros no console (ignorado favicon 404); claro/escuro e viewport estreito |
+| 2026-12-28 | Item 7.11 — círculo com compasso selecionado (Chromium + jsdom) | OK: os nós do círculo permanecem visíveis e as notas do compasso são sobrepostas; cobrido por `tests/ui/composerCircle.test.tsx` nas vistas `quintas` e `acordes` |
 | — | MuseScore Mobile | não realizada |
 | — | PWA em modo avião | não realizada |
 | — | Escuta em celular | não realizada |
