@@ -1,7 +1,8 @@
 # ADR-012: Bibliotecas de teste de interface
 
-Status: proposta
+Status: aceito
 Data: 2026-12-24
+Aceito em: 2026-12-28
 
 ## Contexto
 
@@ -12,9 +13,17 @@ A especificação de testes pede testes de componente para seleção, troca de t
 1. `jsdom` + Testing Library (`@testing-library/react`, `@testing-library/dom`).
 2. Só testes de navegador (Playwright).
 
-## Decisão (a confirmar na implementação)
+## Decisão
 
-Opção 1, conforme `docs/testing.md` e `docs/vibecoding.md`. Adicionar as dependências somente quando a tarefa de testes de interface começar, com versões fixadas no `package.json`.
+Opção 1, conforme `docs/testing.md` e `docs/vibecoding.md`. Dependências de desenvolvimento, com versões exatas no `package.json` (todas MIT):
+
+| Pacote | Versão |
+|---|---|
+| `jsdom` | 31.0.1 (uma versão estável de novembro, em vez das de dezembro) |
+| `@testing-library/react` | 16.3.3 |
+| `@testing-library/dom` | 10.4.2 |
+
+Cada arquivo de UI declara o ambiente com `// @vitest-environment jsdom`; os testes de `tests/core` seguem em Node, sem DOM. O alphaTab não roda no jsdom: testes do `Composer` trocam o `ScoreView` por um simulado (`vi.mock`) que só dispara a seleção de compassos.
 
 ## Consequências
 
