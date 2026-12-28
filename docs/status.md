@@ -30,9 +30,14 @@
   (já existente); adicionar nota no compasso selecionado (`+ nota`), apagar nota, subir/descer
   oitava (`Ctrl+↑`/`Ctrl+↓`) e alternar duração da nota selecionada; função pura `addNote`,
   `removeNote`, `editNote`, `shiftOctave` em `src/core/model/edits.ts` coberta por teste.
-- **Item 7.9 — Desfazer/refazer (Fase 2 / M10):** `Ctrl+Z` / `Ctrl+Shift+Z` com histórico de
-  estados na Composição; botões ↶/↷ na barra de mídia; registro de atalhos em
-  `src/ui/shared/shortcuts.ts`.
+- **Item 7.9 — Desfazer/refazer (Fase 2 / M10):** `Ctrl+Z` / `Ctrl+Shift+Z` e botões ↶/↷ na barra
+  de mídia; registro de atalhos em `src/ui/shared/shortcuts.ts`. Correção: o histórico era
+  zerado a cada edição (efeito que dependia de uma flag já desligada), então desfazer nunca
+  funcionou. Agora o histórico é puro (`src/state/history.ts`, testes em
+  `tests/core/history.test.ts`) e um arquivo de fora o reinicia por identidade. Afinação,
+  oitava global, faixa, rótulos e baixos passam pelo histórico; quebras de linha continuam fora
+  (ADR-010). Verificado por sonda temporária com jsdom (7 cenários na UI real); o teste
+  permanente de ligação aguarda a aceitação do ADR-012.
 - **Item 7.7 — Rótulos de seção (Fase 2 / M10):** exportação como marcas de ensaio
   (`<rehearsal>`) no MusicXML (P1) em `src/core/formats/musicxml.ts`, com teste; edição com
   tecla `R` (abre campo de texto no compasso selecionado; Enter salva, Esc cancela) em

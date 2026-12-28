@@ -160,7 +160,7 @@ Aceite:
 - **7.6 Entrada de notas** — **Feito.** Clique na pauta e número de casa sobre a corda; editar altura/duração; mover notas; subir/descer oitava por seleção; apagar.
 - **7.7 Rótulos de seção** — **Parcial.** Feito: `SectionLabel`, edição com `R` (desfazível), exportação como marcas de ensaio (P1); o texto do rótulo é o marcador nativo do alphaTab e a sobreposição desenha só o colchete, com cor derivada do texto (`configureNotation`). Falta: faixa de estrutura opcional, botão de rótulo na faixa de seleção, tela de ajuda (7.14) e conferência visual nos dois temas/três fundos.
 - **7.8 Quebras de linha** — **Parcial.** `Ctrl+Enter` alterna a quebra após o compasso selecionado (um só compasso); por projeto (`Project.lineBreaksAfter`), aplicada ao layout do alphaTab (`Track.lineBreaks`) com ícone de marcação; nunca exportada (teste). Falta o botão na faixa de seleção (ui-spec 5.2.2).
-- **7.9 Desfazer/refazer** — **Feito.** `Ctrl+Z`/`Ctrl+Shift+Z`; hoje só existe “desfazer todos os baixos”.
+- **7.9 Desfazer/refazer** — **Feito.** `Ctrl+Z`/`Ctrl+Shift+Z` e botões ↶ ↷ desfazem e refazem notas, apagar, oitava da nota, rótulos de seção, afinação, oitava global, troca de faixa e “desfazer todos os baixos”. Histórico em funções puras (`src/state/history.ts`); um arquivo de fora (novo, importado, aberto) o reinicia. Quebras de linha ficam fora do histórico (ADR-010): desfazer preserva as atuais.
 - **7.10 Nova composição** — **Feito.** Nova composição em branco sem diálogo: padrões 4/4, 8 compassos, 90 BPM; “levar para composição” cria já com tom, modo e escala da Teoria.
 - **7.11 Coluna esquerda da Composição** — **Pendente.** Visão geral, tom com dicas/sugestões, círculo com os cinco estados, escala, campo harmônico e progressões.
 - **7.12 Coluna direita da Composição** — **Pendente.** Nota selecionada, alternativas de digitação, acorde do compasso, dificuldade.
@@ -257,7 +257,6 @@ Aceite:
 ### 14.4 Desvios registrados (dívida)
 
 - Dois módulos abrem o IndexedDB `nomos-tonon` v1 e cada um só cria o próprio object store no `onupgradeneeded` (`services/storage` e `state/useStore`); quem abrir primeiro pode deixar o outro sem store e o fundo/preferências não persistirem. A verificar.
-- Desfazer/refazer: o efeito que reinicia o histórico depende de `file` e dispara a cada `commit`; provável histórico perdido a cada edição. A verificar e corrigir com teste.
 - `Delete`/`Backspace`/`Ctrl+Z`/`Ctrl+Enter` não ignoram o foco em `input`/`select`.
 - Troca de afinação/oitava descarta `edits` em silêncio (5.3).
 - `README.md` corrigido nesta regularização; índice de ADRs completo.
