@@ -15,7 +15,7 @@ Decisões estruturais devem ser registradas antes da implementação. Um ADR em 
 | [009](ADR-009-motor-de-audio.md) | Motor de áudio | aceito | M8 |
 | [010](ADR-010-estado-visualizacao.md) | Estado de visualização separado do modelo | aceita (implementação pendente) | M5 |
 | [011](ADR-011-deteccao-tom.md) | Detecção de tom e sugestões | proposta | M12 |
-| [012](ADR-012-testes-interface.md) | Bibliotecas de teste de interface | proposta | M5 |
+| [012](ADR-012-testes-interface.md) | Bibliotecas de teste de interface | aceito | M5 |
 | [013](ADR-013-base-tecnica.md) | Base técnica | aceita | M0 |
 | [014](ADR-014-leitor-midi.md) | Leitor de MIDI próprio | aceita | M1 |
 | [015](ADR-015-persistencia.md) | Projeto salvo com IndexedDB nativo | aceito | M10 |

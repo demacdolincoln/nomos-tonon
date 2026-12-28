@@ -36,8 +36,14 @@
   funcionou. Agora o histórico é puro (`src/state/history.ts`, testes em
   `tests/core/history.test.ts`) e um arquivo de fora o reinicia por identidade. Afinação,
   oitava global, faixa, rótulos e baixos passam pelo histórico; quebras de linha continuam fora
-  (ADR-010). Verificado por sonda temporária com jsdom (7 cenários na UI real); o teste
-  permanente de ligação aguarda a aceitação do ADR-012.
+  (ADR-010). Teste permanente de ligação em `tests/ui/composerHistory.test.tsx` (item 12.3).
+- **Itens 12.2 e 12.3 — Testes de interface:** ADR-012 aceito. `jsdom` 31.0.1,
+  `@testing-library/react` 16.3.3 e `@testing-library/dom` 10.4.2 em `devDependencies` (versões
+  exatas). Primeiro arquivo: `tests/ui/composerHistory.test.tsx`, com o `ScoreView` simulado.
+  O teste pegou um defeito do item 7.9: inserir uma quebra de linha reiniciava o histórico
+  (`toggleLineBreak` trocava o arquivo com `onLoad` direto, e o histórico o tomava por arquivo
+  de fora). Corrigido com `replacePresent` (`src/state/history.ts`): a quebra muda o arquivo
+  sem virar passo do histórico.
 - **Item 7.7 — Rótulos de seção (Fase 2 / M10):** exportação como marcas de ensaio
   (`<rehearsal>`) no MusicXML (P1) em `src/core/formats/musicxml.ts`, com teste; edição com
   tecla `R` (abre campo de texto no compasso selecionado; Enter salva, Esc cancela) em

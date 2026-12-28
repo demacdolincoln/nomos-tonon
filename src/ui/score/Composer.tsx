@@ -15,7 +15,7 @@ import { Switch } from "../shared/Switch";
 import type { Note } from "../../core/model/score";
 import { MAX_FRET } from "../../core/fingering/suggest";
 import { scaleFromKeyHint } from "../../core/theory/harmony";
-import { canRedo, canUndo, pushHistory, redoHistory, startHistory, syncHistory, undoHistory, type History } from "../../state/history";
+import { canRedo, canUndo, pushHistory, redoHistory, replacePresent, startHistory, syncHistory, undoHistory, type History } from "../../state/history";
 import css from "../app.module.css";
 
 const TUNINGS = { "Padrão": [40, 45, 50, 55, 59, 64], "Drop D": [38, 45, 50, 55, 59, 64] };
@@ -199,7 +199,9 @@ export function Composer({ file, onLoad, saving, onNewBlank }: Props) {
   /** Liga ou desliga a quebra de linha após o compasso (por projeto, fora do histórico, nunca exportada). */
   const toggleLineBreak = (measure: number) => {
     if (!file) return;
-    onLoad({ ...file, lineBreaksAfter: toggleBreak(lineBreaksAfter, measure, measureCount) });
+    const next: Loaded = { ...file, lineBreaksAfter: toggleBreak(lineBreaksAfter, measure, measureCount) };
+    setHistory((prev) => (prev ? replacePresent(prev, next) : prev));
+    onLoad(next);
   };
 
   /** Edita (ou cria) o rótulo de seção que começa num compasso. Texto vazio remove o rótulo. */
