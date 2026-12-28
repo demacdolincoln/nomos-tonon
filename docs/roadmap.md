@@ -176,7 +176,7 @@ Aceite:
 ## 9. Áudio da Composição e prévias
 
 - **9.1 Reprodução da seleção/peça** — **Feito.** Compassos selecionados (inclusive não contíguos, com salto nas lacunas) ou a peça inteira tocados pelo motor do alphaTab (ADR-008), com pausa/retomada e andamento 50/75/100%; faixas de ticks cobertas por teste.
-- **9.2 Reprodução por voz, velocidade ao vivo e cursor** — **Parcial.** Destaque de reprodução próprio (compasso em execução em `playing-bg`/`playing-border` e anel nas notas ativas na pauta/tablatura, sem linha vertical; cursor nativo do alphaTab desligado) com rolagem automática, velocidade ao vivo (50/75/100%) e pausa/retomada; faltam voz 1/2/ambas, esmaecer a voz inativa e BPM contínuo/ao vivo.
+- **9.2 Reprodução por voz, velocidade ao vivo e cursor** — **Parcial.** Destaque de reprodução próprio (compasso em execução em `playing-bg`/`playing-border` e anel nas notas ativas na pauta/tablatura, sem linha vertical; cursor nativo do alphaTab desligado) com rolagem automática, velocidade ao vivo (50/75/100% e **BPM contínuo de 20 a 300**, aplicado sem reiniciar a reprodução) e pausa/retomada; faltam voz 1/2/ambas e esmaecer a voz inativa (item 7.13).
 - **9.3 Prévias com notas fantasmas** — **Pendente.** Depende de 10.4.
 - **9.4 Verificação auditiva** — **Parcial.** Escala/acorde aprovados; faltam progressões, seleção com duas vozes e escuta no celular.
 - **9.5 Soundfont de violão** — **Futuro.** Opcional, com ADR.

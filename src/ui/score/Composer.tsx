@@ -13,6 +13,9 @@ import { measuresOf, singleMeasure, toggleSelection, type SelectionItem } from "
 import { OptionGroup } from "../shared/OptionGroup";
 import { SHORTCUTS } from "../shared/shortcuts";
 import { Switch } from "../shared/Switch";
+import {
+  bpmForPlaybackSpeed, MAX_PLAYBACK_BPM, MIN_PLAYBACK_BPM, playbackSpeedForBpm,
+} from "../../services/render/playback";
 import type { Note, Tuning } from "../../core/model/score";
 import { MAX_FRET } from "../../core/fingering/suggest";
 import { keyHintToTonic, keySignature, scaleFromKeyHint } from "../../core/theory/harmony";
@@ -27,8 +30,8 @@ import css from "../app.module.css";
 
 const OCTAVES = { "uma abaixo": -12, original: 0, "uma acima": 12 };
 type Spot = FingeringSpot;
-const SPEEDS = { "50%": 0.5, "75%": 0.75, "100%": 1 } as const;
-type Speed = keyof typeof SPEEDS;
+const SPEED_PRESETS = { "50%": 0.5, "75%": 0.75, "100%": 1 } as const;
+type SpeedPreset = keyof typeof SPEED_PRESETS;
 const WARNINGS: Record<string, string> = {
   track_without_durations: "Uma faixa do arquivo não tinha durações e foi ignorada.",
   durations_estimated: "O arquivo não traz durações: foram estimadas pela nota seguinte.",
@@ -121,7 +124,7 @@ export function Composer({ file, onLoad, saving, onNewBlank, initialTuning, init
   const selected = useMemo(() => measuresOf(selection), [selection]);
   /** Rótulo de seção em edição (tecla R): compasso e texto digitado. */
   const [labelEditing, setLabelEditing] = useState<{ measure: number; text: string } | null>(null);
-  const [speed, setSpeed] = useState<Speed>("100%");
+  const [speed, setSpeed] = useState(1);
   const [playing, setPlaying] = useState(false);
   /** Histórico de estados para desfazer/refazer (item 7.9). */
   const [history, setHistory] = useState<History<Loaded> | null>(null);
@@ -131,6 +134,10 @@ export function Composer({ file, onLoad, saving, onNewBlank, initialTuning, init
   const scoreRef = useRef<ScoreActions>(null);
   const labelInputRef = useRef<HTMLInputElement>(null);
   const score = file?.result.ok ? file.result.score : null;
+  const baseBpm = score?.tempos[0]?.bpm ?? 90;
+  const playbackBpm = bpmForPlaybackSpeed(baseBpm, speed);
+  const activeSpeedPreset = (Object.entries(SPEED_PRESETS) as [SpeedPreset, number][])
+    .find(([, ratio]) => Math.abs(ratio - speed) < 1e-9)?.[0] ?? null;
   const measureCount = score?.measures.length ?? 0;
   const selectedSet = useMemo(() => new Set(selected), [selected]);
   const lineBreaksAfter = useMemo(
@@ -456,7 +463,16 @@ export function Composer({ file, onLoad, saving, onNewBlank, initialTuning, init
             <button type="button" className={css.play} onClick={toggle} aria-label={playing ? "parar" : "tocar"}>{playing ? "■" : "▶"}</button>
             <button type="button" onClick={undo} disabled={!history || !canUndo(history)} aria-label="desfazer">↶</button>
             <button type="button" onClick={redo} disabled={!history || !canRedo(history)} aria-label="refazer">↷</button>
-            <OptionGroup label="andamento" options={Object.keys(SPEEDS) as Speed[]} value={speed} onChange={setSpeed} />
+            <label className={css.bpmControl}>
+              andamento:
+              <input type="range" min={MIN_PLAYBACK_BPM} max={MAX_PLAYBACK_BPM} step={1}
+                value={playbackBpm} aria-label="andamento da reprodução em BPM"
+                title="Ajuste o andamento durante a reprodução"
+                onChange={(e) => setSpeed(playbackSpeedForBpm(baseBpm, Number(e.target.value)))} />
+              <span className={css.bpmValue}>{playbackBpm} BPM</span>
+            </label>
+            <OptionGroup label="velocidade" options={Object.keys(SPEED_PRESETS) as SpeedPreset[]}
+              value={activeSpeedPreset} onChange={(v) => setSpeed(SPEED_PRESETS[v])} />
             {score.tracks.length > 1 && <OptionGroup label="faixa" options={score.tracks.map((_, i) => String(i + 1))}
               value={String((file?.track ?? 0) + 1)} onChange={(v) => change({ track: Number(v) - 1, added: [], removed: [] })} />}
             <OptionGroup label="oitava" options={Object.keys(OCTAVES) as (keyof typeof OCTAVES)[]} value={octave} onChange={(v) => change({ octave: v })} />
@@ -513,7 +529,7 @@ export function Composer({ file, onLoad, saving, onNewBlank, initialTuning, init
               </div>
             </>)}
           </div>
-          {xml && <ScoreView ref={scoreRef} xml={xml} selection={selection} speed={SPEEDS[speed]} pickedNote={current?.id ?? null}
+          {xml && <ScoreView ref={scoreRef} xml={xml} selection={selection} speed={speed} pickedNote={current?.id ?? null}
             onSelect={selectMeasure} onSelectElement={selectElement} onPickNote={pickNote} onPlayingChange={setPlaying}
             lineBreaksAfter={lineBreaksAfter} measureCount={measureCount} sections={score?.sections ?? []} scalePcs={scalePcs} />}
         </>

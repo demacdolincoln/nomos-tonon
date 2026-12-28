@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { locateNote, type NoteHit } from "../../src/services/render/locate";
-import { activeIdsAt, measureAtTick } from "../../src/services/render/playback";
+import {
+  activeIdsAt, bpmForPlaybackSpeed, clampPlaybackBpm, measureAtTick, MAX_PLAYBACK_BPM, MIN_PLAYBACK_BPM,
+  playbackSpeedForBpm,
+} from "../../src/services/render/playback";
 import { measuresOf, selectionKey, selectionSpans, toggleSelection, type SelectionItem } from "../../src/services/render/selection";
 import type { Measure, Note } from "../../src/core/model/score";
 
@@ -84,6 +87,21 @@ describe("realce da reprodução", () => {
     expect(measureAtTick(bars, 7679)).toBe(1);
     expect(measureAtTick(bars, -1)).toBeNull();
     expect(measureAtTick(bars, 7680)).toBeNull();
+  });
+
+  it("converte BPM contínuo em fator de velocidade do alphaTab e vice-versa", () => {
+    expect(playbackSpeedForBpm(120, 60)).toBe(0.5);
+    expect(playbackSpeedForBpm(120, 180)).toBe(1.5);
+    expect(bpmForPlaybackSpeed(120, 0.75)).toBe(90);
+    expect(bpmForPlaybackSpeed(120, 1.5)).toBe(180);
+  });
+
+  it("limita o BPM de reprodução à faixa configurada e trata valores inválidos", () => {
+    expect(clampPlaybackBpm(5)).toBe(MIN_PLAYBACK_BPM);
+    expect(clampPlaybackBpm(999)).toBe(MAX_PLAYBACK_BPM);
+    expect(clampPlaybackBpm(Number.NaN)).toBe(90);
+    expect(playbackSpeedForBpm(0, 180)).toBe(2);
+    expect(bpmForPlaybackSpeed(-10, Number.NaN)).toBe(90);
   });
 
   it("devolve as batidas ativas de todas as vozes, sem durações vazias", () => {

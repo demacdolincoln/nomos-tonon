@@ -17,16 +17,23 @@
   confirmação de IndexedDB nativo e backup em um JSON (projeto + `ViewState` + preferências);
   008 fechado com a migração da interação e do áudio da Composição para o alphaTab e a
   aposentadoria da tablatura própria.
-- **Verificação atual (2026-12-28):** `npm run check` passa (34 arquivos, 166 testes; `tsc`,
-  ESLint e Vitest). Branch de 7.12 atualizado com a `main` após o merge do PR #34, integrando o
-  painel de afinação/capo (5.4), a coluna esquerda (7.11), o histórico puro de desfazer/refazer
-  (7.9) e os testes de interface do ADR-012. Item 7.12 verificado no navegador com MIDI
-  sintético: nota e compasso selecionam a coluna direita, aviso de nota fora da escala,
-  alternativas de digitação de nota e formas de acorde com efetivar/descartar (ícones, `Enter`,
-  `Esc`), dificuldade do compasso e desfazer/refazer; temas claro e escuro e viewport estreito
-  em coluna única. No círculo da coluna esquerda, o estado de compasso selecionado mantém os
-  itens do círculo e sobrepõe as notas, coberto por `tests/ui/composerCircle.test.tsx`. Item 6.4
-  (tema × fundo × cores do alphaTab) segue pendente.
+- **Verificação atual (2026-12-28):** `npm run check` passa (35 arquivos, 170 testes; `tsc`,
+  ESLint e Vitest). Branch `m11/bpm-continuo`, criado a partir da `main`, implementa o BPM
+  contínuo/ao vivo do item 9.2: controle deslizante de 20 a 300 BPM ao lado dos presets
+  50/75/100%, convertido em fator de velocidade do alphaTab e aplicado durante a reprodução sem
+  reiniciá-la. Verificado no navegador (Chromium, MIDI sintético): slider parte de 120 BPM
+  (100%), vai a 240 BPM enquanto toca, os presets ficam sem seleção e a reprodução continua.
+- **Item 9.2 — BPM contínuo ao vivo (Fase 3 / M11):** controle deslizante de andamento
+  (20–300 BPM) na barra de controles da Composição, ao lado dos presets de velocidade
+  50/75/100%. O BPM efetivo é calculado a partir do tempo da peça (`score.tempos[0].bpm`) e
+  convertido em fator de velocidade do alphaTab (`setSpeed`), aplicado ao vivo durante a
+  reprodução; os presets equivalem a 50/75/100% do BPM da peça e ficam sem seleção quando o
+  valor é contínuo. Helpers puros `clampPlaybackBpm`, `playbackSpeedForBpm` e
+  `bpmForPlaybackSpeed` em `src/services/render/playback.ts`, com testes em
+  `tests/core/render.test.ts`; testes de interface em `tests/ui/composerBpm.test.tsx`.
+  `OptionGroup` passou a aceitar valor nulo (nenhuma opção ativa). O branch foi criado a partir da `main`
+  antes do merge do PR #39 (7.13); ao sincronizar, o controle mantém o mesmo lugar na barra de
+  controles.
 - **Item 7.10 — Nova composição (Fase 2 / M10):** nova composição em branco sem diálogo com
   padrões 4/4, 8 compassos e 90 BPM (`src/core/model/blank.ts` com teste); “levar tom, modo e
   escala para a composição” cria já com `keyHint` (armadura) e `minor` do tom/modo da Teoria
@@ -210,6 +217,7 @@
 | 2026-12-25 | alphaTab: destaque de seleção e reprodução nos três fundos (Chromium) | OK: seleção em azul mais forte; reprodução em âmbar no compasso em execução (só na linha da pauta, borda superior mais espessa) e anel nas notas ativas da pauta/tablatura; sem linha vertical; pausa limpa o destaque e retomada o repõe; rolagem automática mantida; sem cursor/highlight nativos do alphaTab |
 | 2026-12-26 | PR #28 — sobreposição (seleção, quebras de linha) em `npm run dev` com StrictMode, MIDI com armadura (sem aviso de `key`) | OK: seleção de compassos visível na pauta nos três fundos (claro/papel/escuro) e nos dois temas (claro/escuro); `Ctrl+Enter` com um compasso selecionado quebra a linha após ele e persiste ao recarregar; sem aviso de `key` no console |
 | 2026-12-27 | Item 7.12 — coluna direita (Chromium, MIDI sintético com C4 E4 G4 C♯5) | OK: coluna esmaecida sem seleção; nota selecionada mostra C 4 · 3ª corda, casa 5 e C♯ 5 · 1ª corda, casa 9 com aviso "o tom usa C"; alternativas de nota e formas de acorde com efetivar/descartar por ícone, Enter e Esc; aplicação altera a tablatura e atualiza a dificuldade; desfazer/refazer restaura; sem erros no console (ignorado favicon 404); claro/escuro e viewport estreito |
+| 2026-12-28 | Item 9.2 — BPM contínuo ao vivo (Chromium, MIDI sintético de 2 vozes) | OK: slider de 120 a 240 BPM durante a reprodução; presets 50/75/100% desmarcados com valor contínuo; reprodução continua sem reiniciar; sem erros novos no console (favicon 404 e erros antigos de HMR ignorados) |
 | 2026-12-28 | PR #34 — círculo com compasso selecionado (Chromium + jsdom) | OK: os nós do círculo permanecem visíveis e as notas do compasso são sobrepostas nas vistas `quintas`, `tonal` e `acordes`; coberto por `tests/ui/composerCircle.test.tsx` |
 | — | MuseScore Mobile | não realizada |
 | — | PWA em modo avião | não realizada |
