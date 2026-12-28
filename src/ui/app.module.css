@@ -402,3 +402,8 @@ line.edge { fill: none; }
 .fretMarker2 { border: 2px dashed var(--color-voice-2); }
 .stripNeck tfoot th { font-variant-numeric: tabular-nums; }
 .stripNeck .region { background-color: var(--color-accent-bg); color: var(--color-accent); }
+
+/* Composição: andamento contínuo em BPM (item 9.2) */
+.bpmControl { display: inline-flex; align-items: center; gap: 6px; font-size: var(--text-xs); color: var(--color-text-muted); }
+.bpmControl input[type="range"] { width: 110px; accent-color: var(--color-accent); }
+.bpmValue { min-width: 58px; font-variant-numeric: tabular-nums; color: var(--color-text-2); }
