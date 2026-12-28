@@ -18,13 +18,14 @@
   008 fechado com a migração da interação e do áudio da Composição para o alphaTab e a
   aposentadoria da tablatura própria.
 - **Verificação atual (2026-12-28):** `npm run check` passa (34 arquivos, 166 testes; `tsc`,
-  ESLint e Vitest). Branch de 7.12 atualizado com a `main` (histórico puro de 7.9 e testes de
-  interface do ADR-012). Item 7.12 verificado no navegador com MIDI sintético: nota e compasso
-  selecionam a coluna direita, aviso de nota fora da escala, alternativas de digitação de nota
-  e formas de acorde com efetivar/descartar (ícones, `Enter`, `Esc`), dificuldade do compasso
-  e desfazer/refazer; temas claro e escuro e viewport estreito em coluna única. Corrigido no
-  círculo da coluna esquerda o estado de compasso selecionado, que substituía os itens do
-  círculo em vez de sobrepor as notas; coberto por `tests/ui/composerCircle.test.tsx`. Item 6.4
+  ESLint e Vitest). Branch de 7.12 atualizado com a `main` após o merge do PR #34, integrando o
+  painel de afinação/capo (5.4), a coluna esquerda (7.11), o histórico puro de desfazer/refazer
+  (7.9) e os testes de interface do ADR-012. Item 7.12 verificado no navegador com MIDI
+  sintético: nota e compasso selecionam a coluna direita, aviso de nota fora da escala,
+  alternativas de digitação de nota e formas de acorde com efetivar/descartar (ícones, `Enter`,
+  `Esc`), dificuldade do compasso e desfazer/refazer; temas claro e escuro e viewport estreito
+  em coluna única. No círculo da coluna esquerda, o estado de compasso selecionado mantém os
+  itens do círculo e sobrepõe as notas, coberto por `tests/ui/composerCircle.test.tsx`. Item 6.4
   (tema × fundo × cores do alphaTab) segue pendente.
 - **Item 7.10 — Nova composição (Fase 2 / M10):** nova composição em branco sem diálogo com
   padrões 4/4, 8 compassos e 90 BPM (`src/core/model/blank.ts` com teste); “levar tom, modo e
@@ -140,10 +141,11 @@
   empréstimo, e Progressões com ícone de tocar e visualização no círculo. Helpers puros em
   `src/core/theory/composition.ts` (`keySuggestions`, `analyzeMeasure`, `nextChordSuggestions`) e
   `src/core/theory/progressions.ts` (`PROGRESSIONS`, `resolveProgression`), com testes em
-  `tests/core/composition.test.ts`. O estado de compasso selecionado mantém os nós do círculo
-  e sobrepõe as notas (corrigido em 2026-12-28, em `quintas`, `tonal` e `acordes`). Trocar o
-  tom/modo atualiza `Score.keyHint` de forma desfazível
-  e mantém a coluna sincronizada com a seleção de compassos e com o painel de afinação. A detecção
+  `tests/core/composition.test.ts`. No estado de compasso selecionado, os nós do círculo
+  permanecem visíveis e as notas do compasso são sobrepostas (vistas `quintas`, `tonal` e
+  `acordes`; corrigido em 2026-12-28 e coberto por `tests/ui/composerCircle.test.tsx`). Trocar
+  o tom/modo atualiza `Score.keyHint` de forma desfazível e mantém a coluna sincronizada com a
+  seleção de compassos e com o painel de afinação. A detecção
   completa de tom (10.2) e a prévia/efetivar/descartar sugestões (10.4) permanecem na Fase 4; por
   isso o primeiro chip é o tom atual/declarado e a dica de acorde mostra o diagrama sem os ícones
   de ação. `npm run check` passa (30 arquivos, 140 testes).
@@ -170,8 +172,8 @@
 - Reprodução de seleção não contígua usa um único `playbackRange` do alphaTab (do primeiro ao
   último compasso) e salta as lacunas ajustando `tickPosition` em `playerPositionChanged`;
   funciona, mas depende desse comportamento do alphaTab.
-- Sem `/dev/gallery`, sem teste de contraste dos tokens, sem testes de interface (`tests/ui`
-  vazio), sem fixtures em `tests/fixtures` (itens 11.5, 11.6, 12.3, 2.9).
+- Sem `/dev/gallery`, sem teste de contraste dos tokens, sem fixtures em `tests/fixtures`
+  (itens 11.5, 11.6, 2.9); os testes de interface começaram com o ADR-012.
 - PWA/offline, backup e interface de celular completos ainda ausentes (itens 13.1–13.4).
 
 ## Próximo passo exato
@@ -208,7 +210,7 @@
 | 2026-12-25 | alphaTab: destaque de seleção e reprodução nos três fundos (Chromium) | OK: seleção em azul mais forte; reprodução em âmbar no compasso em execução (só na linha da pauta, borda superior mais espessa) e anel nas notas ativas da pauta/tablatura; sem linha vertical; pausa limpa o destaque e retomada o repõe; rolagem automática mantida; sem cursor/highlight nativos do alphaTab |
 | 2026-12-26 | PR #28 — sobreposição (seleção, quebras de linha) em `npm run dev` com StrictMode, MIDI com armadura (sem aviso de `key`) | OK: seleção de compassos visível na pauta nos três fundos (claro/papel/escuro) e nos dois temas (claro/escuro); `Ctrl+Enter` com um compasso selecionado quebra a linha após ele e persiste ao recarregar; sem aviso de `key` no console |
 | 2026-12-27 | Item 7.12 — coluna direita (Chromium, MIDI sintético com C4 E4 G4 C♯5) | OK: coluna esmaecida sem seleção; nota selecionada mostra C 4 · 3ª corda, casa 5 e C♯ 5 · 1ª corda, casa 9 com aviso "o tom usa C"; alternativas de nota e formas de acorde com efetivar/descartar por ícone, Enter e Esc; aplicação altera a tablatura e atualiza a dificuldade; desfazer/refazer restaura; sem erros no console (ignorado favicon 404); claro/escuro e viewport estreito |
-| 2026-12-28 | Item 7.11 — círculo com compasso selecionado (Chromium + jsdom) | OK: os nós do círculo permanecem visíveis e as notas do compasso são sobrepostas; cobrido por `tests/ui/composerCircle.test.tsx` nas vistas `quintas` e `acordes` |
+| 2026-12-28 | PR #34 — círculo com compasso selecionado (Chromium + jsdom) | OK: os nós do círculo permanecem visíveis e as notas do compasso são sobrepostas nas vistas `quintas`, `tonal` e `acordes`; coberto por `tests/ui/composerCircle.test.tsx` |
 | — | MuseScore Mobile | não realizada |
 | — | PWA em modo avião | não realizada |
 | — | Escuta em celular | não realizada |
