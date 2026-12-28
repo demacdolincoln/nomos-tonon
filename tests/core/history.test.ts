@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  canRedo, canUndo, pushHistory, redoHistory, startHistory, syncHistory, undoHistory,
+  canRedo, canUndo, pushHistory, redoHistory, replacePresent, startHistory, syncHistory, undoHistory,
 } from "../../src/state/history";
 
 describe("histórico de edições (item 7.9)", () => {
@@ -46,6 +46,26 @@ describe("histórico de edições (item 7.9)", () => {
     expect(h.present).toEqual({ n: 1, breaks: [3] });
     h = redoHistory(h, (s) => ({ ...s, breaks: [3] }));
     expect(h.present).toEqual({ n: 2, breaks: [3] });
+  });
+
+  describe("replacePresent (dados fora do histórico, como quebras de linha)", () => {
+    it("troca o estado atual sem criar passo e preserva desfazer e refazer", () => {
+      let h = pushHistory(startHistory("a"), "b");
+      h = pushHistory(h, "c");
+      h = undoHistory(h);
+
+      const replaced = replacePresent(h, "b+quebra");
+
+      expect(replaced.present).toBe("b+quebra");
+      expect(replaced.past).toEqual(["a"]);
+      expect(replaced.future).toEqual(["c"]);
+    });
+
+    it("o estado trocado continua sendo reconhecido como o da própria interface (não reinicia)", () => {
+      const replaced = replacePresent(pushHistory(startHistory("a"), "b"), "b+quebra");
+
+      expect(syncHistory(replaced, "b+quebra")).toBe(replaced);
+    });
   });
 
   describe("syncHistory (regressão: o histórico era zerado a cada edição)", () => {

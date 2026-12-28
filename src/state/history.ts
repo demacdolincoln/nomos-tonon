@@ -23,6 +23,14 @@ export function pushHistory<T>(h: History<T>, next: T): History<T> {
   return { past: [...h.past, h.present], present: next, future: [] };
 }
 
+/**
+ * Troca o estado atual sem registrar edição. Serve a dados que ficam fora do histórico (quebras
+ * de linha, ADR-010): o arquivo muda, mas desfazer e refazer continuam valendo.
+ */
+export function replacePresent<T>(h: History<T>, next: T): History<T> {
+  return { ...h, present: next };
+}
+
 /** Volta uma edição. `adjust` permite corrigir o estado restaurado (ex.: manter dados fora do histórico). */
 export function undoHistory<T>(h: History<T>, adjust: (state: T) => T = (s) => s): History<T> {
   if (!canUndo(h)) return h;
