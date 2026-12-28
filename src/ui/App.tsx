@@ -7,14 +7,21 @@ import { HelpDialog } from "./shared/HelpDialog";
 import { createBlankScore } from "../core/model/blank";
 import { keySignature } from "../core/theory/harmony";
 import type { Mode } from "../core/theory/theory";
+import type { Tuning } from "../core/model/score";
 import css from "./app.module.css";
 
-function toLoaded(score: ReturnType<typeof createBlankScore>, name: string): Loaded {
+function toLoaded(
+  score: ReturnType<typeof createBlankScore>,
+  name: string,
+  tuning: Tuning,
+  capo: number,
+): Loaded {
   return {
     name,
     result: { ok: true, score, warnings: [] },
     octave: "original",
-    tuning: "Padrão",
+    tuning,
+    capo,
     edits: {},
   };
 }
@@ -27,7 +34,7 @@ export function App() {
 
   const newBlank = () => {
     setMode("Composição");
-    setFile(toLoaded(createBlankScore(), "Nova composição"));
+    setFile(toLoaded(createBlankScore(), "Nova composição", saving.tuning, saving.capo));
   };
 
   /** "Levar tom, modo e escala para a composição": cria já com o tom/modo da Teoria. */
@@ -38,7 +45,7 @@ export function App() {
       minor: ["dorian", "phrygian", "aeolian", "locrian"].includes(m),
     };
     setMode("Composição");
-    setFile(toLoaded(score, "Nova composição"));
+    setFile(toLoaded(score, "Nova composição", saving.tuning, saving.capo));
   };
 
   return (
@@ -66,7 +73,14 @@ export function App() {
       {mode === "Teoria" ? (
         <TheoryMode onTakeToComposition={takeToComposition} />
       ) : saving.ready ? (
-        <Composer file={file} onLoad={setFile} saving={saving} onNewBlank={newBlank} />
+        <Composer
+          file={file}
+          onLoad={setFile}
+          saving={saving}
+          onNewBlank={newBlank}
+          initialTuning={saving.tuning}
+          initialCapo={saving.capo}
+        />
       ) : (
         <p className={css.card}>Abrindo o projeto salvo…</p>
       )}

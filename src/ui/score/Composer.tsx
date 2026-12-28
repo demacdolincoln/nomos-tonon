@@ -12,13 +12,17 @@ import { measuresOf, singleMeasure, toggleSelection, type SelectionItem } from "
 import { OptionGroup } from "../shared/OptionGroup";
 import { SHORTCUTS } from "../shared/shortcuts";
 import { Switch } from "../shared/Switch";
-import type { Note } from "../../core/model/score";
+import type { Note, Tuning } from "../../core/model/score";
 import { MAX_FRET } from "../../core/fingering/suggest";
-import { scaleFromKeyHint } from "../../core/theory/harmony";
+import { keyHintToTonic, keySignature, scaleFromKeyHint } from "../../core/theory/harmony";
+import type { Mode } from "../../core/theory/theory";
+import { defaultTuning, tuningToStrings } from "../../core/tuning";
+import { updatePreferences } from "../../state/preferencesStore";
 import { canRedo, canUndo, pushHistory, redoHistory, replacePresent, startHistory, syncHistory, undoHistory, type History } from "../../state/history";
+import { TuningPanel } from "../shared/TuningPanel";
+import { ComposerLeftColumn } from "./ComposerLeftColumn";
 import css from "../app.module.css";
 
-const TUNINGS = { "Padrão": [40, 45, 50, 55, 59, 64], "Drop D": [38, 45, 50, 55, 59, 64] };
 const OCTAVES = { "uma abaixo": -12, original: 0, "uma acima": 12 };
 type Spot = { string: number; fret: number };
 const SPEEDS = { "50%": 0.5, "75%": 0.75, "100%": 1 } as const;
@@ -30,49 +34,66 @@ const WARNINGS: Record<string, string> = {
   percussion_ignored: "A percussão foi ignorada.",
   note_without_end: "Há notas sem fim no arquivo.",
 };
+const KEY_MODES: Record<Mode, boolean> = {
+  ionian: false, dorian: true, phrygian: true, lydian: false,
+  mixolydian: false, aeolian: true, locrian: true,
+};
+
+function keyFromHint(hint: { fifths: number; minor: boolean } | undefined): { tonic: number; mode: Mode } {
+  if (!hint) return { tonic: 0, mode: "ionian" };
+  return { tonic: keyHintToTonic(hint.fifths, hint.minor), mode: hint.minor ? "aeolian" : "ionian" };
+}
+
 export interface Loaded {
   added?: Note[];
   removed?: string[];
   track?: number;
   name: string; result: ImportResult;
-  octave: keyof typeof OCTAVES; tuning: keyof typeof TUNINGS; edits: Record<string, Spot>;
+  octave: keyof typeof OCTAVES; tuning: Tuning; capo: number; edits: Record<string, Spot>;
   /** Quebras de linha deste projeto (só visualização, nunca exportadas; ADR-010). */
   lineBreaksAfter?: number[];
 }
 
 interface Saving { enabled: boolean; toggle: (on: boolean) => void; error: boolean }
-interface Props { file: Loaded | null; onLoad: (f: Loaded) => void; saving: Saving; onNewBlank?: () => void }
+interface Props {
+  file: Loaded | null;
+  onLoad: (f: Loaded) => void;
+  saving: Saving;
+  onNewBlank?: () => void;
+  initialTuning?: Tuning;
+  initialCapo?: number;
+}
 
-export function Composer({ file, onLoad, saving, onNewBlank }: Props) {
+export function Composer({ file, onLoad, saving, onNewBlank, initialTuning, initialCapo }: Props) {
   const octave = file?.octave ?? "original";
-  const tuning = file?.tuning ?? "Padrão";
+  const tuning = file?.tuning ?? initialTuning ?? defaultTuning();
+  const capo = file?.capo ?? initialCapo ?? 0;
+  const initialHint = file?.result.ok ? file.result.score.keyHint : undefined;
+  const [keyChoice, setKeyChoice] = useState(() => keyFromHint(initialHint));
+  const lastHint = useRef(initialHint);
   const [note, setNote] = useState<string | null>(null);
-  // mudar oitava ou afinação invalida as posições escolhidas
+  const [tuningOpen, setTuningOpen] = useState(false);
+  // Mudar afinação, capo ou oitava preserva as alturas e recalcula as
+  // posições manuais compatíveis com a nova configuração.
   const change = (patch: Partial<Loaded>) => {
     if (!file) return;
-    const newTuningName = patch.tuning ?? file.tuning;
-    const newTuning = TUNINGS[newTuningName as keyof typeof TUNINGS];
-    const oldTuning = TUNINGS[tuning];
-    const oldOctave = OCTAVES[octave];
+    const newTuning = patch.tuning ?? file.tuning;
+    const newCapo = patch.capo ?? file.capo;
 
-    // Preservar edições manuais: tentar recalcular posições para a nova afinação/oitava
     let newEdits: Record<string, Spot>;
-    if (patch.tuning || patch.octave) {
-      // Recalcular posições manuais para a nova afinação mantendo as alturas
-      const notes = file.result.ok ? file.result.score.tracks[file.track ?? 0]!.notes.map((n) => ({ ...n, pitch: n.pitch + OCTAVES[octave] })) : [];
+    if (patch.tuning !== undefined || patch.capo !== undefined || patch.octave !== undefined) {
+      const notes = file.result.ok ? file.result.score.tracks[file.track ?? 0]!.notes.map((n) => ({ ...n, pitch: n.pitch + OCTAVES[file.octave] })) : [];
       const recalculated: Record<string, Spot> = {};
       for (const [id, spot] of Object.entries(file.edits)) {
         const note = notes.find((n) => n.id === id);
         if (!note) continue;
-        const oldOpen = oldTuning[5 - spot.string];
-        const newOpen = newTuning[5 - spot.string];
-        if (oldOpen === undefined || newOpen === undefined) continue;
-        const newFret = note.pitch - newOpen;
-        if (newFret >= 0 && newFret <= MAX_FRET - oldOctave) {
+        const newOpen = newTuning.strings[6 - spot.string];
+        if (newOpen === undefined) continue;
+        const newFret = note.pitch - newOpen - newCapo;
+        if (newFret >= 0 && newFret <= MAX_FRET - newCapo) {
           recalculated[id] = { string: spot.string, fret: newFret };
         }
       }
-      // Combinar com edições explícitas no patch
       for (const [id, spot] of Object.entries(patch.edits ?? {})) {
         recalculated[id] = spot;
       }
@@ -82,6 +103,15 @@ export function Composer({ file, onLoad, saving, onNewBlank }: Props) {
     }
 
     commit({ ...file, edits: newEdits, ...patch });
+  };
+  /** Aplica afinação/capo do painel e persiste nas preferências. */
+  const applyTuning = (nextTuning: Tuning, nextCapo: number) => {
+    change({ tuning: nextTuning, capo: nextCapo });
+    void updatePreferences({
+      tuningName: nextTuning.name,
+      tuningStrings: tuningToStrings(nextTuning),
+      capo: nextCapo,
+    });
   };
   const [selection, setSelection] = useState<SelectionItem[]>([]);
   const selected = useMemo(() => measuresOf(selection), [selection]);
@@ -98,6 +128,7 @@ export function Composer({ file, onLoad, saving, onNewBlank }: Props) {
   const labelInputRef = useRef<HTMLInputElement>(null);
   const score = file?.result.ok ? file.result.score : null;
   const measureCount = score?.measures.length ?? 0;
+  const selectedSet = useMemo(() => new Set(selected), [selected]);
   const lineBreaksAfter = useMemo(
     () => sanitizeLineBreaks(file?.lineBreaksAfter ?? [], measureCount),
     [file?.lineBreaksAfter, measureCount],
@@ -106,17 +137,24 @@ export function Composer({ file, onLoad, saving, onNewBlank }: Props) {
     if (!score?.keyHint) return undefined;
     return scaleFromKeyHint(score.keyHint.fifths, score.keyHint.minor);
   }, [score?.keyHint]);
+  useEffect(() => {
+    const hint = score?.keyHint;
+    if (hint === lastHint.current) return;
+    lastHint.current = hint;
+    setKeyChoice(keyFromHint(hint));
+  }, [score?.keyHint]);
+
   const notes = useMemo(() => suggestFingering(
     arrange((score?.tracks[file?.track ?? 0]?.notes ?? []).map((n) => ({ ...n, pitch: n.pitch + OCTAVES[octave] })),
       file?.added ?? [], file?.removed ?? []).map((n) => {
       const edit = file?.edits[n.id];
       return edit ? { ...n, ...edit, positionSource: "manual" as const } : n;
     }),
-    { name: tuning, strings: TUNINGS[tuning] }, 0), [score, octave, tuning, file?.edits, file?.track, file?.added, file?.removed]);
+    tuning, capo), [score, octave, tuning, capo, file?.edits, file?.track, file?.added, file?.removed]);
   const current = notes.find((n) => n.id === note);
   const taken = notes.filter((n) => current && n.id !== current.id && n.start === current.start).map((n) => n.string);
-  const alternatives = current ? TUNINGS[tuning].map((open, i) => ({ string: 6 - i, fret: current.pitch - open }))
-    .filter((a) => a.fret >= 0 && a.fret <= 19 && !taken.includes(a.string)).reverse() : [];
+  const alternatives = current ? tuning.strings.map((open, i) => ({ string: 6 - i, fret: current.pitch - open - capo }))
+    .filter((a) => a.fret >= 0 && a.fret <= MAX_FRET - capo && !taken.includes(a.string)).reverse() : [];
   const choose = (spot?: Spot) => {
     if (!file || !current) return;
     const edits = { ...file.edits };
@@ -130,6 +168,22 @@ export function Composer({ file, onLoad, saving, onNewBlank }: Props) {
   const commit = (next: Loaded) => {
     setHistory((prev) => pushHistory(prev ?? startHistory(file as Loaded), next));
     onLoad(next);
+  };
+
+  /** Troca o tom/modo sugerido da coluna esquerda e atualiza a armadura declarada (desfazível). */
+  const changeKey = (nextTonic: number, nextMode: Mode) => {
+    if (!file || !file.result.ok) return;
+    const hint = { fifths: keySignature(nextTonic, nextMode), minor: KEY_MODES[nextMode] };
+    lastHint.current = hint;
+    setKeyChoice({ tonic: nextTonic, mode: nextMode });
+    commit({
+      ...file,
+      result: {
+        ok: true,
+        score: { ...file.result.score, keyHint: hint },
+        warnings: file.result.warnings,
+      },
+    });
   };
 
   // quebras de linha ficam fora do histórico (ADR-010): desfazer mantém as atuais
@@ -238,9 +292,9 @@ export function Composer({ file, onLoad, saving, onNewBlank }: Props) {
 
   const xml = useMemo(() => {
     if (!score?.tracks[file?.track ?? 0] || !file) return null;
-    return exportMusicXml({ ...score, tracks: [{ ...score.tracks[file.track ?? 0]!, tuning: { name: tuning, strings: TUNINGS[tuning] }, notes }] },
+    return exportMusicXml({ ...score, tracks: [{ ...score.tracks[file.track ?? 0]!, tuning, capo, notes }] },
       file.name.replace(/\.midi?$/i, ""));
-  }, [score, file, tuning, notes]);
+  }, [score, file, tuning, capo, notes]);
   const download = () => {
     if (!xml) return;
     const link = document.createElement("a");
@@ -307,7 +361,21 @@ export function Composer({ file, onLoad, saving, onNewBlank }: Props) {
   }, [labelEditing]);
 
   return (
-    <section className={css.card}>
+    <div className={score ? css.composerLayout : undefined}>
+      {score && (
+        <ComposerLeftColumn
+          score={score}
+          notes={notes}
+          tuning={tuning}
+          capo={capo}
+          onOpenTuning={() => setTuningOpen(true)}
+          tonic={keyChoice.tonic}
+          mode={keyChoice.mode}
+          onKeyChange={changeKey}
+          selectedMeasures={selectedSet}
+        />
+      )}
+      <section className={css.card}>
       <div className={css.save}>
         <Switch label="salvar no navegador" checked={saving.enabled} onChange={saving.toggle} />
         {saving.error && <span role="alert" className={css.warn}>Não foi possível usar o armazenamento.</span>}
@@ -320,7 +388,7 @@ export function Composer({ file, onLoad, saving, onNewBlank }: Props) {
         const result = importMidi(new Uint8Array(await chosen.arrayBuffer()));
         const shift = result.ok ? bestShift(result.score.tracks[0]!.notes.map((n) => n.pitch)) : 0;
         const octave = shift === 0 ? "original" : shift < 0 ? "uma abaixo" : "uma acima";
-        onLoad({ name: chosen.name, result, octave, tuning: "Padrão", edits: {} });
+        onLoad({ name: chosen.name, result, octave, tuning: defaultTuning(), capo: 0, edits: {} });
       }} /></label>
       {!file && <button type="button" className={css.end} onClick={() => onNewBlank?.()}>Nova composição em branco</button>}
       <p className={css.legend}>O arquivo é lido no navegador e não é enviado. <a href={`${import.meta.env.BASE_URL}esboco.html`}>Ver o esboço do editor</a>.</p>
@@ -338,9 +406,18 @@ export function Composer({ file, onLoad, saving, onNewBlank }: Props) {
             {score.tracks.length > 1 && <OptionGroup label="faixa" options={score.tracks.map((_, i) => String(i + 1))}
               value={String((file?.track ?? 0) + 1)} onChange={(v) => change({ track: Number(v) - 1, added: [], removed: [] })} />}
             <OptionGroup label="oitava" options={Object.keys(OCTAVES) as (keyof typeof OCTAVES)[]} value={octave} onChange={(v) => change({ octave: v })} />
-            <OptionGroup label="afinação" options={["Padrão", "Drop D"]} value={tuning} onChange={(v) => change({ tuning: v })} />
+            <button type="button" onClick={() => setTuningOpen(true)} aria-label="abrir painel de afinação e capo">
+              Afinação: {tuning.name} · capo {capo}
+            </button>
             <button type="button" className={css.end} onClick={download}>⤓ exportar MusicXML</button>
           </div>
+          <TuningPanel
+            open={tuningOpen}
+            onClose={() => setTuningOpen(false)}
+            onApply={applyTuning}
+            tuning={tuning}
+            capo={capo}
+          />
           {missing > 0 && <p role="alert" className={css.warn}>⚠ {missing} notas fora do alcance (marcadas com ×).</p>}
           {file && selected.length === 1 && !note && (
             <button type="button" onClick={() => addNoteToMeasure(selected[0]!)} aria-label="adicionar nota no compasso">+ nota</button>
@@ -387,6 +464,7 @@ export function Composer({ file, onLoad, saving, onNewBlank }: Props) {
             lineBreaksAfter={lineBreaksAfter} measureCount={measureCount} sections={score?.sections ?? []} scalePcs={scalePcs} />}
         </>
       )}
-    </section>
+      </section>
+    </div>
   );
 }

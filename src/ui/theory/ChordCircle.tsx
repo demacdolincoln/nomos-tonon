@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { fifthsIndex } from "../../core/theory/circle";
 import { borrowedChords, secondaryDominantChords } from "../../core/theory/harmony";
 import { diatonicChords, type Mode } from "../../core/theory/theory";
@@ -9,6 +9,10 @@ export interface ExtraChord { name: string; tones: number[]; role: string }
 interface Props {
   tonic: number; mode: Mode; chord: number | null; extra: ExtraChord | null;
   onChord: (i: number) => void; onExtra: (c: ExtraChord) => void;
+  /** Sobreposição no mesmo SVG (ex.: notas do compasso selecionado). */
+  overlay?: ReactNode;
+  /** Substitui a legenda padrão quando informada. */
+  legend?: string;
 }
 
 /** Maiores no anel externo; menores e diminutos no interno. */
@@ -19,7 +23,7 @@ function place(name: string, root: number): [number, number] {
   return [150 + r * Math.sin((i * Math.PI) / 6), 150 - r * Math.cos((i * Math.PI) / 6)];
 }
 
-export function ChordCircle({ tonic, mode, chord, extra, onChord, onExtra }: Props) {
+export function ChordCircle({ tonic, mode, chord, extra, onChord, onExtra, overlay, legend }: Props) {
   const [layer, setLayer] = useState<"todos" | "campo" | "empréstimo" | "dominantes">("todos");
   const field = diatonicChords(tonic, mode);
   const show = (l: typeof layer) => layer === "todos" || layer === l;
@@ -69,8 +73,9 @@ export function ChordCircle({ tonic, mode, chord, extra, onChord, onExtra }: Pro
             </g>
           );
         })}
+        {overlay}
       </svg>
-      <p className={css.legend}>Preenchido = campo; tracejado = empréstimo; seta = dominante secundário. Clique para ver no braço.</p>
+      <p className={css.legend}>{legend ?? "Preenchido = campo; tracejado = empréstimo; seta = dominante secundário. Clique para ver no braço."}</p>
     </>
   );
 }

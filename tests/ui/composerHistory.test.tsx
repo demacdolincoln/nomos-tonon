@@ -3,10 +3,15 @@ import { forwardRef, useState } from "react";
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createBlankScore } from "../../src/core/model/blank";
+import { defaultTuning } from "../../src/core/tuning";
 import { Composer, type Loaded } from "../../src/ui/score/Composer";
 
 // O alphaTab precisa de um navegador de verdade; aqui o ScoreView é trocado por dois botões
 // que selecionam o compasso 1 ou o 2, que é tudo o que a lógica do Composer precisa dele.
+vi.mock("../../src/state/preferencesStore", () => ({
+  updatePreferences: vi.fn(() => Promise.resolve()),
+}));
+
 vi.mock("../../src/ui/score/ScoreView", () => ({
   ScoreView: forwardRef((props: { onSelect: (measure: number, staff: number, additive: boolean) => void }) => (
     <div>
@@ -20,7 +25,8 @@ const blank = (): Loaded => ({
   name: "Nova composição",
   result: { ok: true, score: createBlankScore(), warnings: [] },
   octave: "original",
-  tuning: "Padrão",
+  tuning: defaultTuning(),
+  capo: 0,
   edits: {},
 });
 
@@ -93,11 +99,14 @@ describe("Composer: desfazer e refazer (item 7.9)", () => {
   it("trocar a afinação entra no histórico", () => {
     render(<Harness />);
 
-    act(() => { fireEvent.click(within(screen.getByRole("group", { name: "afinação" })).getByText("Drop D")); });
-    expect(current!.tuning).toBe("Drop D");
+    act(() => { fireEvent.click(screen.getAllByLabelText("abrir painel de afinação e capo")[0]!); });
+    const dialog = screen.getByRole("dialog", { name: "Afinação e capo" });
+    act(() => { fireEvent.change(within(dialog).getByLabelText("Predefinição"), { target: { value: "Drop D" } }); });
+    act(() => { fireEvent.click(within(dialog).getByText("Aplicar")); });
+    expect(current!.tuning.name).toBe("Drop D");
     undoKey();
 
-    expect(current!.tuning).toBe("Padrão");
+    expect(current!.tuning.name).toBe("Padrão");
   });
 
   it("um arquivo que vem de fora (novo, importado, aberto) reinicia o histórico", () => {

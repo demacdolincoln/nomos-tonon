@@ -26,6 +26,16 @@ describe("normalizePreferences (item 2.8)", () => {
     expect(normalizePreferences({ savingEnabled: true }).savingEnabled).toBe(true);
   });
 
+  it("preserva as cordas de uma afinação personalizada", () => {
+    const prefs = normalizePreferences({
+      tuningName: "Minha",
+      tuningStrings: [38, 45, 50, 55, 57, 62],
+    });
+    expect(prefs.tuningName).toBe("Minha");
+    expect(prefs.tuningStrings).toEqual([38, 45, 50, 55, 57, 62]);
+    expect(normalizePreferences({ tuningStrings: [1, 2, 3] }).tuningStrings).toBeUndefined();
+  });
+
   it("descarta valores inválidos", () => {
     const prefs = normalizePreferences({
       theme: "neon",
