@@ -101,13 +101,13 @@ Aceite:
 ## 2. Modelo de domínio, formatos e persistência
 
 - **2.1 `Score` e invariantes** — **Feito.** `Measure`, `Track`, `Tuning`, `Note`, `tempos`, `keyHint`, `sections`; PPQ 480; C4 = 60; `assertValidScore`.
-- **2.2 `ViewState` e estado separado** — **Parcial.** `src/state/` existe (fundo, seleção, preferências); as quebras de linha passaram a ser por projeto (`Project.lineBreaksAfter`, ADR-010). Falta verificar a persistência dos stores de `src/state/` (ver 14.4) e criar `Annotation` (2.3).
+- **2.2 `ViewState` e estado separado** — **Feito.** `src/state/` existe (fundo, seleção, preferências); as quebras de linha passaram a ser por projeto (`Project.lineBreaksAfter`, ADR-010), a persistência dos stores foi verificada em 2.8 e `Annotation` foi criada em 2.3.
 - **2.3 Cifras/anotações (`Annotation`)** — **Feito.** Tipo `Annotation` (`measure`, `tick`, `text`) adicionado a `Score`; exportação no MusicXML como `<direction><words>` acima da pauta; coberto por teste.
 - **2.4 Importação MIDI** — **Feito.** Formatos 0/1, PPQ, tempos, compassos, armadura, até duas vozes heurísticas, avisos e `ImportError` tipado (ADR-014).
 - **2.5 Quantização MIDI** — **Pendente.** Padrão 1/16 (120 ticks), decidido em P8.
 - **2.6 Importação GP3–GP5** — **Pendente.** ADR-002; importar trilhas/notas/afinação/capo por trilha; avisos de efeitos ignorados; versão não suportada devolve `ImportError`. Incluir helper de afinações (Padrão, Drop D, DADGAD, personalizada).
 - **2.7 Importação MusicXML** — **Pendente.** Conforme `docs/formats.md`.
-- **2.8 Persistência** — **Parcial.** IndexedDB nativo com um projeto e interruptor funciona (ADR-015); faltam `ViewState`/preferências em IndexedDB, restauração coerente de edições e backup (13.3).
+- **2.8 Persistência** — **Feito.** IndexedDB nativo com um projeto e interruptor (ADR-015); `ViewState` (quebras de linha no projeto e fundo da partitura), preferências, edições manuais, notas adicionadas/removidas, faixa e afinação/capo são persistidos e restaurados coerentemente (`toProject`/`fromProject` em `src/ui/score/savedProject.ts`), com restauração condicionada ao interruptor "salvar no navegador". Testes em `tests/core/db.test.ts`, `tests/core/preferences.test.ts` e `tests/ui/savedProject.test.tsx`; verificação de recarga no navegador. O backup em um JSON fica em 13.3.
 - **2.9 Fixtures e testes de propriedade** — **Pendente.** Colocar fixtures somente leitura em `tests/fixtures` (hoje só `.gitkeep`); propriedades dos importadores separadas de regressões por valor.
 
 ## 3. Teoria (núcleo)

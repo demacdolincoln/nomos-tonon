@@ -17,16 +17,15 @@
   confirmação de IndexedDB nativo e backup em um JSON (projeto + `ViewState` + preferências);
   008 fechado com a migração da interação e do áudio da Composição para o alphaTab e a
   aposentadoria da tablatura própria.
-- **Verificação atual (2026-12-28):** `npm run check` passa (34 arquivos, 166 testes; `tsc`,
-  ESLint e Vitest). Branch de 7.12 atualizado com a `main` após o merge do PR #34, integrando o
-  painel de afinação/capo (5.4), a coluna esquerda (7.11), o histórico puro de desfazer/refazer
-  (7.9) e os testes de interface do ADR-012. Item 7.12 verificado no navegador com MIDI
-  sintético: nota e compasso selecionam a coluna direita, aviso de nota fora da escala,
-  alternativas de digitação de nota e formas de acorde com efetivar/descartar (ícones, `Enter`,
-  `Esc`), dificuldade do compasso e desfazer/refazer; temas claro e escuro e viewport estreito
-  em coluna única. No círculo da coluna esquerda, o estado de compasso selecionado mantém os
-  itens do círculo e sobrepõe as notas, coberto por `tests/ui/composerCircle.test.tsx`. Item 6.4
-  (tema × fundo × cores do alphaTab) segue pendente.
+- **Verificação atual (2026-12-28):** `npm run check` passa (37 arquivos, 180 testes; `tsc`,
+  ESLint e Vitest). Branch `m11/persistencia`, criado a partir da `main`, fecha o item 2.8:
+  `toProject`/`fromProject` (`src/ui/score/savedProject.ts`) fazem o mapeamento explícito de
+  edições, notas adicionadas/removidas, faixa, afinação/capo e `lineBreaksAfter`; o hook
+  `useSavedProject` só restaura o projeto se "salvar no navegador" estiver ligado e só fica
+  pronto após carregar preferências e projeto. Testes em `tests/ui/savedProject.test.tsx`;
+  verificação no navegador (Chromium, MIDI sintético): com salvar ligado, nota adicionada,
+  fundo escuro e interruptor permanecem após recarregar (XML exportado contém a nota
+  adicionada); com salvar desligado a cópia antiga não é restaurada (teste de unidade).
 - **Item 7.10 — Nova composição (Fase 2 / M10):** nova composição em branco sem diálogo com
   padrões 4/4, 8 compassos e 90 BPM (`src/core/model/blank.ts` com teste); “levar tom, modo e
   escala para a composição” cria já com `keyHint` (armadura) e `minor` do tom/modo da Teoria
@@ -111,7 +110,13 @@
   `onupgradeneeded`, corrigindo o bug em que `services/storage` e `state/useStore` abriam o
   mesmo banco v1 e cada um criava só seu próprio store. `ViewState` e preferências são
   persistidos e restaurados coerentemente; `useSavedProject` e `ThemeSelect` preservam
-  afinação, capo e tema do usuário em vez de sobrescrever com valores fixos.
+  afinação, capo e tema do usuário em vez de sobrescrever com valores fixos. Fechamento:
+  `toProject`/`fromProject` em `src/ui/score/savedProject.ts` restauram explicitamente edições,
+  notas adicionadas/removidas, faixa, afinação/capo e quebras de linha, normalizando dados
+  antigos e sem compartilhar arrays; `useSavedProject` carrega preferências antes do projeto e
+  só restaura a cópia se `savingEnabled` estiver ligado. Coberto por
+  `tests/ui/savedProject.test.tsx` (mapeamento, restauração, não-restauração com salvar
+  desligado e gravação/apagamento).
 - **Correções do item 2.8:** a conexão compartilhada do IndexedDB não é mais fechada a cada
   transação (o que causava `InvalidStateError: database connection is closing` e loop de
   erros), e é reaberta se o navegador a fechar; `ThemeSelect` não grava mais preferências
@@ -226,6 +231,7 @@
 | 2026-12-26 | PR #28 — sobreposição (seleção, quebras de linha) em `npm run dev` com StrictMode, MIDI com armadura (sem aviso de `key`) | OK: seleção de compassos visível na pauta nos três fundos (claro/papel/escuro) e nos dois temas (claro/escuro); `Ctrl+Enter` com um compasso selecionado quebra a linha após ele e persiste ao recarregar; sem aviso de `key` no console |
 | 2026-12-27 | Item 7.12 — coluna direita (Chromium, MIDI sintético com C4 E4 G4 C♯5) | OK: coluna esmaecida sem seleção; nota selecionada mostra C 4 · 3ª corda, casa 5 e C♯ 5 · 1ª corda, casa 9 com aviso "o tom usa C"; alternativas de nota e formas de acorde com efetivar/descartar por ícone, Enter e Esc; aplicação altera a tablatura e atualiza a dificuldade; desfazer/refazer restaura; sem erros no console (ignorado favicon 404); claro/escuro e viewport estreito |
 | 2026-12-28 | Item 7.13 — barra de mídia, voz e faixa do braço (Chromium, MIDI sintético de 2 vozes) | OK: voltar ao início/tocar/voz 1·2·ambas; voz 1 esmaece a voz 2 na partitura; faixa mostra casas 7–8 e marcadores das notas do compasso selecionado; sem erros no console (favicon 404 ignorado) |
+| 2026-12-28 | Item 2.8 — persistência de projeto e ViewState (Chromium, MIDI sintético de 2 vozes) | OK: com salvar no navegador ligado, projeto restaurado após recarregar com nota adicionada (confirmada no MusicXML exportado), fundo escuro e interruptor ligado; sem erros novos no console (favicon 404 ignorado) |
 | 2026-12-28 | PR #34 — círculo com compasso selecionado (Chromium + jsdom) | OK: os nós do círculo permanecem visíveis e as notas do compasso são sobrepostas nas vistas `quintas`, `tonal` e `acordes`; coberto por `tests/ui/composerCircle.test.tsx` |
 | — | MuseScore Mobile | não realizada |
 | — | PWA em modo avião | não realizada |
