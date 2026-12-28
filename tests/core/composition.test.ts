@@ -2,7 +2,9 @@ import { describe, expect, it } from "vitest";
 import {
   analyzeMeasure,
   keySuggestions,
+  measureDifficulty,
   nextChordSuggestions,
+  noteScaleInfo,
 } from "../../src/core/theory/composition";
 import { PROGRESSIONS, resolveProgression } from "../../src/core/theory/progressions";
 import type { Note } from "../../src/core/model/score";
@@ -112,5 +114,48 @@ describe("progressões (item 7.11)", () => {
       expect(p.degrees.every((d) => d >= 0 && d < 7)).toBe(true);
       expect(resolveProgression(0, "aeolian", p)).toHaveLength(p.degrees.length);
     }
+  });
+});
+
+describe("nota selecionada e dificuldade do compasso (item 7.12)", () => {
+  it("dá nome com oitava e avisa qual nota o tom usa fora da escala", () => {
+    expect(noteScaleInfo(64, 4, "aeolian")).toEqual({ name: "E 4", inScale: true });
+    expect(noteScaleInfo(65, 4, "aeolian")).toEqual({ name: "F 4", inScale: false, scaleUses: "F♯" });
+    expect(noteScaleInfo(70, 5, "ionian")).toEqual({ name: "B♭ 4", inScale: true });
+    expect(noteScaleInfo(71, 5, "ionian")).toEqual({ name: "B 4", inScale: false, scaleUses: "B♭" });
+  });
+
+  it("mede span, saltos de mão e trocas de corda", () => {
+    const low: Note[] = [
+      { id: "a", start: 0, duration: 480, pitch: 48, voice: 1, string: 5, fret: 3 },
+      { id: "b", start: 0, duration: 480, pitch: 55, voice: 1, string: 4, fret: 5 },
+    ];
+    expect(measureDifficulty(low)).toEqual({ span: 2, jumps: 0, stringChanges: 0, level: "Baixa" });
+    const moving: Note[] = [
+      ...low,
+      { id: "c", start: 480, duration: 480, pitch: 57, voice: 1, string: 4, fret: 7 },
+      { id: "d", start: 480, duration: 480, pitch: 64, voice: 1, string: 2, fret: 5 },
+    ];
+    const result = measureDifficulty(moving);
+    expect(result.span).toBe(2);
+    expect(result.jumps).toBe(2);
+    expect(result.stringChanges).toBe(1);
+    expect(result.level).toBe("Baixa");
+  });
+
+  it("classifica compassos difíceis e ignora notas sem posição", () => {
+    const hard: Note[] = [
+      { id: "a", start: 0, duration: 480, pitch: 48, voice: 1, string: 5, fret: 2 },
+      { id: "b", start: 0, duration: 480, pitch: 55, voice: 1, string: 4, fret: 6 },
+      { id: "c", start: 480, duration: 480, pitch: 60, voice: 1, string: 1, fret: 3 },
+      { id: "d", start: 480, duration: 480, pitch: 62, voice: 1 },
+    ];
+    const result = measureDifficulty(hard);
+    expect(result.span).toBe(4);
+    expect(result.jumps).toBe(1);
+    expect(result.stringChanges).toBe(1);
+    expect(result.level).toBe("Média");
+    expect(measureDifficulty([{ id: "x", start: 0, duration: 480, pitch: 60, voice: 1 }]))
+      .toEqual({ span: 0, jumps: 0, stringChanges: 0, level: "Baixa" });
   });
 });

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { arrange } from "../../core/model/arrange";
 import { addNote, editNote, removeNote, shiftOctave } from "../../core/model/edits";
 import { bestShift, suggestFingering } from "../../core/fingering/suggest";
+import { chordShapeEdits, type ChordShape, type FingeringSpot } from "../../core/fingering/alternatives";
 import { importMidi, type ImportResult } from "../../core/formats/midi";
 import { ScoreView, type ScoreActions } from "./ScoreView";
 import { exportMusicXml } from "../../core/formats/musicxml";
@@ -21,10 +22,11 @@ import { updatePreferences } from "../../state/preferencesStore";
 import { canRedo, canUndo, pushHistory, redoHistory, replacePresent, startHistory, syncHistory, undoHistory, type History } from "../../state/history";
 import { TuningPanel } from "../shared/TuningPanel";
 import { ComposerLeftColumn } from "./ComposerLeftColumn";
+import { ComposerRightColumn } from "./ComposerRightColumn";
 import css from "../app.module.css";
 
 const OCTAVES = { "uma abaixo": -12, original: 0, "uma acima": 12 };
-type Spot = { string: number; fret: number };
+type Spot = FingeringSpot;
 const SPEEDS = { "50%": 0.5, "75%": 0.75, "100%": 1 } as const;
 type Speed = keyof typeof SPEEDS;
 const WARNINGS: Record<string, string> = {
@@ -72,6 +74,8 @@ export function Composer({ file, onLoad, saving, onNewBlank, initialTuning, init
   const [keyChoice, setKeyChoice] = useState(() => keyFromHint(initialHint));
   const lastHint = useRef(initialHint);
   const [note, setNote] = useState<string | null>(null);
+  const [pendingNote, setPendingNote] = useState<FingeringSpot | null>(null);
+  const [pendingShape, setPendingShape] = useState<ChordShape | null>(null);
   const [tuningOpen, setTuningOpen] = useState(false);
   // Mudar afinação, capo ou oitava preserva as alturas e recalcula as
   // posições manuais compatíveis com a nova configuração.
@@ -155,12 +159,35 @@ export function Composer({ file, onLoad, saving, onNewBlank, initialTuning, init
   const taken = notes.filter((n) => current && n.id !== current.id && n.start === current.start).map((n) => n.string);
   const alternatives = current ? tuning.strings.map((open, i) => ({ string: 6 - i, fret: current.pitch - open - capo }))
     .filter((a) => a.fret >= 0 && a.fret <= MAX_FRET - capo && !taken.includes(a.string)).reverse() : [];
+  const measureIndex = useMemo(() => {
+    if (current) {
+      const idx = score?.measures.findIndex((m) => current.start >= m.start && current.start < m.start + m.duration) ?? -1;
+      if (idx >= 0) return idx;
+    }
+    if (selected.length > 0) return [...selected].sort((a, b) => a - b)[0]!;
+    return -1;
+  }, [current, selected, score]);
+  const measureNotes = useMemo(() => {
+    const measure = measureIndex >= 0 ? score?.measures[measureIndex] : undefined;
+    if (!measure) return [];
+    return notes.filter((n) => n.start >= measure.start && n.start < measure.start + measure.duration);
+  }, [measureIndex, score, notes]);
   const choose = (spot?: Spot) => {
     if (!file || !current) return;
+    setPendingNote(null);
+    setPendingShape(null);
     const edits = { ...file.edits };
     if (spot) edits[current.id] = spot;
     else delete edits[current.id];
     commit({ ...file, edits });
+  };
+  /** Aplica uma forma de acorde às notas do compasso selecionado (desfazível). */
+  const applyShape = (shape: ChordShape) => {
+    if (!file || measureIndex < 0) return;
+    const edits = chordShapeEdits(measureNotes, shape.frets, tuning, capo);
+    setPendingShape(null);
+    if (Object.keys(edits).length === 0) return;
+    commit({ ...file, edits: { ...file.edits, ...edits } });
   };
   const missing = notes.filter((n) => n.fret === undefined).length;
 
@@ -309,7 +336,29 @@ export function Composer({ file, onLoad, saving, onNewBlank, initialTuning, init
       // Não tratar atalhos globais quando o foco está num campo de texto
       if ((e.target as HTMLElement).closest("input, textarea, select")) return;
 
-      if (e.code === "Escape") { setSelection([]); setNote(null); }
+      if (e.code === "Escape") {
+        if (pendingNote || pendingShape) {
+          e.preventDefault();
+          setPendingNote(null);
+          setPendingShape(null);
+          return;
+        }
+        setSelection([]);
+        setNote(null);
+        return;
+      }
+      if (e.code === "Enter" && !e.ctrlKey && !e.shiftKey && !e.altKey) {
+        if (pendingNote) {
+          e.preventDefault();
+          choose(pendingNote);
+          return;
+        }
+        if (pendingShape) {
+          e.preventDefault();
+          applyShape(pendingShape);
+          return;
+        }
+      }
       if (e.ctrlKey && e.code === "KeyZ") {
         e.preventDefault();
         if (e.shiftKey) redo(); else undo();
@@ -359,6 +408,11 @@ export function Composer({ file, onLoad, saving, onNewBlank, initialTuning, init
     if (!labelEditing) return;
     labelInputRef.current?.focus();
   }, [labelEditing]);
+
+  useEffect(() => {
+    setPendingNote(null);
+    setPendingShape(null);
+  }, [note, file, tuning, capo]);
 
   return (
     <div className={score ? css.composerLayout : undefined}>
@@ -465,6 +519,25 @@ export function Composer({ file, onLoad, saving, onNewBlank, initialTuning, init
         </>
       )}
       </section>
+      {score && (
+        <ComposerRightColumn
+          tonic={keyChoice.tonic}
+          mode={keyChoice.mode}
+          tuning={tuning}
+          capo={capo}
+          current={current ?? null}
+          selectedMeasures={selectedSet}
+          alternatives={alternatives}
+          measureIndex={measureIndex}
+          measureNotes={measureNotes}
+          pendingNote={pendingNote}
+          onPendingNote={setPendingNote}
+          onChooseNote={choose}
+          pendingShape={pendingShape}
+          onPendingShape={setPendingShape}
+          onApplyShape={applyShape}
+        />
+      )}
     </div>
   );
 }

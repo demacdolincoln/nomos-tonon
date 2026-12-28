@@ -153,7 +153,7 @@ Aceite:
 ## 7. Composição: tablatura, edição e painéis
 
 - **7.1 Abrir MIDI e visualizar** — **Feito.** Arquivo local, faixa, oitava, afinação, avisos, notas fora do alcance.
-- **7.2 Edição manual de corda/casa** — **Parcial.** Picker e ↑/↓ funcionam; corrigir 5.3; faltam alternativas de acorde (10.5).
+- **7.2 Edição manual de corda/casa** — **Feito (nota; acorde em 10.5).** Picker e ↑/↓ funcionam; alternativas de nota na coluna direita (7.12) com `Enter`/`Esc` e desfazer; alternativas de acorde completo permanecem em 10.5.
 - **7.3 Tablatura própria com ritmo** — **Feito (aposentada).** Substituída pela tablatura do alphaTab; `Rhythm.tsx` removido (6.7). `core/model/rhythm.ts` continua no MusicXML.
 - **7.4 Seleção de compassos** — **Feito.** Clique seleciona um compasso, `Shift+clique` alterna elementos individuais (nota, pausa/batida e compasso) na seleção, `Esc` limpa; destaque na pauta/tablatura e ligação com o painel de baixos. Ações sobre a seleção seguem em 6.3, 7.7 e 7.8.
 - **7.5 Vozes e baixos** — **Parcial.** Separação de vozes e inclusão/remoção de baixos (voz 2) funcionam; faltam entrada de notas, troca de voz e tocar por voz (9.2).
@@ -163,7 +163,7 @@ Aceite:
 - **7.9 Desfazer/refazer** — **Feito.** `Ctrl+Z`/`Ctrl+Shift+Z` e botões ↶ ↷ desfazem e refazem notas, apagar, oitava da nota, rótulos de seção, afinação, oitava global, troca de faixa e “desfazer todos os baixos”. Histórico em funções puras (`src/state/history.ts`); um arquivo de fora (novo, importado, aberto) o reinicia. Quebras de linha ficam fora do histórico (ADR-010): desfazer preserva as atuais.
 - **7.10 Nova composição** — **Feito.** Nova composição em branco sem diálogo: padrões 4/4, 8 compassos, 90 BPM; “levar para composição” cria já com tom, modo e escala da Teoria.
 - **7.11 Coluna esquerda da Composição** — **Feito.** Visão geral (com afinação/capo clicáveis), tom com chips de sugestões, dica (armadura e caráter) e campo editável de modos gregos, círculo com as três vistas e os cinco estados por prioridade (progressão, acorde, próximos acordes, compasso(s) selecionado(s), tom; no estado de compasso os nós do círculo permanecem e as notas são sobrepostas), escala em arcos, campo harmônico com dica de diagrama, dominantes/empréstimo e progressões com prévia sonora (`src/core/theory/composition.ts`, `src/core/theory/progressions.ts`, `ComposerLeftColumn.tsx`, `ComposerCircle.tsx`). Detecção de tom (10.2) e prévia/efetivar/descartar (10.4) ficam para a Fase 4; a dica de acorde mostra o diagrama sem ícones de ação.
-- **7.12 Coluna direita da Composição** — **Pendente.** Nota selecionada, alternativas de digitação, acorde do compasso, dificuldade.
+- **7.12 Coluna direita da Composição** — **Feito.** Coluna esmaecida sem seleção e ativa com nota/compasso; nota selecionada com nome, corda, casa e aviso de nota fora da escala com a nota usada pelo tom; alternativas de digitação de nota e formas do acorde do compasso em `ChordDiagram` com efetivar/descartar (ícones, `Enter`, `Esc`, desfazível); dificuldade do compasso com span, saltos de mão, trocas de corda e nível (`noteScaleInfo`, `measureDifficulty`, `chordShapeEdits`). Alternativas de acorde completo (várias notas simultâneas) ficam em 10.5.
 - **7.13 Barra de mídia e braço sincronizado** — **Parcial.** Play/pausar e andamento 50/75/100% agora usam o motor do alphaTab; há faixa, oitava, afinação e exportar MusicXML; faltam voltar ao início, voz 1/2/ambas, esmaecer voz inativa e faixa do braço sincronizada.
 - **7.14 Atalhos e ajuda** — **Parcial.** Registro único tem só `Espaço`; faltam `1/2`, setas, `Ctrl+Enter`, `R`, `Enter`, `Esc`, `Ctrl+Z` e a tela de ajuda que lê o registro.
 
@@ -187,13 +187,13 @@ Aceite:
 - **10.2 Detecção de tom e modo como sugestão** — **Pendente.** Nunca sobrescrever a armadura declarada; tom é sugestão.
 - **10.3 Acorde por compasso e próximos acordes** — **Pendente.** Lista ordenada com pontuação, razão e função.
 - **10.4 Prévia, efetivar (`Enter`) e descartar (`Esc`)** — **Pendente.** Efetivar acorde grava cifra + bloco de acompanhamento na voz 2 do tempo 1 ao fim do compasso, sem sobrescrever notas existentes, desfazível (P2).
-- **10.5 Alternativas de digitação de nota e acorde** — **Pendente.** `ChordDiagram` com ações de efetivar/descartar; atalhos associados.
+- **10.5 Alternativas de digitação de acorde** — **Pendente.** Alternativas de nota já existem em 7.12; faltam as de acorde completo (para um acorde selecionado), com `ChordDiagram`, ações de efetivar/descartar e atalhos associados.
 
 ## 11. Design system, shell e tema
 
 - **11.1 Tokens, três contextos e contraste de graus** — **Feito.** `tokens.css`, claro/escuro/papel, viridis, CSS Modules, `degreeColors` testado.
 - **11.2 Fontes Iosevka no build** — **Feito (S2 segue em 13.1/13.2).** 2026-12-25: URLs com a caixa dos arquivos (`iosevka-regular.woff2`, `iosevka-medium.woff2`) e base do Pages aplicada pelo Vite; `@font-face` de Bravura removido; `public/fonts/` com só 400/500 + licença; licenças SIL OFL registradas no ADR-006; teste `tests/build/fonts.test.ts`. Pendentes de verificação: Iosevka carregada no navegador no site publicado e S2 offline (M13). Os subconjuntos não têm `↵`; a quebra de linha usa ícone SVG.
-- **11.3 Componentes compartilhados** — **Parcial.** Existem `OptionGroup`, `Switch`, `KeySignature`, `ChordDiagram`, `degreeColors`; faltam `Tooltip`, `IconButton`, `Chip`, `MusicGlyph`, `ChordDiagram` de nota única/com ações e dicas em hover/toque.
+- **11.3 Componentes compartilhados** — **Parcial.** Existem `OptionGroup`, `Switch`, `KeySignature`, `ChordDiagram` (inclusive nota única com `null` omitindo cordas), `degreeColors`; faltam `Tooltip`, `IconButton`, `Chip`, `MusicGlyph` e dicas em hover/toque; as ações de efetivar/descartar do diagrama são botões no painel de 7.12.
 - **11.4 Shell e barra superior** — **Pendente.** Ajuda de atalhos, título contextual, ação “levar tom, modo e escala para a composição”, menu de tema + esquema de cores (hoje só seletor simples), ligação real entre modos.
 - **11.5 Galeria `/dev/gallery`** — **Pendente.** Todos os componentes nos três fundos e dois temas.
 - **11.6 Teste automático de contraste dos tokens** — **Pendente.** Ler `tokens.css` e verificar texto ≥ 4,5:1 e gráficos ≥ 3:1 nos três contextos (design system §8).
@@ -223,7 +223,7 @@ Aceite:
 ### 14.1 Abertas
 
 - Nenhuma decisão musical, visual ou de produto está em aberto.
-- **Definição técnica pendente (não é escolha de produto):** fórmula do custo para notas repetidas (P7), a ser proposta e aprovada antes de codificar (item 5.5); campos de `Annotation` (item 2.3); detalhamento do ADR-011 (item 10.1). Lista inicial de progressões da coluna esquerda (item 7.11: I–V–vi–IV, I–IV–V–I, vi–IV–I–V, ii–V–I, i–VI–III–VII), editável em `src/core/theory/progressions.ts`, a confirmar/ajustar.
+- **Definição técnica pendente (não é escolha de produto):** fórmula do custo para notas repetidas (P7), a ser proposta e aprovada antes de codificar (item 5.5); campos de `Annotation` (item 2.3); detalhamento do ADR-011 (item 10.1). Lista inicial de progressões da coluna esquerda (item 7.11: I–V–vi–IV, I–IV–V–I, vi–IV–I–V, ii–V–I, i–VI–III–VII), editável em `src/core/theory/progressions.ts`, a confirmar/ajustar. Pesos e limiares iniciais da dificuldade por compasso (item 7.12: span, saltos de mão, trocas de corda), a validar.
 
 ### 14.2 Decisões registradas (P1–P9)
 
