@@ -1,6 +1,6 @@
 import { AlphaTabApi, importer, model, PlayerMode, Settings, synth } from "@coderline/alphatab";
 import { configureNotation } from "./notation";
-import { activeIdsAt, measureAtTick } from "./playback";
+import { activeIdsAt, measureAtTick, voiceIsAudible, type PlaybackVoice } from "./playback";
 import { measuresOf, selectionKey, selectionSpans, type SelectionItem } from "./selection";
 
 export interface Rect {
@@ -81,6 +81,9 @@ export function createScoreRenderer(element: HTMLElement, callbacks: RendererCal
   let playing = false;
   let voice1: model.Color | null = null;
   let voice2: model.Color | null = null;
+  let mutedColor: model.Color | null = null;
+  let activeVoice: PlaybackVoice = "both";
+  let voicePlaybackDirty = false;
   let playbackKey = "";
   /** Quebras já aplicadas ao modelo do alphaTab (índices "antes do compasso"), para não renderizar à toa. */
   let appliedBreaks = "";
@@ -110,7 +113,9 @@ export function createScoreRenderer(element: HTMLElement, callbacks: RendererCal
     // o fundo cobre só a linha da pauta (não o sistema inteiro); as notas ativas valem nas duas linhas
     const staffBar = masterBar.bars.find((bar) => bar.bar.staff.index === 0) ?? masterBar.bars[0];
     const measureRect = staffBar?.visualBounds ? rectOf(staffBar.visualBounds) : null;
-    const beats = masterBar.bars.flatMap((bar) => bar.beats);
+    const beats = masterBar.bars
+      .flatMap((bar) => bar.beats)
+      .filter((bounds) => voiceIsAudible(activeVoice, bounds.beat.voice.index));
     const active = new Set(activeIdsAt(beats.map((bounds) => ({
       id: bounds.beat.id,
       start: bounds.beat.absolutePlaybackStart,
@@ -141,14 +146,21 @@ export function createScoreRenderer(element: HTMLElement, callbacks: RendererCal
     callbacks.onPlaybackChange?.(highlight);
   };
 
-  const paintVoices = (score: model.Score | null, first: model.Color | null, second: model.Color | null) => {
+  const paintVoices = (
+    score: model.Score | null,
+    first: model.Color | null,
+    second: model.Color | null,
+    muted: model.Color | null,
+  ) => {
     if (!score || !first || !second) return;
     for (const track of score.tracks) {
       for (const staff of track.staves) {
         for (const bar of staff.bars) {
           for (const voice of bar.voices) {
             const style = voice.style ?? new model.VoiceStyle();
-            style.colors.set(model.VoiceSubElement.Glyphs, voice.index === 0 ? first : second);
+            const normal = voice.index === 0 ? first : second;
+            const color = voiceIsAudible(activeVoice, voice.index) ? normal : (muted ?? normal);
+            style.colors.set(model.VoiceSubElement.Glyphs, color);
             voice.style = style;
           }
         }
@@ -274,7 +286,10 @@ export function createScoreRenderer(element: HTMLElement, callbacks: RendererCal
   });
 
   api.scoreLoaded.on(() => refreshRanges());
-  api.postRenderFinished.on(() => callbacks.onRender?.());
+  api.postRenderFinished.on(() => {
+    applyVoicePlayback();
+    callbacks.onRender?.();
+  });
 
   function colors(vars: ThemeColors) {
     const parse = (hex: string) => {
@@ -291,7 +306,8 @@ export function createScoreRenderer(element: HTMLElement, callbacks: RendererCal
     r.barNumberColor = color(vars.textMuted);
     voice1 = color(vars.voice1);
     voice2 = color(vars.voice2);
-    paintVoices(api.score, voice1, voice2);
+    mutedColor = color(vars.textMuted);
+    paintVoices(api.score, voice1, voice2, mutedColor);
     api.updateSettings();
     api.render();
   }
@@ -308,8 +324,9 @@ export function createScoreRenderer(element: HTMLElement, callbacks: RendererCal
   function loadMusicXml(xml: string, breaks: readonly number[] = []) {
     if (playing) stop();
     const score = importer.ScoreLoader.loadScoreFromBytes(new TextEncoder().encode(xml), api.settings);
-    paintVoices(score, voice1, voice2);
+    paintVoices(score, voice1, voice2, mutedColor);
     applyBreaks(score, breaks);
+    voicePlaybackDirty = activeVoice !== "both";
     api.renderScore(score);
   }
 
@@ -321,9 +338,63 @@ export function createScoreRenderer(element: HTMLElement, callbacks: RendererCal
     api.render();
   }
 
+  /** Regenera o MIDI do alphaTab omitindo as vozes que não estão ativas (sem alterar o desenho). */
+  function applyVoicePlayback() {
+    if (!voicePlaybackDirty || !api.score) return;
+    const score = api.score;
+    if (activeVoice === "both") {
+      api.loadMidiForScore();
+    } else {
+      const hidden: Array<{ beat: model.Beat; notes: model.Note[] }> = [];
+      for (const track of score.tracks) {
+        for (const staff of track.staves) {
+          for (const bar of staff.bars) {
+            for (const voice of bar.voices) {
+              if (voiceIsAudible(activeVoice, voice.index)) continue;
+              for (const beat of voice.beats) {
+                hidden.push({ beat, notes: beat.notes });
+                beat.notes = [];
+              }
+            }
+          }
+        }
+      }
+      try {
+        api.loadMidiForScore();
+      } finally {
+        for (const { beat, notes } of hidden) beat.notes = notes;
+      }
+    }
+    voicePlaybackDirty = false;
+    refreshRanges();
+    emitPlaying(false);
+  }
+
+  /** Escolhe a voz ativa (1, 2 ou ambas): limita o áudio e esmaece a outra na partitura. */
+  function setVoice(next: PlaybackVoice) {
+    if (next === activeVoice) return;
+    activeVoice = next;
+    stop();
+    voicePlaybackDirty = true;
+    const score = api.score;
+    if (!score) return;
+    paintVoices(score, voice1, voice2, mutedColor);
+    api.updateSettings();
+    api.render();
+    applyVoicePlayback();
+  }
+
   function playPause() {
     if (!api.score) return;
     api.playPause();
+  }
+
+  /** Para a reprodução e volta ao início do trecho atual. */
+  function restart() {
+    if (!api.score) return;
+    api.stop();
+    emitPlaying(false);
+    clearPlayback();
   }
 
   function stop() {
@@ -481,8 +552,10 @@ export function createScoreRenderer(element: HTMLElement, callbacks: RendererCal
     loadMusicXml,
     setLineBreaks,
     playPause,
+    restart,
     stop,
     setSpeed,
+    setVoice,
     setSelection,
     selectionRects,
     getMeasureRect,
