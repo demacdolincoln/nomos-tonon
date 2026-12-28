@@ -135,7 +135,7 @@ Aceite:
 
 - **5.1 `Tuning` e capo como parâmetros** — **Feito.** Núcleo não assume afinação padrão (ADR-004).
 - **5.2 Algoritmo Viterbi** — **Feito.** Candidatos, custos, corda ainda soando, posição manual fixa, oitava automática.
-- **5.3 Troca de afinação/oitava com posições manuais** — **Pendente.** Preservar alturas; posições manuais válidas permanecem; incompatíveis são recalculadas pelo custo com aviso e opção de desfazer, nunca em silêncio; manter a operação explícita “manter casas” separada e “voltar às sugestões”. Hoje `change()` zera `edits` silenciosamente.
+- **5.3 Troca de afinação/oitava com posições manuais** — **Parcial.** Feito: `change()` usa `retuneEdits` (`src/core/fingering/retune.ts`), que preserva alturas, mantém a posição manual que ainda soa a nota (em todas as trilhas, com baixos acrescentados e sem a oitava global nos baixos), recalcula pelo custo as incompatíveis e **avisa** quantas foram recalculadas; a troca passa pelo histórico, então desfazer (7.9) restaura. Corrigidos o índice de corda deslocado e a condição pela oitava errada da cópia inline. Falta: as operações explícitas “manter casas” (`keepManualFrets`, hoje sem uso) e “voltar às sugestões”, cuja interface não está especificada (P10).
 - **5.4 Painel de afinação e capo** — **Feito.** Predefinições (Padrão, Drop D, DADGAD), nota por corda, personalizada, capo e persistência (`src/core/tuning.ts`, `TuningPanel`); usa o helper de afinações.
 - **5.5 Custo para notas repetidas (P7)** — **Pendente.** Sem preferência fixa entre corda aguda/grave: o custo decide; definir e aprovar a fórmula antes de codificar.
 - **5.6 Revisão humana da digitação** — **Pendente.** Olhar a sugestão em 2–3 peças reais e registrar em `docs/status.md`.
@@ -222,7 +222,10 @@ Aceite:
 
 ### 14.1 Abertas
 
-- Nenhuma decisão musical, visual ou de produto está em aberto.
+- [ ] **P10.** Onde ficam as operações explícitas “manter casas” e “voltar às sugestões” (item 5.3)?
+  Contexto: `docs/domain-model.md` e `implementation-plan.md` 4.2 as exigem, mas `ui-spec.md` não diz onde aparecem. O núcleo tem `keepManualFrets`; “voltar às sugestões” seria limpar `edits`.
+  Opções: A) ícones no painel de afinação/oitava; B) ações no próprio aviso de recálculo; C) fora desta fase.
+  Padrão adotado enquanto não houver decisão: não implementadas; o aviso orienta desfazer (`Ctrl+Z`).
 - **Definição técnica pendente (não é escolha de produto):** fórmula do custo para notas repetidas (P7), a ser proposta e aprovada antes de codificar (item 5.5); campos de `Annotation` (item 2.3); detalhamento do ADR-011 (item 10.1). Lista inicial de progressões da coluna esquerda (item 7.11: I–V–vi–IV, I–IV–V–I, vi–IV–I–V, ii–V–I, i–VI–III–VII), editável em `src/core/theory/progressions.ts`, a confirmar/ajustar. Pesos e limiares iniciais da dificuldade por compasso (item 7.12: span, saltos de mão, trocas de corda), a validar.
 
 ### 14.2 Decisões registradas (P1–P9)
@@ -258,7 +261,6 @@ Aceite:
 
 - Dois módulos abrem o IndexedDB `nomos-tonon` v1 e cada um só cria o próprio object store no `onupgradeneeded` (`services/storage` e `state/useStore`); quem abrir primeiro pode deixar o outro sem store e o fundo/preferências não persistirem. A verificar.
 - `Delete`/`Backspace`/`Ctrl+Z`/`Ctrl+Enter` não ignoram o foco em `input`/`select`.
-- Troca de afinação/oitava descarta `edits` em silêncio (5.3).
 - `README.md` corrigido nesta regularização; índice de ADRs completo.
 - Poucos testes de UI (só o histórico do `Composer`), sem galeria, sem teste de contraste dos tokens (11.5, 11.6, 12.3).
 - PWA/backup/offline completos ausentes (13.1–13.4).
