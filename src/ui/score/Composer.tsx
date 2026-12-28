@@ -10,6 +10,7 @@ import { sanitizeLineBreaks, toggleLineBreak as toggleBreak } from "../../servic
 import { locateNote } from "../../services/render/locate";
 import type { NoteClick } from "../../services/render/scoreRenderer";
 import { measuresOf, singleMeasure, toggleSelection, type SelectionItem } from "../../services/render/selection";
+import type { PlaybackVoice } from "../../services/render/playback";
 import { OptionGroup } from "../shared/OptionGroup";
 import { SHORTCUTS } from "../shared/shortcuts";
 import { Switch } from "../shared/Switch";
@@ -26,6 +27,7 @@ import { canRedo, canUndo, pushHistory, redoHistory, replacePresent, startHistor
 import { TuningPanel } from "../shared/TuningPanel";
 import { ComposerLeftColumn } from "./ComposerLeftColumn";
 import { ComposerRightColumn } from "./ComposerRightColumn";
+import { ComposerFretboard } from "./ComposerFretboard";
 import css from "../app.module.css";
 
 const OCTAVES = { "uma abaixo": -12, original: 0, "uma acima": 12 };
@@ -125,6 +127,7 @@ export function Composer({ file, onLoad, saving, onNewBlank, initialTuning, init
   /** Rótulo de seção em edição (tecla R): compasso e texto digitado. */
   const [labelEditing, setLabelEditing] = useState<{ measure: number; text: string } | null>(null);
   const [speed, setSpeed] = useState(1);
+  const [voice, setVoice] = useState<PlaybackVoice>("both");
   const [playing, setPlaying] = useState(false);
   /** Histórico de estados para desfazer/refazer (item 7.9). */
   const [history, setHistory] = useState<History<Loaded> | null>(null);
@@ -179,6 +182,15 @@ export function Composer({ file, onLoad, saving, onNewBlank, initialTuning, init
     if (!measure) return [];
     return notes.filter((n) => n.start >= measure.start && n.start < measure.start + measure.duration);
   }, [measureIndex, score, notes]);
+  /** Notas que a faixa do braço mostra: compassos selecionados; sem seleção, o compasso da nota escolhida. */
+  const fretboardNotes = useMemo(() => {
+    if (!score || notes.length === 0) return [];
+    const measureStarts = selected.length > 0
+      ? selected.map((index) => score.measures[index]).filter((m) => m !== undefined)
+      : measureIndex >= 0 ? [score.measures[measureIndex]].filter((m) => m !== undefined) : [];
+    if (measureStarts.length === 0) return [];
+    return notes.filter((n) => measureStarts.some((m) => n.start >= m.start && n.start < m.start + m.duration));
+  }, [score, notes, selected, measureIndex]);
   const choose = (spot?: Spot) => {
     if (!file || !current) return;
     setPendingNote(null);
@@ -402,6 +414,12 @@ export function Composer({ file, onLoad, saving, onNewBlank, initialTuning, init
         const next = alternatives[alternatives.findIndex((a) => a.string === current.string) + step];
         if (next) choose(next);
       }
+      if (!e.ctrlKey && !e.shiftKey && !e.altKey &&
+        (e.code === SHORTCUTS.voice1.code || e.code === SHORTCUTS.voice2.code)) {
+        e.preventDefault();
+        setVoice(e.code === SHORTCUTS.voice1.code ? "1" : "2");
+        return;
+      }
       if (e.code !== SHORTCUTS.play.code || (e.target as HTMLElement).closest("input, select, button, label")) return;
       e.preventDefault();
       toggle();
@@ -460,7 +478,6 @@ export function Composer({ file, onLoad, saving, onNewBlank, initialTuning, init
           </p>
           {file?.result.ok && file.result.warnings.map((w, i) => <p key={i} className={css.warn}>⚠ {WARNINGS[w.code]}</p>)}
           <div className={css.bar}>
-            <button type="button" className={css.play} onClick={toggle} aria-label={playing ? "parar" : "tocar"}>{playing ? "■" : "▶"}</button>
             <button type="button" onClick={undo} disabled={!history || !canUndo(history)} aria-label="desfazer">↶</button>
             <button type="button" onClick={redo} disabled={!history || !canRedo(history)} aria-label="refazer">↷</button>
             <label className={css.bpmControl}>
@@ -529,7 +546,21 @@ export function Composer({ file, onLoad, saving, onNewBlank, initialTuning, init
               </div>
             </>)}
           </div>
-          {xml && <ScoreView ref={scoreRef} xml={xml} selection={selection} speed={speed} pickedNote={current?.id ?? null}
+          <div className={css.mediaBar} role="group" aria-label="barra de mídia">
+            <button type="button" className={css.mediaButton} onClick={() => scoreRef.current?.restart()}
+              aria-label="voltar ao início" title="Voltar ao início">⏮</button>
+            <button type="button" className={`${css.play} ${css.mediaButton}`} onClick={toggle}
+              aria-label={playing ? "pausar" : "tocar"} title="Tocar ou pausar (Espaço)">{playing ? "■" : "▶"}</button>
+            <span className={css.group} role="group" aria-label="voz">
+              <span>voz:</span>
+              {([["1", "1"], ["2", "2"], ["both", "ambas"]] as const).map(([value, label]) => (
+                <button key={value} type="button" aria-pressed={voice === value}
+                  aria-label={value === "both" ? "ambas as vozes" : `voz ${label}`}
+                  onClick={() => setVoice(value)}>{label}</button>
+              ))}
+            </span>
+          </div>
+          {xml && <ScoreView ref={scoreRef} xml={xml} selection={selection} speed={speed} voice={voice} pickedNote={current?.id ?? null}
             onSelect={selectMeasure} onSelectElement={selectElement} onPickNote={pickNote} onPlayingChange={setPlaying}
             lineBreaksAfter={lineBreaksAfter} measureCount={measureCount} sections={score?.sections ?? []} scalePcs={scalePcs} />}
         </>
@@ -554,6 +585,7 @@ export function Composer({ file, onLoad, saving, onNewBlank, initialTuning, init
           onApplyShape={applyShape}
         />
       )}
+      {score && <ComposerFretboard notes={fretboardNotes} tuning={tuning} />}
     </div>
   );
 }

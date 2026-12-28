@@ -1,3 +1,12 @@
+/** Voz escolhida na barra de mídia da Composição (índices do alphaTab: 0 = voz 1, 1 = voz 2). */
+export type PlaybackVoice = "1" | "2" | "both";
+
+/** Indica se uma voz do alphaTab deve soar (e ficar destacada) com a escolha atual. */
+export function voiceIsAudible(selected: PlaybackVoice, voiceIndex: number): boolean {
+  if (selected === "both") return true;
+  return selected === "1" ? voiceIndex === 0 : voiceIndex === 1;
+}
+
 /** Faixa do controle contínuo de andamento (BPM efetivos na reprodução). */
 export const MIN_PLAYBACK_BPM = 20;
 export const MAX_PLAYBACK_BPM = 300;

@@ -4,6 +4,7 @@ import type { SelectionItem } from "../../services/render/selection";
 import { useStore } from "../../state";
 import { OptionGroup } from "../shared/OptionGroup";
 import type { SectionLabel } from "../../core/model/score";
+import type { PlaybackVoice } from "../../services/render/playback";
 import { alphaTabBreakIndexes } from "../../services/render/lineBreaks";
 import css from "../app.module.css";
 
@@ -34,12 +35,15 @@ function themeVars(container: HTMLElement) {
 
 export interface ScoreActions {
   playPause: () => void;
+  restart: () => void;
+  setVoice: (voice: PlaybackVoice) => void;
 }
 
 interface Props {
   xml: string;
   selection: SelectionItem[];
   speed: number;
+  voice: PlaybackVoice;
   pickedNote: string | null;
   onSelect: (measure: number, staff: number, additive: boolean) => void;
   onSelectElement: (item: SelectionItem) => void;
@@ -56,7 +60,7 @@ interface Props {
 }
 
 export const ScoreView = forwardRef<ScoreActions, Props>(function ScoreView(
-  { xml, selection, speed, pickedNote, onSelect, onSelectElement, onPickNote, onPlayingChange,
+  { xml, selection, speed, voice, pickedNote, onSelect, onSelectElement, onPickNote, onPlayingChange,
     lineBreaksAfter, measureCount, sections, scalePcs }, ref,
 ) {
   const containerRef = useRef<HTMLDivElement>(null);
@@ -116,7 +120,11 @@ export const ScoreView = forwardRef<ScoreActions, Props>(function ScoreView(
     };
   }, []);
 
-  useImperativeHandle(ref, () => ({ playPause: () => rendererRef.current?.playPause() }), []);
+  useImperativeHandle(ref, () => ({
+    playPause: () => rendererRef.current?.playPause(),
+    restart: () => rendererRef.current?.restart(),
+    setVoice: (next: PlaybackVoice) => rendererRef.current?.setVoice(next),
+  }), []);
 
   // Aplica as cores do tema ao alphaTab. Só depende do fundo: renderVersion é
   // usado apenas para recalcular retângulos (abaixo), para evitar
@@ -131,6 +139,10 @@ export const ScoreView = forwardRef<ScoreActions, Props>(function ScoreView(
   useEffect(() => {
     rendererRef.current?.setSpeed(speed);
   }, [speed]);
+
+  useEffect(() => {
+    rendererRef.current?.setVoice(voice);
+  }, [voice]);
 
   useEffect(() => {
     rendererRef.current?.setSelection(selection);

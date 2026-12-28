@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { locateNote, type NoteHit } from "../../src/services/render/locate";
 import {
   activeIdsAt, bpmForPlaybackSpeed, clampPlaybackBpm, measureAtTick, MAX_PLAYBACK_BPM, MIN_PLAYBACK_BPM,
-  playbackSpeedForBpm,
+  playbackSpeedForBpm, voiceIsAudible,
 } from "../../src/services/render/playback";
 import { measuresOf, selectionKey, selectionSpans, toggleSelection, type SelectionItem } from "../../src/services/render/selection";
 import type { Measure, Note } from "../../src/core/model/score";
@@ -102,6 +102,15 @@ describe("realce da reprodução", () => {
     expect(clampPlaybackBpm(Number.NaN)).toBe(90);
     expect(playbackSpeedForBpm(0, 180)).toBe(2);
     expect(bpmForPlaybackSpeed(-10, Number.NaN)).toBe(90);
+  });
+
+  it("limita a reprodução à voz escolhida (1, 2 ou ambas)", () => {
+    expect(voiceIsAudible("both", 0)).toBe(true);
+    expect(voiceIsAudible("both", 1)).toBe(true);
+    expect(voiceIsAudible("1", 0)).toBe(true);
+    expect(voiceIsAudible("1", 1)).toBe(false);
+    expect(voiceIsAudible("2", 0)).toBe(false);
+    expect(voiceIsAudible("2", 1)).toBe(true);
   });
 
   it("devolve as batidas ativas de todas as vozes, sem durações vazias", () => {
