@@ -120,6 +120,17 @@
   navegador" usa o campo explícito `Preferences.savingEnabled`, então pode ser desligado.
   Testes em `tests/core/db.test.ts` (mock com semântica real de `close`) e
   `tests/core/preferences.test.ts`. `npm run check` passa (28 arquivos, 121 testes).
+- **Item 7.13 (Barra de mídia e faixa do braço):** barra de mídia centralizada acima da
+  partitura com voltar ao início, tocar/pausar (`Espaço`) e `voz: 1 · 2 · ambas` (atalhos `1`/`2`).
+  A escolha de voz limita o áudio regenerando o MIDI do alphaTab sem as notas da voz inativa
+  (sem alterar o desenho) e esmaece a voz inativa na partitura com `--color-text-muted`; a
+  sobreposição de reprodução ignora a voz inativa. Helper puro `voiceIsAudible` em
+  `src/services/render/playback.ts`. Faixa do braço em largura total abaixo das três colunas
+  (`ComposerFretboard.tsx`), usando `fretboardHighlight` em `src/core/fingering/fretboard.ts`:
+  mostra a afinação atual, a região de casas realçada com numeração e marcadores das notas das
+  medidas selecionadas (sem seleção, do compasso da nota escolhida), distinguindo voz por cor,
+  número e contorno. Testes em `tests/core/fretboardHighlight.test.ts`, `tests/core/render.test.ts`
+  e `tests/ui/composerMedia.test.tsx`.
 - **Item 7.12 (Coluna direita da Composição):** terceira coluna em `Composer.tsx` (esmaecida
   sem seleção) com `ComposerRightColumn.tsx`: nota selecionada (nome com oitava, corda e casa;
   aviso "Fora da escala: o tom usa ..."), alternativas de digitação de nota em `ChordDiagram`
@@ -172,6 +183,10 @@
 - Reprodução de seleção não contígua usa um único `playbackRange` do alphaTab (do primeiro ao
   último compasso) e salta as lacunas ajustando `tickPosition` em `playerPositionChanged`;
   funciona, mas depende desse comportamento do alphaTab.
+- A reprodução por voz usa o modelo do alphaTab: durante a geração do MIDI, as notas da voz
+  inativa são temporariamente escondidas e restauradas em seguida (não há API de mute por voz).
+  O desenho não muda; a confirmação auditiva das duas vozes separadas fica para a avaliação do
+  usuário.
 - Sem `/dev/gallery`, sem teste de contraste dos tokens, sem fixtures em `tests/fixtures`
   (itens 11.5, 11.6, 2.9); os testes de interface começaram com o ADR-012.
 - PWA/offline, backup e interface de celular completos ainda ausentes (itens 13.1–13.4).
@@ -210,6 +225,7 @@
 | 2026-12-25 | alphaTab: destaque de seleção e reprodução nos três fundos (Chromium) | OK: seleção em azul mais forte; reprodução em âmbar no compasso em execução (só na linha da pauta, borda superior mais espessa) e anel nas notas ativas da pauta/tablatura; sem linha vertical; pausa limpa o destaque e retomada o repõe; rolagem automática mantida; sem cursor/highlight nativos do alphaTab |
 | 2026-12-26 | PR #28 — sobreposição (seleção, quebras de linha) em `npm run dev` com StrictMode, MIDI com armadura (sem aviso de `key`) | OK: seleção de compassos visível na pauta nos três fundos (claro/papel/escuro) e nos dois temas (claro/escuro); `Ctrl+Enter` com um compasso selecionado quebra a linha após ele e persiste ao recarregar; sem aviso de `key` no console |
 | 2026-12-27 | Item 7.12 — coluna direita (Chromium, MIDI sintético com C4 E4 G4 C♯5) | OK: coluna esmaecida sem seleção; nota selecionada mostra C 4 · 3ª corda, casa 5 e C♯ 5 · 1ª corda, casa 9 com aviso "o tom usa C"; alternativas de nota e formas de acorde com efetivar/descartar por ícone, Enter e Esc; aplicação altera a tablatura e atualiza a dificuldade; desfazer/refazer restaura; sem erros no console (ignorado favicon 404); claro/escuro e viewport estreito |
+| 2026-12-28 | Item 7.13 — barra de mídia, voz e faixa do braço (Chromium, MIDI sintético de 2 vozes) | OK: voltar ao início/tocar/voz 1·2·ambas; voz 1 esmaece a voz 2 na partitura; faixa mostra casas 7–8 e marcadores das notas do compasso selecionado; sem erros no console (favicon 404 ignorado) |
 | 2026-12-28 | PR #34 — círculo com compasso selecionado (Chromium + jsdom) | OK: os nós do círculo permanecem visíveis e as notas do compasso são sobrepostas nas vistas `quintas`, `tonal` e `acordes`; coberto por `tests/ui/composerCircle.test.tsx` |
 | — | MuseScore Mobile | não realizada |
 | — | PWA em modo avião | não realizada |

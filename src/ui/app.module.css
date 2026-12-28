@@ -381,3 +381,24 @@ line.edge { fill: none; }
 .altCurrent { font-size: var(--text-xs); color: var(--color-accent); }
 .diffLine { font-size: var(--text-xs); color: var(--color-text-2); }
 .page .linkButton { color: var(--color-accent); font-size: var(--text-xs); padding: 0; }
+
+/* Composição: barra de mídia (item 7.13) */
+.mediaBar { display: flex; align-items: center; justify-content: center; gap: 10px; margin-top: 10px; }
+.mediaButton { min-width: 28px; height: 28px; padding: 0 8px; }
+.page .mediaBar button[aria-pressed="true"] { border-bottom-color: var(--color-accent); color: var(--color-accent); }
+
+/* Composição: faixa do braço sincronizada (item 7.13) */
+.fretboardStrip { grid-column: 1 / -1; min-width: 0; padding: 8px; }
+.fretboardTitle { margin: 0 0 4px; font-size: var(--text-xs); color: var(--color-text-2); }
+.stripNeck { min-width: 760px; margin-top: 4px; }
+.stripNeck td { height: 22px; }
+.stripNeck td .fretMarker1, .stripNeck td .fretMarker2 { margin: 0 1px; }
+.fretMarker1, .fretMarker2 {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 16px; height: 16px; border-radius: 50%; box-sizing: border-box;
+  font-size: 9px; line-height: 1; color: var(--color-text); background: var(--color-surface);
+}
+.fretMarker1 { border: 2px solid var(--color-voice-1); }
+.fretMarker2 { border: 2px dashed var(--color-voice-2); }
+.stripNeck tfoot th { font-variant-numeric: tabular-nums; }
+.stripNeck .region { background-color: var(--color-accent-bg); color: var(--color-accent); }
