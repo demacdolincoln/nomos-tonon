@@ -17,15 +17,28 @@
   confirmação de IndexedDB nativo e backup em um JSON (projeto + `ViewState` + preferências);
   008 fechado com a migração da interação e do áudio da Composição para o alphaTab e a
   aposentadoria da tablatura própria.
-- **Verificação atual (2026-12-28):** `npm run check` passa (37 arquivos, 180 testes; `tsc`,
-  ESLint e Vitest). Branch `m11/persistencia`, criado a partir da `main`, fecha o item 2.8:
-  `toProject`/`fromProject` (`src/ui/score/savedProject.ts`) fazem o mapeamento explícito de
-  edições, notas adicionadas/removidas, faixa, afinação/capo e `lineBreaksAfter`; o hook
-  `useSavedProject` só restaura o projeto se "salvar no navegador" estiver ligado e só fica
-  pronto após carregar preferências e projeto. Testes em `tests/ui/savedProject.test.tsx`;
-  verificação no navegador (Chromium, MIDI sintético): com salvar ligado, nota adicionada,
-  fundo escuro e interruptor permanecem após recarregar (XML exportado contém a nota
-  adicionada); com salvar desligado a cópia antiga não é restaurada (teste de unidade).
+- **Verificação atual (2026-12-29):** `npm run check` passa (38 arquivos, 184 testes; `tsc`,
+  ESLint e Vitest). Branch `m11/persistencia`, sincronizado com a `main` após o merge do PR #40
+  (9.2), fecha o item 2.8: `toProject`/`fromProject` (`src/ui/score/savedProject.ts`) fazem o
+  mapeamento explícito de edições, notas adicionadas/removidas, faixa, afinação/capo e
+  `lineBreaksAfter`; o hook `useSavedProject` só restaura o projeto se "salvar no navegador"
+  estiver ligado e só fica pronto após carregar preferências e projeto. Testes em
+  `tests/ui/savedProject.test.tsx`; verificação no navegador (Chromium, MIDI sintético): com
+  salvar ligado, nota adicionada, fundo escuro e interruptor permanecem após recarregar (XML
+  exportado contém a nota adicionada); com salvar desligado a cópia antiga não é restaurada
+  (teste de unidade).
+- **Item 9.2 — BPM contínuo ao vivo (Fase 3 / M11):** controle deslizante de andamento
+  (20–300 BPM) na barra de controles da Composição, ao lado dos presets de velocidade
+  50/75/100%. O BPM efetivo é calculado a partir do tempo da peça (`score.tempos[0].bpm`) e
+  convertido em fator de velocidade do alphaTab (`setSpeed`), aplicado ao vivo durante a
+  reprodução; os presets equivalem a 50/75/100% do BPM da peça e ficam sem seleção quando o
+  valor é contínuo. Helpers puros `clampPlaybackBpm`, `playbackSpeedForBpm` e
+  `bpmForPlaybackSpeed` em `src/services/render/playback.ts`, com testes em
+  `tests/core/render.test.ts`; testes de interface em `tests/ui/composerBpm.test.tsx`.
+  `OptionGroup` passou a aceitar valor nulo (nenhuma opção ativa). Com a voz 1/2/ambas e o
+  esmaecimento da voz inativa do item 7.13, o critério do item 9.2 fica completo. Verificado
+  no navegador (Chromium, MIDI sintético): slider parte de 120 BPM (100%), vai a 240 BPM
+  enquanto toca, os presets ficam sem seleção e a reprodução continua.
 - **Item 7.10 — Nova composição (Fase 2 / M10):** nova composição em branco sem diálogo com
   padrões 4/4, 8 compassos e 90 BPM (`src/core/model/blank.ts` com teste); “levar tom, modo e
   escala para a composição” cria já com `keyHint` (armadura) e `minor` do tom/modo da Teoria
@@ -232,6 +245,7 @@
 | 2026-12-27 | Item 7.12 — coluna direita (Chromium, MIDI sintético com C4 E4 G4 C♯5) | OK: coluna esmaecida sem seleção; nota selecionada mostra C 4 · 3ª corda, casa 5 e C♯ 5 · 1ª corda, casa 9 com aviso "o tom usa C"; alternativas de nota e formas de acorde com efetivar/descartar por ícone, Enter e Esc; aplicação altera a tablatura e atualiza a dificuldade; desfazer/refazer restaura; sem erros no console (ignorado favicon 404); claro/escuro e viewport estreito |
 | 2026-12-28 | Item 7.13 — barra de mídia, voz e faixa do braço (Chromium, MIDI sintético de 2 vozes) | OK: voltar ao início/tocar/voz 1·2·ambas; voz 1 esmaece a voz 2 na partitura; faixa mostra casas 7–8 e marcadores das notas do compasso selecionado; sem erros no console (favicon 404 ignorado) |
 | 2026-12-28 | Item 2.8 — persistência de projeto e ViewState (Chromium, MIDI sintético de 2 vozes) | OK: com salvar no navegador ligado, projeto restaurado após recarregar com nota adicionada (confirmada no MusicXML exportado), fundo escuro e interruptor ligado; sem erros novos no console (favicon 404 ignorado) |
+| 2026-12-28 | Item 9.2 — BPM contínuo ao vivo (Chromium, MIDI sintético de 2 vozes) | OK: slider de 120 a 240 BPM durante a reprodução; presets 50/75/100% desmarcados com valor contínuo; reprodução continua sem reiniciar; sem erros novos no console (favicon 404 ignorado) |
 | 2026-12-28 | PR #34 — círculo com compasso selecionado (Chromium + jsdom) | OK: os nós do círculo permanecem visíveis e as notas do compasso são sobrepostas nas vistas `quintas`, `tonal` e `acordes`; coberto por `tests/ui/composerCircle.test.tsx` |
 | — | MuseScore Mobile | não realizada |
 | — | PWA em modo avião | não realizada |
