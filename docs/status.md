@@ -62,6 +62,14 @@
   (`toggleLineBreak` trocava o arquivo com `onLoad` direto, e o histórico o tomava por arquivo
   de fora). Corrigido com `replacePresent` (`src/state/history.ts`): a quebra muda o arquivo
   sem virar passo do histórico.
+- **Item 5.3 — Troca de afinação/oitava (Fase 1):** o `change()` do `Composer.tsx` descartava
+  em silêncio a posição manual que não cabia, usava a oitava antiga e só olhava a trilha ativa
+  (e, antes do painel de afinação, tinha o índice de corda deslocado em um); `reconcileEdits`
+  tinha testes, mas ninguém o chamava. Agora `retuneEdits` (`src/core/fingering/retune.ts`,
+  testes em `tests/core/retune.test.ts`) preserva as alturas: mantém a posição que ainda soa a
+  nota, ajusta a casa na mesma corda quando afinação, capo ou oitava a deslocam e só recalcula
+  pelo custo o que não cabe, com um aviso (`role="status"`) com a quantidade, válido só para o
+  arquivo que o gerou. Teste de interface em `tests/ui/composerTuning.test.tsx`.
 - **Item 7.7 — Rótulos de seção (Fase 2 / M10):** exportação como marcas de ensaio
   (`<rehearsal>`) no MusicXML (P1) em `src/core/formats/musicxml.ts`, com teste; edição com
   tecla `R` (abre campo de texto no compasso selecionado; Enter salva, Esc cancela) em
@@ -190,8 +198,6 @@
 
 ## Dívidas e desvios registrados
 
-- Trocar afinação ou oitava em `Composer.tsx` (`change()`) zera `edits`, descartando posições
-  manuais em silêncio; viola o invariante de afinação (item 5.3).
 - O tema manual ainda não atualiza as cores do alphaTab nem o fundo padrão por tema; só a
   troca de fundo recalcula a paleta da partitura (item 6.4). As cores de voz por fundo já
   seguem os tokens `--color-voice-1/2`. A sobreposição na pauta cobre seleção (compasso,
@@ -211,9 +217,9 @@
 
 ## Próximo passo exato
 
-1. Corrigir o invariante de afinação/oitava (item 5.3), com teste antes: preservar alturas;
-   manter posições manuais válidas; recalcular incompatíveis pelo custo com aviso e desfazer;
-   manter as operações explícitas “manter casas” e “voltar às sugestões”.
+1. (feito) Invariante de afinação/oitava (item 5.3): `change()` usa `retuneEdits`, mantém as
+   posições manuais válidas e avisa as recalculadas. Falta decidir a interface das operações
+   explícitas “manter casas” e “voltar às sugestões” (P10).
 2. Corrigir cores/fundo do alphaTab conforme tema e escolha manual (item 6.4) (a das fontes Iosevka, item 11.2,
    já foi fechada).
 3. Seguir a Fase 2: edição de rótulos (7.7), edição de quebras de linha (7.8) e tela de
