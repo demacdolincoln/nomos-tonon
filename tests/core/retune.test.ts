@@ -26,33 +26,64 @@ describe("retuneEdits (item 5.3)", () => {
     expect(result.incompatible).toEqual([]);
   });
 
-  it("lista como incompatível, sem descartar em silêncio, a posição que a nova afinação muda de altura", () => {
-    // mi grave solta (corda 6, casa 0) deixa de soar mi em Drop D
-    const result = retuneEdits(base([[note("e2", 40), note("b", 59, 480)]]), { e2: { string: 6, fret: 0 }, b: { string: 2, fret: 0 } }, DROP_D);
+  describe("mesma corda, casa ajustada para manter a altura", () => {
+    it("a nota que muda de afinação na própria corda continua nela (mi grave solta vira casa 2 em Drop D)", () => {
+      const result = retuneEdits(base([[note("e2", 40), note("b", 59, 480)]]), { e2: { string: 6, fret: 0 }, b: { string: 2, fret: 0 } }, DROP_D);
 
-    expect(result.incompatible).toEqual(["e2"]);
-    expect(result.edits).toEqual({ b: { string: 2, fret: 0 } });
+      expect(result.edits).toEqual({ e2: { string: 6, fret: 2 }, b: { string: 2, fret: 0 } });
+      expect(result.incompatible).toEqual([]);
+    });
+
+    it("o capo desloca as casas: mesma corda, casa menor", () => {
+      // E4 na corda 2, casa 5; com capo 2 a mesma altura é a casa 3 (contada a partir do capo)
+      const result = retuneEdits(base([[note("a", 64)]]), { a: { string: 2, fret: 5 } }, STD, 2);
+
+      expect(result).toEqual({ edits: { a: { string: 2, fret: 3 } }, incompatible: [] });
+    });
+
+    it("a oitava global soma 12 semitons: mesma corda, 12 casas acima quando cabe", () => {
+      const result = retuneEdits(base([[note("a", 64), note("b", 59, 480)]], { octaveShift: 12 }), { a: { string: 2, fret: 5 }, b: { string: 2, fret: 0 } }, STD);
+
+      expect(result.edits).toEqual({ a: { string: 2, fret: 17 }, b: { string: 2, fret: 12 } });
+      expect(result.incompatible).toEqual([]);
+    });
   });
 
-  it("vale também no sentido contrário (Drop D → Padrão)", () => {
-    const result = retuneEdits(base([[note("d2", 38)]]), { d2: { string: 6, fret: 0 } }, STD);
+  describe("posição que não cabe na mesma corda: sai de `edits` e é listada (nunca em silêncio)", () => {
+    it("Drop D → Padrão: ré grave solta não existe na corda 6 afinada em mi", () => {
+      const result = retuneEdits(base([[note("d2", 38)]]), { d2: { string: 6, fret: 0 } }, STD);
 
-    expect(result.incompatible).toEqual(["d2"]);
-    expect(result.edits).toEqual({});
-  });
+      expect(result.incompatible).toEqual(["d2"]);
+      expect(result.edits).toEqual({});
+    });
 
-  it("trocar a oitava muda a altura de todas as notas: as posições manuais ficam incompatíveis e são listadas", () => {
-    const result = retuneEdits(base([[note("a", 64), note("b", 59, 480)]], { octaveShift: 12 }), { a: { string: 2, fret: 5 }, b: { string: 2, fret: 0 } }, STD);
+    it("nota abaixo do capo", () => {
+      const result = retuneEdits(base([[note("b", 59)]]), { b: { string: 2, fret: 0 } }, STD, 5);
 
-    expect(result.incompatible.sort()).toEqual(["a", "b"]);
-    expect(result.edits).toEqual({});
+      expect(result.incompatible).toEqual(["b"]);
+      expect(result.edits).toEqual({});
+    });
+
+    it("oitava para baixo leva a nota abaixo da corda solta", () => {
+      const result = retuneEdits(base([[note("a", 64)]], { octaveShift: -12 }), { a: { string: 2, fret: 5 } }, STD);
+
+      expect(result.incompatible).toEqual(["a"]);
+    });
+
+    it("oitava para cima passa do último traste", () => {
+      // dó5 na corda 1, casa 8; uma oitava acima seria a casa 20 (o braço vai até a 19)
+      const result = retuneEdits(base([[note("c", 72)]], { octaveShift: 12 }), { c: { string: 1, fret: 8 } }, STD);
+
+      expect(result.incompatible).toEqual(["c"]);
+      expect(result.edits).toEqual({});
+    });
   });
 
   it("confere também as notas das outras trilhas, para não deixar posição inválida esperando a troca de trilha", () => {
-    const tracks = [[note("a", 64)], [note("x", 40), note("y", 59, 480)]];
+    const tracks = [[note("a", 64)], [note("x", 38), note("y", 59, 480)]];
     const edits = { a: { string: 2, fret: 5 }, x: { string: 6, fret: 0 }, y: { string: 2, fret: 0 } };
 
-    const result = retuneEdits(base(tracks), edits, DROP_D);
+    const result = retuneEdits(base(tracks), edits, STD);
 
     expect(result.incompatible).toEqual(["x"]);
     expect(Object.keys(result.edits).sort()).toEqual(["a", "y"]);
@@ -75,6 +106,14 @@ describe("retuneEdits (item 5.3)", () => {
     const result = retuneEdits(base([[]], { added, octaveShift: 12 }), { b0: { string: 5, fret: 0 } }, STD);
 
     expect(result.edits).toEqual({ b0: { string: 5, fret: 0 } });
+  });
+
+  it("duas notas simultâneas que passariam a ocupar a mesma corda ficam fora e são listadas", () => {
+    // acorde de duas notas na mesma corda 6 (impossível); a conciliação não pode aceitar as duas
+    const result = retuneEdits(base([[note("p", 40, 0), note("q", 42, 0, 2)]]), { p: { string: 6, fret: 0 }, q: { string: 6, fret: 2 } }, STD);
+
+    expect(result.incompatible.sort()).toEqual(["p", "q"]);
+    expect(result.edits).toEqual({});
   });
 
   it("não lista como incompatível a posição de uma nota que não existe mais", () => {
