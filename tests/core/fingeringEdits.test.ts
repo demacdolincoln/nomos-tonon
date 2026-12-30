@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { keepManualFrets, reconcileEdits, type Position } from "../../src/core/fingering/edits";
+import { adaptPosition, keepManualFrets, reconcileEdits, type Position } from "../../src/core/fingering/edits";
 import { suggestFingering } from "../../src/core/fingering/suggest";
 import type { Note, Tuning } from "../../src/core/model/score";
 
@@ -77,5 +77,26 @@ describe("keepManualFrets", () => {
     const result = keepManualFrets(notes, { e2: { string: 6, fret: 0 } }, { name: "5 cordas", strings: [45, 50, 55, 59, 64] });
 
     expect(result).toEqual({ edits: {}, pitches: {}, incompatible: ["e2"] });
+  });
+});
+
+describe("adaptPosition", () => {
+  it("mantém a posição que ainda soa a altura", () => {
+    expect(adaptPosition({ string: 2, fret: 5 }, 64, STD)).toEqual({ string: 2, fret: 5 });
+  });
+
+  it("ajusta a casa na mesma corda quando a altura muda", () => {
+    expect(adaptPosition({ string: 2, fret: 5 }, 76, STD)).toEqual({ string: 2, fret: 17 });
+    expect(adaptPosition({ string: 6, fret: 0 }, 40, DROP_D)).toEqual({ string: 6, fret: 2 });
+  });
+
+  it("considera o capo", () => {
+    expect(adaptPosition({ string: 2, fret: 5 }, 64, STD, 2)).toEqual({ string: 2, fret: 3 });
+  });
+
+  it("devolve null quando a altura não existe na corda", () => {
+    expect(adaptPosition({ string: 2, fret: 5 }, 52, STD)).toBeNull();
+    expect(adaptPosition({ string: 1, fret: 8 }, 84, STD)).toBeNull();
+    expect(adaptPosition({ string: 2, fret: 0 }, 59, STD, 5)).toBeNull();
   });
 });

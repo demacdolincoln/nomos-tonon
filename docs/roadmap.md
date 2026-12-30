@@ -100,8 +100,8 @@ Aceite:
 
 ## 2. Modelo de domínio, formatos e persistência
 
-- **2.1 `Score` e invariantes** — **Feito.** `Measure`, `Track`, `Tuning`, `Note`, `tempos`, `keyHint`, `sections`; PPQ 480; C4 = 60; `assertValidScore`.
-- **2.2 `ViewState` e estado separado** — **Feito.** `src/state/` existe (fundo, seleção, preferências); as quebras de linha passaram a ser por projeto (`Project.lineBreaksAfter`, ADR-010), a persistência dos stores foi verificada em 2.8 e `Annotation` foi criada em 2.3.
+- **2.1 `Score` e invariantes** — **Feito.** `Measure`, `Track`, `Tuning`, `Note`, `tempos`, `keyHint`, `sections`; PPQ 480; C4 = 60; `validateScore` (`src/core/model/validate.ts`) em código de produção, usado pelo `assertValidScore` dos testes e pela edição: `addNote`, `editNote` e `shiftOctave` recusam entrada inválida e o `Composer` só grava a edição que não introduz violação nova (recusa com aviso). Ao mudar a oitava de uma nota, a posição manual acompanha na mesma corda, se couber; apagar a nota remove a posição dela.
+- **2.2 `ViewState` e estado separado** — **Parcial.** `src/state/` existe (fundo, seleção, preferências); as quebras de linha passaram a ser por projeto (`Project.lineBreaksAfter`, ADR-010). Falta verificar a persistência dos stores de `src/state/` (ver 14.4) e criar `Annotation` (2.3).
 - **2.3 Cifras/anotações (`Annotation`)** — **Feito.** Tipo `Annotation` (`measure`, `tick`, `text`) adicionado a `Score`; exportação no MusicXML como `<direction><words>` acima da pauta; coberto por teste.
 - **2.4 Importação MIDI** — **Feito.** Formatos 0/1, PPQ, tempos, compassos, armadura, até duas vozes heurísticas, avisos e `ImportError` tipado (ADR-014).
 - **2.5 Quantização MIDI** — **Pendente.** Padrão 1/16 (120 ticks), decidido em P8.
@@ -265,6 +265,7 @@ Aceite:
 - Poucos testes de UI (só o histórico do `Composer`), sem galeria, sem teste de contraste dos tokens (11.5, 11.6, 12.3).
 - PWA/backup/offline completos ausentes (13.1–13.4).
 - `npm run check` não foi reexecutado na regularização (1.4).
+- “+ nota” cria a nota com `positionSource: "manual"` e sem corda/casa; `suggestFingering` pula notas manuais, então toda nota nova aparece como “fora do alcance” (×) sem posição. Corrigir em `addNote` (só marcar `manual` quando houver posição) ou em `suggest.ts`, com teste.
 
 ## 15. Depois desta fase (opcional, cada um com ADR)
 

@@ -1,4 +1,5 @@
 import type { Note } from "./score";
+import { isValidPitch, noteFieldProblems, noteKey } from "./validate";
 
 /** Identificador único para uma nova nota. */
 export function newNoteId(notes: readonly Note[]): string {
@@ -19,13 +20,16 @@ export interface NoteEdit {
   fret?: number;
 }
 
-/** Acrescenta uma nota (marcada como entrada manual) sem mutar o arranjo original. */
+/**
+ * Acrescenta uma nota (marcada como entrada manual) sem mutar o arranjo original.
+ * Devolve o mesmo array, sem mudança, quando a nota é inválida ou idêntica a uma existente.
+ */
 export function addNote(notes: readonly Note[], edit: NoteEdit): Note[] {
+  if (noteFieldProblems(edit).length > 0) return notes as Note[];
   const id = newNoteId(notes);
-  return [
-    ...notes,
-    { id, ...edit, positionSource: "manual" as const },
-  ];
+  const note: Note = { id, ...edit, positionSource: "manual" as const };
+  if (notes.some((n) => noteKey(n) === noteKey(note))) return notes as Note[];
+  return [...notes, note];
 }
 
 /** Remove a nota com o id informado, sem mutar o arranjo original. */
@@ -33,19 +37,38 @@ export function removeNote(notes: readonly Note[], id: string): Note[] {
   return notes.filter((n) => n.id !== id);
 }
 
-/** Edita campos de uma nota existente, sem mutar o arranjo original. */
+/**
+ * Edita campos de uma nota existente, sem mutar o arranjo original.
+ * Devolve o mesmo array, sem mudança, quando a edição deixaria a nota inválida ou idêntica a outra.
+ */
 export function editNote(
   notes: readonly Note[],
   id: string,
   patch: Partial<Omit<Note, "id">>,
 ): Note[] {
-  return notes.map((n) => (n.id === id ? { ...n, ...patch } : n));
+  const current = notes.find((n) => n.id === id);
+  if (!current) return notes as Note[];
+  const edited: Note = { ...current, ...patch };
+  if (noteFieldProblems(edited).length > 0) return notes as Note[];
+  if (notes.some((n) => n.id !== id && noteKey(n) === noteKey(edited))) return notes as Note[];
+  return notes.map((n) => (n.id === id ? edited : n));
 }
 
-/** Desloca a oitava (semitons) das notas cujos ids estão na lista. */
+/**
+ * Desloca a oitava (semitons) das notas cujos ids estão na lista. Nota que sairia da faixa MIDI
+ * ou ficaria idêntica a outra não muda; se nenhuma muda, devolve o mesmo array.
+ */
 export function shiftOctave(notes: readonly Note[], ids: readonly string[], semitones: number): Note[] {
   const idSet = new Set(ids);
-  return notes.map((n) => (idSet.has(n.id) ? { ...n, pitch: n.pitch + semitones } : n));
+  let result = notes as Note[];
+  for (const n of notes) {
+    if (!idSet.has(n.id)) continue;
+    const moved: Note = { ...n, pitch: n.pitch + semitones };
+    if (!isValidPitch(moved.pitch)) continue;
+    if (result.some((other) => other.id !== n.id && noteKey(other) === noteKey(moved))) continue;
+    result = result.map((o) => (o.id === n.id ? moved : o));
+  }
+  return result;
 }
 
 /** Acha uma nota que começa exatamente num tick dentro de um compasso. */

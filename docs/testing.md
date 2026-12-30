@@ -14,7 +14,7 @@ Fixtures são amostras somente leitura. Não são especificação nem podem ser 
 Para importadores:
 
 1. Importar não lança exceção ou retorna `ImportError` tipado.
-2. Resultado passa em `assertValidScore`.
+2. Resultado passa em `assertValidScore` (que usa `validateScore`, de `src/core/model/validate.ts`).
 3. Campos obrigatórios existem.
 4. Dados sujos produzem avisos.
 5. Valores exatos ficam em testes de regressão separados e rotulados.

@@ -19,6 +19,8 @@ import {
   bpmForPlaybackSpeed, MAX_PLAYBACK_BPM, MIN_PLAYBACK_BPM, playbackSpeedForBpm,
 } from "../../services/render/playback";
 import type { Note, Tuning } from "../../core/model/score";
+import { validateScore, type Violation } from "../../core/model/validate";
+import { adaptPosition } from "../../core/fingering/edits";
 import { MAX_FRET } from "../../core/fingering/suggest";
 import { keyHintToTonic, keySignature, scaleFromKeyHint } from "../../core/theory/harmony";
 import type { Mode } from "../../core/theory/theory";
@@ -250,22 +252,40 @@ export function Composer({ file, onLoad, saving, onNewBlank, initialTuning, init
     onLoad(next.present);
   };
 
-  /** Aplica uma transformação nas notas da trilha ativa. */
-  const applyNotes = (transform: (notes: Note[]) => Note[]) => {
+  /** Edição recusada: o texto vale só enquanto `file` for o arquivo em que a recusa aconteceu. */
+  const [editError, setEditError] = useState<{ text: string; file: Loaded } | null>(null);
+
+  /**
+   * Aplica uma transformação nas notas da trilha ativa. A edição só vale se a partitura continua
+   * válida: `transform` devolve o mesmo array quando recusa, e o que ela introduziria de violação
+   * dos invariantes (docs/domain-model.md) é recusado, com o texto `refusal` ou a violação.
+   * `adjustEdits` ajusta as posições manuais no mesmo passo do histórico.
+   */
+  const applyNotes = (
+    transform: (notes: Note[]) => Note[],
+    refusal: string,
+    adjustEdits?: (edits: Loaded["edits"], after: Note[]) => Loaded["edits"],
+  ) => {
     if (!file || !file.result.ok) return;
     const trackIdx = file.track ?? 0;
     const score = file.result.score;
+    const before = score.tracks[trackIdx]?.notes ?? [];
+    const after = transform(before);
+    if (after === before) { setEditError({ text: refusal, file }); return; }
     const newScore = {
       ...score,
-      tracks: score.tracks.map((t, i) =>
-        i === trackIdx ? { ...t, notes: transform(t.notes) } : t,
-      ),
+      tracks: score.tracks.map((t, i) => (i === trackIdx ? { ...t, notes: after } : t)),
     };
-    const next: Loaded = {
+    // uma partitura importada pode já trazer violações: só recusa o que a edição introduz
+    const violationKey = (v: Violation) => `${v.code}|${v.noteId ?? ""}`;
+    const known = new Set(validateScore(score).map(violationKey));
+    const introduced = validateScore(newScore).find((v) => !known.has(violationKey(v)));
+    if (introduced) { setEditError({ text: `Edição recusada: ${introduced.message}`, file }); return; }
+    commit({
       ...file,
+      edits: adjustEdits ? adjustEdits(file.edits, after) : file.edits,
       result: { ok: true, score: newScore, warnings: file.result.warnings },
-    };
-    commit(next);
+    });
   };
 
   /** Adiciona uma nota (semínima, voz 1, dó central) no início do compasso. */
@@ -273,26 +293,49 @@ export function Composer({ file, onLoad, saving, onNewBlank, initialTuning, init
     if (!file || !file.result.ok) return;
     const measure = file.result.score.measures[measureIndex];
     if (!measure) return;
-    applyNotes((notes) => addNote(notes, { start: measure.start, duration: 480, pitch: 60, voice: 1 }));
+    applyNotes(
+      (notes) => addNote(notes, { start: measure.start, duration: 480, pitch: 60, voice: 1 }),
+      "Já existe uma nota igual nesse ponto.",
+    );
   };
 
-  /** Remove a nota atualmente escolhida para edição. */
+  /** Remove a nota atualmente escolhida para edição, com a posição manual dela. */
   const removeCurrentNote = () => {
     if (!note || !file) return;
-    applyNotes((notes) => removeNote(notes, note));
+    applyNotes((notes) => removeNote(notes, note), "Não há nota para apagar.", (edits) => {
+      const rest = { ...edits };
+      delete rest[note];
+      return rest;
+    });
     setNote(null);
   };
 
-  /** Sobe ou desce a oitava da nota atualmente escolhida. */
+  /**
+   * Sobe ou desce a oitava da nota atualmente escolhida. A posição manual acompanha a nota na
+   * mesma corda, se a casa couber no braço; senão a nota volta a ser sugerida pelo custo.
+   */
   const shiftCurrentOctave = (semitones: number) => {
-    if (!note) return;
-    applyNotes((notes) => shiftOctave(notes, [note], semitones));
+    if (!note || !file) return;
+    applyNotes(
+      (notes) => shiftOctave(notes, [note], semitones),
+      "A nota sairia da faixa de alturas MIDI (0 a 127).",
+      (edits, after) => {
+        const spot = edits[note];
+        const moved = after.find((n) => n.id === note);
+        if (!spot || !moved) return edits;
+        const adapted = adaptPosition(spot, moved.pitch + OCTAVES[file.octave], file.tuning, file.capo);
+        const next = { ...edits };
+        if (adapted) next[note] = adapted;
+        else delete next[note];
+        return next;
+      },
+    );
   };
 
   /** Muda a duração da nota atualmente escolhida. */
   const setCurrentDuration = (duration: number) => {
     if (!note) return;
-    applyNotes((notes) => editNote(notes, note, { duration }));
+    applyNotes((notes) => editNote(notes, note, { duration }), "Não foi possível alterar a duração dessa nota.");
   };
 
   const selectionLabel = () => selected.length ? `Seleção: compassos ${[...selected].sort((a, b) => a - b).map((i) => i + 1).join(", ")}. ` : "";
@@ -508,6 +551,7 @@ export function Composer({ file, onLoad, saving, onNewBlank, initialTuning, init
           />
           {notice && notice.file === file && <p role="status" className={css.warn}>⚠ {notice.text}</p>}
           {missing > 0 && <p role="alert" className={css.warn}>⚠ {missing} notas fora do alcance (marcadas com ×).</p>}
+          {editError && editError.file === file && <p role="alert" className={css.warn}>⚠ {editError.text}</p>}
           {file && selected.length === 1 && !note && (
             <button type="button" onClick={() => addNoteToMeasure(selected[0]!)} aria-label="adicionar nota no compasso">+ nota</button>
           )}

@@ -75,3 +75,68 @@ it("acha a nota em um tick dentro de um compasso", () => {
   expect(findNoteAt(base, 0, 4 * PPQ, 960)).toBeUndefined();
   expect(findNoteAt(base, 480, 4 * PPQ, 0)?.id).toBe("b");
 });
+
+// ----- invariantes (item 3): operações recusam entrada inválida e devolvem o mesmo array -----
+
+it("recusa a nota idêntica à que já existe na mesma voz, ponto e altura", () => {
+  const next = addNote(base, { start: 0, duration: 480, pitch: 60, voice: 1 });
+  expect(next).toBe(base);
+});
+
+it("aceita a mesma altura em outra voz, em outro ponto ou com outra duração", () => {
+  expect(addNote(base, { start: 0, duration: 480, pitch: 60, voice: 2 })).toHaveLength(4);
+  expect(addNote(base, { start: 960, duration: 480, pitch: 60, voice: 1 })).toHaveLength(4);
+  expect(addNote(base, { start: 0, duration: 240, pitch: 60, voice: 1 })).toHaveLength(4);
+});
+
+it.each([
+  ["altura acima de 127", { start: 0, duration: 480, pitch: 128, voice: 1 as const }],
+  ["altura abaixo de 0", { start: 0, duration: 480, pitch: -1, voice: 1 as const }],
+  ["altura fracionária", { start: 0, duration: 480, pitch: 60.5, voice: 1 as const }],
+  ["duração zero", { start: 960, duration: 0, pitch: 61, voice: 1 as const }],
+  ["início negativo", { start: -1, duration: 480, pitch: 61, voice: 1 as const }],
+])("addNote recusa %s", (_label, edit) => {
+  expect(addNote(base, edit)).toBe(base);
+});
+
+it("shiftOctave não leva a nota para fora da faixa MIDI e devolve o mesmo array quando nada muda", () => {
+  const high: Note[] = [{ id: "h", start: 0, duration: 480, pitch: 120, voice: 1 }];
+  const low: Note[] = [{ id: "l", start: 0, duration: 480, pitch: 5, voice: 1 }];
+  expect(shiftOctave(high, ["h"], 12)).toBe(high);
+  expect(shiftOctave(low, ["l"], -12)).toBe(low);
+  expect(shiftOctave(high, ["h"], -12)[0]!.pitch).toBe(108);
+});
+
+it("shiftOctave altera só as notas que continuam na faixa", () => {
+  const notes: Note[] = [
+    { id: "a", start: 0, duration: 480, pitch: 120, voice: 1 },
+    { id: "b", start: 480, duration: 480, pitch: 60, voice: 1 },
+  ];
+  const next = shiftOctave(notes, ["a", "b"], 12);
+  expect(next.map((n) => n.pitch)).toEqual([120, 72]);
+});
+
+it("shiftOctave não faz nada com uma lista de ids que não existem", () => {
+  expect(shiftOctave(base, ["nenhum"], 12)).toBe(base);
+});
+
+it.each([
+  ["altura acima de 127", { pitch: 128 }],
+  ["altura fracionária", { pitch: 60.5 }],
+  ["duração zero", { duration: 0 }],
+  ["duração negativa", { duration: -480 }],
+  ["duração fracionária", { duration: 100.5 }],
+  ["início negativo", { start: -480 }],
+])("editNote recusa %s", (_label, patch) => {
+  expect(editNote(base, "a", patch)).toBe(base);
+});
+
+it("editNote aceita uma edição válida", () => {
+  expect(editNote(base, "a", { duration: 240 })[0]!.duration).toBe(240);
+});
+
+it("editNote recusa a edição que deixaria a nota idêntica a outra", () => {
+  // b (voz 1, tick 480, pitch 62) passaria a ser idêntica a uma nota existente
+  const twins: Note[] = [...base, { id: "d", start: 480, duration: 240, pitch: 99, voice: 1 }];
+  expect(editNote(twins, "d", { pitch: 62 })).toBe(twins);
+});
