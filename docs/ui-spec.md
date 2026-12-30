@@ -102,10 +102,12 @@ Três colunas (170 px, flexível, 170 px) e, abaixo, uma faixa com o braço sinc
 8. **Quebra de linha:** marcador `↵` no fim do compasso. Só exibição; não é exportada.
 9. **Seleção:** clique seleciona um compasso (clicar de novo limpa); `Shift+clique` alterna elementos individuais na seleção — nota, batida/pausa ou compasso inteiro — destacados separadamente; `Esc` limpa. A seleção usa `selection-bg` e `selection-border`, só na linha clicada da pauta/tablatura.
 10. **Reprodução:** durante a execução, o compasso ativo recebe `playing-bg` e `playing-border` (borda superior mais espessa), distintos da seleção, só na linha da pauta; cada nota ativa — cabeça na pauta e número na tablatura — ganha um anel ao redor. O destaque some ao pausar ou parar; não há linha vertical de progresso.
+11. **Voltar às sugestões:** ação explícita do usuário sobre a tablatura (botão ou item de menu de contexto), nunca automática. Limpa todas as posições manuais e deixa o algoritmo sugerir tudo de novo, com desfazer. Trocar afinação/capo não oferece “manter casas”.
+12. **Nota fora da tablatura:** quando afinação/capo tornam a nota inalcançável, ela continua na pauta e fica sem posição na tablatura. A cabeça da nota na pauta recebe **anel em volta + cor de alerta** (`warn`), e a interface mostra aviso textual. A nota **não soa no playback**; o MusicXML continua exportando a nota na pauta para o MuseScore lidar com ela.
 
 ### 5.3 Coluna direita (nota e compasso)
 Fica ativa quando há seleção; sem ela, aparece esmaecida.
-1. **Nota selecionada:** nome, corda e casa; aviso "fora da escala" com a explicação ("o tom usa Fá♯").
+1. **Nota selecionada:** nome, corda e casa; aviso "fora da escala" com a explicação ("o tom usa Fá♯"); se não houver posição possível na tablatura, aviso "fora da tablatura".
 2. **Alternativas de digitação:** `ChordDiagram` de nota única (para uma nota) e de acorde completo (para um acorde), cada um com ícones efetivar e descartar. Atalhos: `Enter` e `Esc`.
 3. **Acorde do compasso:** alternativas de forma.
 4. **Dificuldade** do compasso (span, saltos).
@@ -145,4 +147,4 @@ Região de casas realçada, com numeração, sincronizada com a seleção.
 
 **Teoria (M7):** trocar tom pelo círculo e pelo campo de texto; trocar modo; alternar quintas/tonal/acordes e ver os estados; selecionar acorde (círculo, campo, braço e formas mudam juntos); ver as duas colunas de dominantes e empréstimo sem clicar; trocar afinação e ver formas e braço mudarem; cada sistema do braço com suas posições; visão de celular; os dois temas.
 
-**Composição (M11):** os cinco estados do círculo; dicas de tom e acorde; selecionar um e vários compassos; tocar seleção e tocar só uma voz; oitava, quebra de linha e rótulo (colchete e cor); os três fundos da partitura e o padrão por tema; nota fora da escala distinguível sem cor; compasso em execução e notas ativas com destaque próprio, sem linha vertical.
+**Composição (M11):** os cinco estados do círculo; dicas de tom e acorde; selecionar um e vários compassos; tocar seleção e tocar só uma voz; oitava, quebra de linha e rótulo (colchete e cor); os três fundos da partitura e o padrão por tema; nota fora da escala distinguível sem cor; compasso em execução e notas ativas com destaque próprio, sem linha vertical; trocar afinação/capo preserva alturas, adapta posições e sinaliza nota fora da tablatura (anel + cor, silêncio no playback); “voltar às sugestões” limpa as posições manuais com desfazer.

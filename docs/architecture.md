@@ -56,7 +56,7 @@ Sem dependência para áudio (Web Audio API do navegador, ADR-009) nem para o pr
 - `SelectionStore`: seleção, prévias e estado efêmero.
 - Preferências globais: tema, esquema de cores, modo e opções do braço.
 
-Mudança de afinação ou oitava mantém as alturas: posições manuais válidas permanecem, posições manuais incompatíveis são recalculadas pelo custo com aviso e opção de desfazer (nunca em silêncio). "Manter casas" e "voltar às sugestões" são operações explícitas separadas.
+Mudança de afinação ou capo mantém as alturas. Posição manual adapta-se na mesma corda quando possível; se não couber, a sugestão escolhe a nova posição; nota inalcançável fica sem posição (fora da tablatura), com sinalização, sem tocar no playback e ainda exportada no MusicXML. A oitava global muda a altura e recalcula a posição contra o braço real. "Voltar às sugestões" é ação explícita do usuário sobre a tablatura, com desfazer; "manter casas" não existe.
 
 ## Estado atual (dívida registrada)
 

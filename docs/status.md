@@ -1,10 +1,18 @@
 # Status
 
 **Fase ativa:** Fase 1 — Regularização documental e correções de regra (`docs/roadmap.md`)
-**Última atualização:** 2026-12-28
+**Última atualização:** 2026-12-30
 
 ## Feito
 
+- **Decisão P10 registrada na documentação (2026-12-30):** troca de afinação/capo preserva
+  alturas; posição manual adapta a casa na mesma corda, senão a sugestão escolhe corda/casa;
+  nota inalcançável fica na partitura fora da tablatura (anel + cor na cabeça, aviso, silêncio
+  no playback, exportada no MusicXML para o MuseScore lidar); oitava global recalcula contra o
+  braço real; “manter casas” sai de cena; “voltar às sugestões” é ação explícita do usuário
+  sobre a tablatura, com desfazer. Atualizados `domain-model.md`, `architecture.md`,
+  `fingering.md`, `ui-spec.md`, `design-system.md` e `roadmap.md` (5.3, P10, 7.6/7.10/7.14
+  corrigidos para o estado real). Implementação de 5.3/P10 permanece pendente.
 - **Regularização documental:** documentos originais completos restaurados em `docs/`
   (`design-system.md`, `implementation-plan.md`, `templates.md`, `theory.md`, `ui-spec.md`,
   `vibecoding.md`) e `AGENTS.md`; `README.md` atualizado; vista `acordes` do círculo
@@ -80,7 +88,8 @@
   testes em `tests/core/retune.test.ts`) preserva as alturas: mantém a posição que ainda soa a
   nota, ajusta a casa na mesma corda quando afinação, capo ou oitava a deslocam e só recalcula
   pelo custo o que não cabe, com um aviso (`role="status"`) com a quantidade, válido só para o
-  arquivo que o gerou. Teste de interface em `tests/ui/composerTuning.test.tsx`.
+  arquivo que o gerou. Teste de interface em `tests/ui/composerTuning.test.tsx`. P10 decidida
+  em 2026-12-30 (ver roadmap §14.2): falta implementar a regra completa e “voltar às sugestões”.
 - **Item 7.7 — Rótulos de seção (Fase 2 / M10):** exportação como marcas de ensaio
   (`<rehearsal>`) no MusicXML (P1) em `src/core/formats/musicxml.ts`, com teste; edição com
   tecla `R` (abre campo de texto no compasso selecionado; Enter salva, Esc cancela) em
@@ -123,11 +132,11 @@
   Teoria.
 - **M10 (parcial):** correção manual de corda/casa por nota, projeto salvo no navegador
   (interruptor desligado por padrão, IndexedDB nativo — ADR-015), escolha de faixa,
-  adicionar/remover baixos (voz 2). Itens 7.6, 7.9 e 7.10 concluídos; 6.3 (sobreposição) e 7.8
-  (quebras de linha por projeto, só visualização, `Ctrl+Enter`) corrigidos em 2026-12-26 e
-  aguardando conferência no navegador; **7.7 (rótulos de seção: exportação como marcas de
-  ensaio no MusicXML + edição com `R`) concluído**; faltam o botão de quebra na
-  faixa de seleção e 7.14 (tela de ajuda).
+  adicionar/remover baixos (voz 2). 7.9 concluído; 7.6, 7.7 e 7.8 parciais (7.6: falta entrada
+  pela pauta/tablatura, voz/altura e posição da nota nova; 7.7: falta faixa de estrutura,
+  botão na faixa de seleção e rótulo de trecho clicável; 7.8: falta botão na faixa de
+  seleção); 7.10 parcial (modos gregos se perdem no `keyHint`); 7.14 concluído (registro único
+  e `HelpDialog`; teste de UI da ajuda fica em 12.3). 6.3 e 7.8 aguardam conferência visual.
 - **Fontes (11.2):** só Iosevka 400/500 (subconjuntos woff2 + licença OFL) em `public/fonts`;
   `tokens.css` com a caixa correta e base do Pages aplicada pelo Vite; `@font-face` de Bravura
   removido (o alphaTab a carrega); `npm run build` sem avisos de fonte; teste em
@@ -228,16 +237,15 @@
 
 ## Próximo passo exato
 
-1. (feito) Invariante de afinação/oitava (item 5.3): `change()` usa `retuneEdits`, mantém as
-   posições manuais válidas e avisa as recalculadas. Falta decidir a interface das operações
-   explícitas “manter casas” e “voltar às sugestões” (P10).
-2. Corrigir cores/fundo do alphaTab conforme tema e escolha manual (item 6.4) (a das fontes Iosevka, item 11.2,
-   já foi fechada).
-3. Seguir a Fase 2: edição de rótulos (7.7), edição de quebras de linha (7.8) e tela de
-   atalhos/ajuda (7.14). O item 2.2 (ViewState) está concluído; a seleção na pauta (6.2),
-   a aposentadoria da tablatura própria (6.7), o motor de áudio do alphaTab, a sobreposição
-   de rótulos/quebras/notas fora da escala (6.3), a nova composição (7.10), a entrada de
-   notas (7.6) e o desfazer/refazer (7.9) já estão feitos.
+1. Implementar 5.3/P10: troca de afinação/capo/oitava (mesma corda → sugestão → nota fora da
+   tablatura com anel + cor, sem playback e exportada no MusicXML), remover `keepManualFrets`
+   e criar a ação explícita “voltar às sugestões” sobre a tablatura, com testes primeiro.
+2. Corrigir cores/fundo do alphaTab conforme tema e escolha manual (item 6.4); validar o
+   carregamento das fontes Iosevka no build/site publicado (11.2).
+3. Fechar a Fase 2 na ordem: 7.6 (entrada completa de notas), 7.10 (modos gregos), 7.7/7.8
+   (faixa de seleção, rótulos e quebras), testes de UI e revisão visual.
+4. Fechar a Fase 3: validar 2.8, 5.4, 7.11–7.13 e 9.2, rodar o checklist manual da seção 5 do
+   `ui-spec` e registrar em `status.md`.
 
 ## Decisões recentes
 
@@ -246,7 +254,10 @@
 - Interação e áudio da Composição migraram para o alphaTab; tablatura própria aposentada (ADR-008).
 - Vista `acordes` do círculo mantida e oficializada na `ui-spec` (decisão 4a).
 - IndexedDB nativo (ADR-015), um projeto + backup JSON (decisão 5a).
-- P1–P9 fechadas; ver tabela em `docs/roadmap.md` §14.2.
+- P1–P10 fechadas; ver tabela em `docs/roadmap.md` §14.2. P10: troca de afinação/capo
+  preserva alturas, adapta a mesma corda e recorre à sugestão; nota inalcançável fica fora da
+  tablatura (anel + cor, silêncio, MusicXML); “manter casas” sai; “voltar às sugestões” é ação
+  explícita na tablatura.
 - Item 7.10 (nova composição em branco 4/4, 8 compassos, 90 BPM; “levar tom, modo e escala para a composição”) implementado no `m10/nova-composicao`.
 
 ## Verificações manuais
