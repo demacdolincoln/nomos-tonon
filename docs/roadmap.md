@@ -26,7 +26,7 @@ Aceite:
 - [ ] ADRs 001–015 indexados; propostas pendentes identificadas; desvios reais registrados.
 - [ ] `npm run check` passa no estado atual (item 1.4).
 - [x] Troca de afinação/capo/oitava preserva alturas, adapta posição manual na mesma corda e recorre à sugestão quando não cabe; nota sem posição possível fica fora da tablatura, sinalizada com anel + cor, sem soar no playback e exportada no MusicXML; “voltar às sugestões” é ação explícita sobre a tablatura, com desfazer (item 5.3, P10).
-- [ ] Cores e fundo do alphaTab seguem tema e escolha manual (item 6.4).
+- [x] Cores e fundo do alphaTab seguem tema e escolha manual (item 6.4).
 - [ ] Fontes Iosevka 400/500 carregam no build e no caminho do GitHub Pages; `@font-face` morto de Bravura removido (item 11.2).
 
 ### Fase 2 — Fechar M9/M10 com foco em autoria
@@ -145,7 +145,7 @@ Aceite:
 - **6.1 Integração alphaTab** — **Feito.** ADR-008, plugin Vite, Bravura e soundfont offline no build; o alphaTab desenha pauta + tablatura a partir do MusicXML exportado e toca a peça pelo próprio sintetizador (`PlayerMode.EnabledSynthesizer`).
 - **6.2 Destaque de seleção na pauta** — **Feito.** Compassos e elementos individuais (nota, batida/pausa e compasso) selecionados — inclusive não contíguos — destacados na pauta e na tablatura por sobreposição alinhada ao `boundsLookup` do alphaTab, com tokens próprios `selection-bg`/`selection-border` (azul mais forte que `accent-bg`); nota escolhida com contorno tracejado.
 - **6.3 Camada de sobreposição** — **Feito.** Rótulos (colchete, cor derivada do texto), quebras de linha (ícone, nunca exportadas) e notas fora da escala (contorno tracejado + bequadro/acidente) alinhados à pauta alphaTab. A sobreposição é irmã do elemento do alphaTab (o `destroy()` dele apaga o conteúdo do elemento). Correção de 2026-12-26; conferência visual no navegador pendente.
-- **6.4 Tema × fundo × cores do alphaTab** — **Pendente.** Cores de voz já vêm dos tokens por fundo (`voice-1/2`). Ainda falta `dark` seguir o tema manual (hoje só `prefers-color-scheme`) e as cores recarregarem ao trocar o tema, não só o fundo; garantir padrão claro no tema claro e papel no escuro.
+- **6.4 Tema × fundo × cores do alphaTab** — **Feito.** `ScoreView` resolve o tema efetivo pela raiz (`data-theme`) com `prefers-color-scheme` como fallback e observa mudanças no atributo (`src/services/render/theme.ts`, com testes). O fundo padrão é claro no tema claro e papel no escuro; a escolha manual de fundo prevalece. Trocar o tema manual recalcula as cores do alphaTab e recarrega a paleta mesmo com fundo manual fixo. Cores de voz e de alerta seguem os tokens do cartão por fundo (`voice-1/2`, `warn`). Verificado no navegador nos temas sistema/claro/escuro e nos três fundos (claro, papel, escuro), inclusive com escolha manual persistindo ao trocar o tema.
 - **6.5 Verificação ampliada** — **Pendente.** Firefox/Safari, celular, três fundos nos dois temas; registrar estratégia de teste.
 - **6.6 Quiálteras e figuras** — **Pendente.** Hoje não tratadas (grade de fusa); decidir escopo.
 - **6.7 Migrar interação para alphaTab e aposentar tablatura própria** — **Feito.** Tablatura ASCII e `Rhythm.tsx` removidos; seleção de compassos, clique em nota para corda/casa, painel de baixos e reprodução (play/pausar, andamento, trecho selecionado) passam pelo alphaTab. Recursos novos de autoria/sobreposição seguem em 6.3 e 7.6–7.9.

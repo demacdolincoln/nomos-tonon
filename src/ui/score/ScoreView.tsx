@@ -6,6 +6,7 @@ import { OptionGroup } from "../shared/OptionGroup";
 import type { SectionLabel } from "../../core/model/score";
 import type { PlaybackVoice } from "../../services/render/playback";
 import { alphaTabBreakIndexes } from "../../services/render/lineBreaks";
+import { resolveScoreBackground, resolveTheme, type ScoreBackground, type Theme } from "../../services/render/theme";
 import css from "../app.module.css";
 
 type Background = "claro" | "papel" | "escuro";
@@ -85,16 +86,32 @@ export const ScoreView = forwardRef<ScoreActions, Props>(function ScoreView(
 
   // Substitui o localStorage: usa o store de viewState em IndexedDB
   const { value: viewStateData, set: setViewState } = useStore("viewState");
-  const storedInternal = (viewStateData as { scoreBackground?: "light" | "paper" | "dark" } | undefined)?.scoreBackground ?? null;
-  const manual: Background | null = storedInternal ? FROM_ATTR[storedInternal] : null;
-  const [dark, setDark] = useState(() => window.matchMedia("(prefers-color-scheme: dark)").matches);
-  // padrão por tema: claro no tema claro, papel no tema escuro (ui-spec 5.1.4)
-  // quando manual for nulo, o background segue o tema (ou prefere-color-scheme como fallback)
-  const background = manual ?? (dark ? "papel" : "claro");
+  const storedInternal = (viewStateData as { scoreBackground?: unknown } | undefined)?.scoreBackground;
+  const manual: ScoreBackground | null =
+    storedInternal === "light" || storedInternal === "paper" || storedInternal === "dark" ? storedInternal : null;
+  const [rootTheme, setRootTheme] = useState<string | null>(() => document.documentElement.getAttribute("data-theme"));
+  const [prefersDark, setPrefersDark] = useState(() =>
+    typeof window.matchMedia === "function" && window.matchMedia("(prefers-color-scheme: dark)").matches);
+  const theme: Theme = resolveTheme(rootTheme, prefersDark);
+  // padrão por tema: claro no tema claro, papel no tema escuro (ui-spec 5.2.4)
+  // quando manual for nulo, o fundo segue o tema efetivo (manual na raiz ou sistema)
+  const backgroundAttr = resolveScoreBackground(manual, theme);
+  const background = FROM_ATTR[backgroundAttr];
 
   useEffect(() => {
+    const root = document.documentElement;
+    const onChange = () => setRootTheme(root.getAttribute("data-theme"));
+    onChange();
+    const observer = new MutationObserver(onChange);
+    observer.observe(root, { attributes: true, attributeFilter: ["data-theme"] });
+    return () => observer.disconnect();
+  }, []);
+
+  useEffect(() => {
+    if (typeof window.matchMedia !== "function") return;
     const media = window.matchMedia("(prefers-color-scheme: dark)");
-    const onChange = () => setDark(media.matches);
+    const onChange = () => setPrefersDark(media.matches);
+    onChange();
     media.addEventListener("change", onChange);
     return () => media.removeEventListener("change", onChange);
   }, []);
@@ -128,15 +145,15 @@ export const ScoreView = forwardRef<ScoreActions, Props>(function ScoreView(
     setVoice: (next: PlaybackVoice) => rendererRef.current?.setVoice(next),
   }), []);
 
-  // Aplica as cores do tema ao alphaTab. Só depende do fundo: renderVersion é
-  // usado apenas para recalcular retângulos (abaixo), para evitar
-  // loop infinito (colors() → api.render() → onRender → setRenderVersion).
+  // Aplica as cores do tema/fundo ao alphaTab. Depende do fundo e do tema
+  // efetivo; renderVersion é usado apenas para recalcular retângulos (abaixo),
+  // para evitar loop infinito (colors() → api.render() → onRender → setRenderVersion).
   useEffect(() => {
     const card = containerRef.current?.closest(`.${css.card}`) as HTMLElement | null;
     if (!card || !rendererRef.current) return;
-    card.dataset.scoreBg = ATTR[background];
+    card.dataset.scoreBg = backgroundAttr;
     rendererRef.current.colors(themeVars(card));
-  }, [background]);
+  }, [backgroundAttr, theme]);
 
   useEffect(() => {
     rendererRef.current?.setSpeed(speed);
@@ -205,10 +222,10 @@ export const ScoreView = forwardRef<ScoreActions, Props>(function ScoreView(
     rendererRef.current?.loadMusicXml(xml, alphaTabBreakIndexes(latest.current.lineBreaksAfter, measureCountRef.current));
     const card = containerRef.current?.closest(`.${css.card}`) as HTMLElement | null;
     if (card && rendererRef.current) {
-      card.dataset.scoreBg = ATTR[background];
+      card.dataset.scoreBg = backgroundAttr;
       rendererRef.current.colors(themeVars(card));
     }
-  }, [xml, background]);
+  }, [xml, backgroundAttr]);
 
   const choose = (value: Background) => {
     // Persiste o fundo no store de visualização (as quebras de linha são do projeto)
@@ -217,7 +234,7 @@ export const ScoreView = forwardRef<ScoreActions, Props>(function ScoreView(
   };
 
   return (
-    <section className={css.card} data-score-bg={ATTR[background]}>
+    <section className={css.card} data-score-bg={backgroundAttr}>
       <OptionGroup label="fundo" options={["claro", "papel", "escuro"]} value={background} onChange={choose} />
       <div className={css.score}>
         <div className={css.scoreStage}>
