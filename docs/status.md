@@ -50,6 +50,17 @@
   `tests/core/history.test.ts`) e um arquivo de fora o reinicia por identidade. Afinação,
   oitava global, faixa, rótulos e baixos passam pelo histórico; quebras de linha continuam fora
   (ADR-010). Teste permanente de ligação em `tests/ui/composerHistory.test.tsx` (item 12.3).
+- **Item 2.1 / Fase 2 — Invariantes na edição:** o validador existia só em `tests/helpers` e nada o chamava
+  na edição. Agora `validateScore` (`src/core/model/validate.ts`) cobre faixa MIDI, duração e início inteiros,
+  voz, ids únicos, compassos, nota dentro da partitura, nota idêntica e corda/casa coerentes com
+  afinação e capo. `addNote`, `editNote` e `shiftOctave` recusam entrada inválida (devolvem o
+  mesmo array) e o `Composer` (`applyNotes`) só grava a edição que não introduz violação nova, com
+  aviso (`role="alert"`). Antes, `Ctrl+↑` repetido chegava à altura 132 e “+ nota” duas vezes empilhava
+  notas iguais; mudar a oitava de uma nota deixava corda/casa velhas (agora a posição manual
+  acompanha na mesma corda, se couber). Testes: `tests/core/validate.test.ts`,
+  `tests/core/editInvariants.test.ts` (sequências aleatórias com semente), `tests/core/edits.test.ts`,
+  `tests/core/fingeringEdits.test.ts` e `tests/ui/composerInvariants.test.tsx`. Achado fora do
+  escopo: “+ nota” não recebe posição (ver dívidas do roadmap, 14.4).
 - **Itens 12.2 e 12.3 — Testes de interface:** ADR-012 aceito. `jsdom` 31.0.1,
   `@testing-library/react` 16.3.3 e `@testing-library/dom` 10.4.2 em `devDependencies` (versões
   exatas). Primeiro arquivo: `tests/ui/composerHistory.test.tsx`, com o `ScoreView` simulado.

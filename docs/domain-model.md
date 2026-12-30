@@ -69,6 +69,8 @@ interface ViewState {
 - `Note.pitch` é a altura que soa.
 - Uma nota pode atravessar compassos; a ligadura é derivada na escrita.
 
+**Como são verificados.** `validateScore` (`src/core/model/validate.ts`) devolve a lista de violações; verifica ainda: altura MIDI inteira de 0 a 127, duração inteira positiva e início inteiro não negativo, voz 1 ou 2, ids únicos, compassos contíguos, nota dentro da partitura e nenhuma nota idêntica a outra (mesma voz, ponto, altura, duração e posição). `addNote`, `editNote` e `shiftOctave` recusam a entrada inválida devolvendo o mesmo array, e a interface só grava a edição que não introduz violação nova.
+
 ## Afinação
 
 Trocar a afinação/oitava mantém as alturas. Posições manuais válidas permanecem; posições manuais incompatíveis são recalculadas pelo custo, com aviso e opção de desfazer — nunca em silêncio. A ação explícita "manter casas" continua disponível como operação separada, e "voltar às sugestões" recalcula todas as posições.

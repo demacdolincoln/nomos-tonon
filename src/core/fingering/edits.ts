@@ -11,6 +11,18 @@ export function positionPitch(position: Position, tuning: Tuning, capo = 0): num
   return open + capo + position.fret;
 }
 
+/**
+ * Leva uma posição manual para uma nota de outra altura: a própria posição se ainda soa a nota;
+ * senão a casa que a soa na mesma corda; senão `null` (a nota volta a ser sugerida pelo custo).
+ */
+export function adaptPosition(position: Position, pitch: number, tuning: Tuning, capo = 0): Position | null {
+  if (positionPitch(position, tuning, capo) === pitch) return position;
+  const open = tuning.strings[tuning.strings.length - position.string];
+  if (open === undefined) return null;
+  const candidate = { string: position.string, fret: pitch - open - capo };
+  return positionPitch(candidate, tuning, capo) === pitch ? candidate : null;
+}
+
 type Kept = { id: string; position: Position; note: Note };
 
 function validPositions(
