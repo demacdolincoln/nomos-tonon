@@ -1,6 +1,6 @@
 # Status
 
-**Fase ativa:** Fase 1 — Regularização documental e correções de regra (`docs/roadmap.md`)
+**Fase ativa:** Fase 2 — Fechar M9/M10 com foco em autoria (`docs/roadmap.md`)
 **Última atualização:** 2026-12-30
 
 ## Feito
@@ -38,8 +38,12 @@
   sistema → papel), claro (→ claro) e escuro (→ papel) sem fundo manual; com fundo manual
   “escuro”, trocar o tema altera a página e mantém o fundo escuro no cartão; os três fundos
   (claro, papel, escuro) aplicam os tokens corretos e preservam a partitura.
+- **11.2 — verificação das fontes Iosevka (2026-12-30):** build de produção servido sob
+  `/nomos-tonon/` e aberto no Chromium; os dois woff2 locais retornam 200, `document.fonts`
+  carrega Iosevka 400 e 500 e a interface computa `Iosevka` como fonte, sem requisição de
+  fonte externa. Fase 1 concluída.
 - **Verificação atual (2026-12-30):** `npm run check` passa (46 arquivos, 276 testes; `tsc`,
-  ESLint e Vitest) no branch `feat/6.4-tema-fundo-alphatab`.
+  ESLint e Vitest) no branch `feat/11.2-verificacao-fontes-iosevka`.
 - **Regularização documental:** documentos originais completos restaurados em `docs/`
   (`design-system.md`, `implementation-plan.md`, `templates.md`, `theory.md`, `ui-spec.md`,
   `vibecoding.md`) e `AGENTS.md`; `README.md` atualizado; vista `acordes` do círculo
@@ -168,8 +172,11 @@
 - **Fontes (11.2):** só Iosevka 400/500 (subconjuntos woff2 + licença OFL) em `public/fonts`;
   `tokens.css` com a caixa correta e base do Pages aplicada pelo Vite; `@font-face` de Bravura
   removido (o alphaTab a carrega); `npm run build` sem avisos de fonte; teste em
-  `tests/build/fonts.test.ts`. Falta conferir no navegador (site publicado) e S2 offline (M13).
-  Os subconjuntos não incluem `↵` (U+21B5); a quebra de linha usa ícone SVG.
+  `tests/build/fonts.test.ts`. Verificação de 2026-12-30 no Chromium com o build servido sob
+  `/nomos-tonon/` (caminho do GitHub Pages): os dois woff2 retornam 200,
+  `document.fonts` carrega Iosevka 400 e 500 e a interface computa `Iosevka` como fonte, sem
+  requisição de fonte externa. S2 offline (M13) segue pendente. Os subconjuntos não incluem
+  `↵` (U+21B5); a quebra de linha usa ícone SVG.
 - **Item 2.2 (ViewState e estado separado):** `ViewState` com `lineBreaksAfter` e
   `scoreBackground` criado em `src/state/`; seleção, tema, fundo e afinação movidos de
   `localStorage` para stores IndexedDB em `src/state/`; `localStorage` removido de estado
@@ -266,11 +273,9 @@
 
 ## Próximo passo exato
 
-1. Validar o carregamento das fontes Iosevka no build/site publicado (item 11.2) e fechar a
-   Fase 1.
-2. Fechar a Fase 2 na ordem: 7.6 (entrada completa de notas), 7.10 (modos gregos), 7.7/7.8
+1. Fechar a Fase 2 na ordem: 7.6 (entrada completa de notas), 7.10 (modos gregos), 7.7/7.8
    (faixa de seleção, rótulos e quebras), testes de UI e revisão visual.
-3. Fechar a Fase 3: validar 2.8, 5.4, 7.11–7.13 e 9.2, rodar o checklist manual da seção 5 do
+2. Fechar a Fase 3: validar 2.8, 5.4, 7.11–7.13 e 9.2, rodar o checklist manual da seção 5 do
    `ui-spec` e registrar em `status.md`.
 
 ## Decisões recentes

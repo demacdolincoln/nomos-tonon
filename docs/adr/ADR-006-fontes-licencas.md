@@ -2,7 +2,7 @@
 
 Status: aceita (verificação S2 pendente)
 Data: 2026-12-24
-Atualizada: 2026-12-25 (item 11.2)
+Atualizada: 2026-12-30 (verificação do item 11.2)
 
 ## Contexto
 
@@ -32,4 +32,4 @@ Opção 1. Empacotar apenas Iosevka regular (400) e medium (500) em woff2, com l
 
 ## Verificação
 
-Feito: `npm run build` sem avisos de fonte; CSS gerado com `url(/nomos-tonon/fonts/iosevka-regular.woff2)` e `...medium...`; `dist/fonts/` com apenas os dois woff2 e a licença; teste automatizado. Pendente: inspeção no navegador (Iosevka carregada no site publicado) e S2 offline.
+Feito: `npm run build` sem avisos de fonte; CSS gerado com `url(/nomos-tonon/fonts/iosevka-regular.woff2)` e `...medium...`; `dist/fonts/` com apenas os dois woff2 e a licença; teste automatizado. 2026-12-30: build servido sob `/nomos-tonon/` e aberto no Chromium; os dois woff2 locais retornam 200, `document.fonts` carrega Iosevka 400 e 500 e a interface computa `Iosevka` como fonte, sem requisição de fonte externa. Pendente: S2 offline (M13).
