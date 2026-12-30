@@ -27,8 +27,19 @@
   (`tests/core/musicxml.test.ts`, `tests/core/outOfTab.test.ts`). Verificação visual no
   Chromium (projeto salvo com 3 notas fora da tablatura): anéis e cor de alerta na pauta,
   aviso de 3 notas, ausência na tablatura e sons não conferidos por escuta.
-- **Verificação atual (2026-12-30):** `npm run check` passa (44 arquivos, 269 testes; `tsc`,
-  ESLint e Vitest) no branch `feat/5.3-p10-nota-fora-tablatura`.
+- **6.4 — Tema × fundo × cores do alphaTab (2026-12-30):** `ScoreView` passou a resolver o
+  tema efetivo pelo `data-theme` da raiz, com `prefers-color-scheme` como fallback, e a
+  observar mudanças desse atributo (`MutationObserver`) e do sistema. O fundo padrão segue o
+  tema (claro no claro, papel no escuro); o fundo manual continua prevalecendo. As cores do
+  alphaTab são reaplicadas ao trocar o tema ou o fundo, não só ao trocar o fundo. Helpers
+  puros em `src/services/render/theme.ts` (`resolveTheme`, `defaultScoreBackground`,
+  `resolveScoreBackground`) com testes em `tests/core/theme.test.ts`; teste de interface em
+  `tests/ui/scoreViewTheme.test.tsx`. Verificação no navegador: tema sistema (escuro do
+  sistema → papel), claro (→ claro) e escuro (→ papel) sem fundo manual; com fundo manual
+  “escuro”, trocar o tema altera a página e mantém o fundo escuro no cartão; os três fundos
+  (claro, papel, escuro) aplicam os tokens corretos e preservam a partitura.
+- **Verificação atual (2026-12-30):** `npm run check` passa (46 arquivos, 276 testes; `tsc`,
+  ESLint e Vitest) no branch `feat/6.4-tema-fundo-alphatab`.
 - **Regularização documental:** documentos originais completos restaurados em `docs/`
   (`design-system.md`, `implementation-plan.md`, `templates.md`, `theory.md`, `ui-spec.md`,
   `vibecoding.md`) e `AGENTS.md`; `README.md` atualizado; vista `acordes` do círculo
@@ -235,12 +246,12 @@
 
 ## Dívidas e desvios registrados
 
-- O tema manual ainda não atualiza as cores do alphaTab nem o fundo padrão por tema; só a
-  troca de fundo recalcula a paleta da partitura (item 6.4). As cores de voz por fundo já
-  seguem os tokens `--color-voice-1/2`. A sobreposição na pauta cobre seleção (compasso,
-  batida/pausa e nota), destaque de reprodução (compasso em execução e anel nas notas ativas),
-  nota escolhida, rótulos (item 6.3), quebras de linha (item 6.3), notas fora da escala
-  (item 6.3) e notas fora da tablatura (anel em `warn`; item 5.3/P10).
+- As cores do alphaTab seguem o tema efetivo (manual ou sistema) e o fundo da partitura
+  (item 6.4); o tema manual só é observado via atributo `data-theme` na raiz, sem store
+  reativo próprio. A sobreposição na pauta cobre seleção (compasso, batida/pausa e nota),
+  destaque de reprodução (compasso em execução e anel nas notas ativas), nota escolhida,
+  rótulos (item 6.3), quebras de linha (item 6.3), notas fora da escala (item 6.3) e notas
+  fora da tablatura (anel em `warn`; item 5.3/P10).
 - Reprodução de seleção não contígua usa um único `playbackRange` do alphaTab (do primeiro ao
   último compasso) e salta as lacunas ajustando `tickPosition` em `playerPositionChanged`;
   funciona, mas depende desse comportamento do alphaTab.
@@ -255,8 +266,8 @@
 
 ## Próximo passo exato
 
-1. Corrigir cores/fundo do alphaTab conforme tema e escolha manual (item 6.4); validar o
-   carregamento das fontes Iosevka no build/site publicado (11.2).
+1. Validar o carregamento das fontes Iosevka no build/site publicado (item 11.2) e fechar a
+   Fase 1.
 2. Fechar a Fase 2 na ordem: 7.6 (entrada completa de notas), 7.10 (modos gregos), 7.7/7.8
    (faixa de seleção, rótulos e quebras), testes de UI e revisão visual.
 3. Fechar a Fase 3: validar 2.8, 5.4, 7.11–7.13 e 9.2, rodar o checklist manual da seção 5 do
