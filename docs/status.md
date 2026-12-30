@@ -12,7 +12,17 @@
   braço real; “manter casas” sai de cena; “voltar às sugestões” é ação explícita do usuário
   sobre a tablatura, com desfazer. Atualizados `domain-model.md`, `architecture.md`,
   `fingering.md`, `ui-spec.md`, `design-system.md` e `roadmap.md` (5.3, P10, 7.6/7.10/7.14
-  corrigidos para o estado real). Implementação de 5.3/P10 permanece pendente.
+  corrigidos para o estado real).
+- **5.3/P10 — núcleo, troca de afinação/capo/oitava e voltar às sugestões (2026-12-30):**
+  `retuneEdits` libera a posição manual que não cabe na mesma corda para a sugestão escolher
+  pelo contexto (testes em `tests/core/retune.test.ts`); `keepManualFrets` removido de
+  `src/core/fingering/edits.ts` e dos testes; o aviso de troca informa que a posição voltou à
+  sugestão; botão “Voltar às sugestões” na barra da Composição limpa todas as posições
+  manuais com aviso e desfazer (`tests/ui/composerTuning.test.tsx`). Falta a marcação da nota
+  fora da tablatura (anel + cor), o silêncio no playback e a verificação da exportação
+  MusicXML.
+- **Verificação atual (2026-12-30):** `npm run check` passa (43 arquivos, 266 testes; `tsc`,
+  ESLint e Vitest) no branch `feat/5.3-p10-retune-sugestoes`.
 - **Regularização documental:** documentos originais completos restaurados em `docs/`
   (`design-system.md`, `implementation-plan.md`, `templates.md`, `theory.md`, `ui-spec.md`,
   `vibecoding.md`) e `AGENTS.md`; `README.md` atualizado; vista `acordes` do círculo
@@ -25,9 +35,9 @@
   confirmação de IndexedDB nativo e backup em um JSON (projeto + `ViewState` + preferências);
   008 fechado com a migração da interação e do áudio da Composição para o alphaTab e a
   aposentadoria da tablatura própria.
-- **Verificação atual (2026-12-29):** `npm run check` passa (38 arquivos, 184 testes; `tsc`,
-  ESLint e Vitest). Branch `m11/persistencia`, sincronizado com a `main` após o merge do PR #40
-  (9.2), fecha o item 2.8: `toProject`/`fromProject` (`src/ui/score/savedProject.ts`) fazem o
+- **Verificação anterior (2026-12-29):** `npm run check` passava (38 arquivos, 184 testes).
+  Branch `m11/persistencia`, sincronizado com a `main` após o merge do PR #40
+  (9.2), fechou o item 2.8: `toProject`/`fromProject` (`src/ui/score/savedProject.ts`) fazem o
   mapeamento explícito de edições, notas adicionadas/removidas, faixa, afinação/capo e
   `lineBreaksAfter`; o hook `useSavedProject` só restaura o projeto se "salvar no navegador"
   estiver ligado e só fica pronto após carregar preferências e projeto. Testes em
@@ -86,10 +96,11 @@
   (e, antes do painel de afinação, tinha o índice de corda deslocado em um); `reconcileEdits`
   tinha testes, mas ninguém o chamava. Agora `retuneEdits` (`src/core/fingering/retune.ts`,
   testes em `tests/core/retune.test.ts`) preserva as alturas: mantém a posição que ainda soa a
-  nota, ajusta a casa na mesma corda quando afinação, capo ou oitava a deslocam e só recalcula
-  pelo custo o que não cabe, com um aviso (`role="status"`) com a quantidade, válido só para o
+  nota, ajusta a casa na mesma corda quando afinação, capo ou oitava a deslocam e libera para a
+  sugestão o que não cabe, com um aviso (`role="status"`) com a quantidade, válido só para o
   arquivo que o gerou. Teste de interface em `tests/ui/composerTuning.test.tsx`. P10 decidida
-  em 2026-12-30 (ver roadmap §14.2): falta implementar a regra completa e “voltar às sugestões”.
+  em 2026-12-30 (ver roadmap §14.2): a troca e “voltar às sugestões” foram implementados em
+  2026-12-30; falta a marcação/playback/exportação da nota fora da tablatura.
 - **Item 7.7 — Rótulos de seção (Fase 2 / M10):** exportação como marcas de ensaio
   (`<rehearsal>`) no MusicXML (P1) em `src/core/formats/musicxml.ts`, com teste; edição com
   tecla `R` (abre campo de texto no compasso selecionado; Enter salva, Esc cancela) em
@@ -237,9 +248,9 @@
 
 ## Próximo passo exato
 
-1. Implementar 5.3/P10: troca de afinação/capo/oitava (mesma corda → sugestão → nota fora da
-   tablatura com anel + cor, sem playback e exportada no MusicXML), remover `keepManualFrets`
-   e criar a ação explícita “voltar às sugestões” sobre a tablatura, com testes primeiro.
+1. Completar 5.3/P10: nota sem posição na tablatura com anel + cor na cabeça da pauta, aviso
+   textual “fora da tablatura”, silêncio no playback e exportação MusicXML verificada, com
+   testes primeiro.
 2. Corrigir cores/fundo do alphaTab conforme tema e escolha manual (item 6.4); validar o
    carregamento das fontes Iosevka no build/site publicado (11.2).
 3. Fechar a Fase 2 na ordem: 7.6 (entrada completa de notas), 7.10 (modos gregos), 7.7/7.8

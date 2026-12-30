@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { retuneEdits } from "../../src/core/fingering/retune";
+import { suggestFingering } from "../../src/core/fingering/suggest";
 import type { Note, Tuning } from "../../src/core/model/score";
 
 const STD: Tuning = { name: "Padrão", strings: [40, 45, 50, 55, 59, 64] };
@@ -76,6 +77,30 @@ describe("retuneEdits (item 5.3)", () => {
 
       expect(result.incompatible).toEqual(["c"]);
       expect(result.edits).toEqual({});
+    });
+
+    it("libera a restrição manual e deixa o algoritmo sugerir outra corda/casa pelo contexto", () => {
+      // si4 solta na corda 2, mas com capo 5 a corda 2 já começa em mi4: a nota tem de ir para outra corda
+      const notes = [note("b", 59)];
+      const result = retuneEdits(base([notes]), { b: { string: 2, fret: 0 } }, STD, 5);
+
+      expect(result).toEqual({ edits: {}, incompatible: ["b"] });
+      const suggested = suggestFingering(notes, STD, 5);
+      expect(suggested[0]!.string).toBeDefined();
+      expect(suggested[0]!.fret).toBeDefined();
+      expect(suggested[0]!.positionSource).toBe("suggested");
+      expect((STD.strings[6 - suggested[0]!.string!] ?? 0) + 5 + suggested[0]!.fret!).toBe(59);
+    });
+
+    it("nota inalcançável fica sem corda/casa e mantém a altura na partitura", () => {
+      const notes = [note("d2", 38)];
+      const result = retuneEdits(base([notes]), { d2: { string: 6, fret: 0 } }, STD);
+
+      expect(result).toEqual({ edits: {}, incompatible: ["d2"] });
+      const suggested = suggestFingering(notes, STD, 0);
+      expect(suggested[0]!.string).toBeUndefined();
+      expect(suggested[0]!.fret).toBeUndefined();
+      expect(suggested[0]!.pitch).toBe(38);
     });
   });
 

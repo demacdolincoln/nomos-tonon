@@ -88,12 +88,12 @@ export function Composer({ file, onLoad, saving, onNewBlank, initialTuning, init
   /** Aviso de posições manuais recalculadas; vale só enquanto `file` for o arquivo que o gerou. */
   const [notice, setNotice] = useState<{ text: string; file: Loaded } | null>(null);
   // Mudar afinação, capo ou oitava preserva as alturas: a posição manual é mantida (com a casa
-  // ajustada na mesma corda, se preciso) e só a que não cabe volta a ser sugerida pelo custo,
-  // com aviso (desfazer restaura).
+  // ajustada na mesma corda, se preciso); a que não cabe deixa de ser restrição e volta à
+  // sugestão pelo contexto, com aviso (desfazer restaura).
   const change = (patch: Partial<Loaded>) => {
     if (!file) return;
     let newEdits: Record<string, Spot> = { ...file.edits, ...patch.edits };
-    let recalculated = 0;
+    let released = 0;
     if ((patch.tuning !== undefined || patch.capo !== undefined || patch.octave !== undefined) && file.result.ok) {
       const result = retuneEdits(
         {
@@ -108,13 +108,20 @@ export function Composer({ file, onLoad, saving, onNewBlank, initialTuning, init
         patch.capo ?? file.capo,
       );
       newEdits = { ...result.edits, ...patch.edits };
-      recalculated = result.incompatible.length;
+      released = result.incompatible.length;
     }
     const next: Loaded = { ...file, edits: newEdits, ...patch };
     commit(next);
-    setNotice(recalculated > 0
-      ? { text: `${recalculated} ${recalculated === 1 ? "posição manual não cabe" : "posições manuais não cabem"} na nova afinação, capo ou oitava e ${recalculated === 1 ? "foi recalculada" : "foram recalculadas"} pelo custo. Desfazer (Ctrl+Z) restaura.`, file: next }
+    setNotice(released > 0
+      ? { text: `${released} ${released === 1 ? "posição manual não cabe" : "posições manuais não cabem"} na nova afinação, capo ou oitava e ${released === 1 ? "voltou" : "voltaram"} à sugestão (se não houver posição possível, fica fora da tablatura). Desfazer (Ctrl+Z) restaura.`, file: next }
       : null);
+  };
+  /** Ação explícita sobre a tablatura: limpa as posições manuais e deixa a sugestão recalcular tudo. */
+  const resetSuggestions = () => {
+    if (!file || Object.keys(file.edits).length === 0) return;
+    const next: Loaded = { ...file, edits: {} };
+    commit(next);
+    setNotice({ text: "Posições manuais limpas: o algoritmo voltou a sugerir todas as posições. Desfazer (Ctrl+Z) restaura.", file: next });
   };
   /** Aplica afinação/capo do painel e persiste nas preferências. */
   const applyTuning = (nextTuning: Tuning, nextCapo: number) => {
@@ -540,6 +547,11 @@ export function Composer({ file, onLoad, saving, onNewBlank, initialTuning, init
             <button type="button" onClick={() => setTuningOpen(true)} aria-label="abrir painel de afinação e capo">
               Afinação: {tuning.name} · capo {capo}
             </button>
+            {Object.keys(file?.edits ?? {}).length > 0 && (
+              <button type="button" onClick={resetSuggestions} title="Limpar posições manuais e sugerir tudo de novo (desfazível)">
+                Voltar às sugestões
+              </button>
+            )}
             <button type="button" className={css.end} onClick={download}>⤓ exportar MusicXML</button>
           </div>
           <TuningPanel
