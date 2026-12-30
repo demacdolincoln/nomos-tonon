@@ -20,9 +20,10 @@ export interface RetuneInput {
  * 1. se ainda soa a altura da nota, permanece;
  * 2. senão, a nota continua na mesma corda com a casa ajustada, se couber (ex.: o capo desloca
  *    todas as casas; Drop D muda a corda 6);
- * 3. senão, sai de `edits` (a nota volta a ser sugerida pelo custo) e é devolvida em
- *    `incompatible`, para quem chama avisar. Nada é descartado em silêncio.
- * Confere as notas de todas as trilhas, não só a ativa.
+ * 3. senão, a posição manual deixa de ser restrição: sai de `edits`, é devolvida em
+ *    `incompatible` (para quem chama avisar) e o algoritmo de sugestão escolhe a nova
+ *    corda/casa pelo contexto, ou deixa a nota fora da tablatura se nada a alcança.
+ * Nada é descartado em silêncio. Confere as notas de todas as trilhas, não só a ativa.
  */
 export function retuneEdits(
   input: RetuneInput,

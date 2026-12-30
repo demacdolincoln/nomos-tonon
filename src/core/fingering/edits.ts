@@ -30,7 +30,6 @@ function validPositions(
   edits: Readonly<Record<string, Position>>,
   tuning: Tuning,
   capo: number,
-  requirePitch: boolean,
 ): { kept: Kept[]; incompatible: string[] } {
   const byId = new Map(notes.map((note) => [note.id, note]));
   const kept: Kept[] = [];
@@ -39,7 +38,7 @@ function validPositions(
     const note = byId.get(id);
     if (!note) continue;
     const pitch = positionPitch(position, tuning, capo);
-    if (pitch === undefined || (requirePitch && pitch !== note.pitch)) {
+    if (pitch === undefined || pitch !== note.pitch) {
       incompatible.push(id);
       continue;
     }
@@ -74,28 +73,8 @@ export function reconcileEdits(
   tuning: Tuning,
   capo = 0,
 ): { edits: Record<string, Position>; incompatible: string[] } {
-  const { kept, incompatible } = validPositions(notes, edits, tuning, capo, true);
+  const { kept, incompatible } = validPositions(notes, edits, tuning, capo);
   const result: Record<string, Position> = {};
   for (const item of kept) result[item.id] = item.position;
   return { edits: result, incompatible };
-}
-
-/**
- * Mantém as casas manuais mesmo quando a nova afinação muda a altura que elas soam.
- * Devolve as novas alturas para quem chama aplicar às notas da partitura.
- */
-export function keepManualFrets(
-  notes: readonly Note[],
-  edits: Readonly<Record<string, Position>>,
-  tuning: Tuning,
-  capo = 0,
-): { edits: Record<string, Position>; pitches: Record<string, number>; incompatible: string[] } {
-  const { kept, incompatible } = validPositions(notes, edits, tuning, capo, false);
-  const result: Record<string, Position> = {};
-  const pitches: Record<string, number> = {};
-  for (const item of kept) {
-    result[item.id] = item.position;
-    pitches[item.id] = positionPitch(item.position, tuning, capo)!;
-  }
-  return { edits: result, pitches, incompatible };
 }

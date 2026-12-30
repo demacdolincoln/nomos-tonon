@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { adaptPosition, keepManualFrets, reconcileEdits, type Position } from "../../src/core/fingering/edits";
+import { adaptPosition, reconcileEdits, type Position } from "../../src/core/fingering/edits";
 import { suggestFingering } from "../../src/core/fingering/suggest";
 import type { Note, Tuning } from "../../src/core/model/score";
 
@@ -59,24 +59,6 @@ describe("reconcileEdits", () => {
     const result = reconcileEdits(higher, { c4: { string: 2, fret: 1 } }, STD);
 
     expect(result).toEqual({ edits: {}, incompatible: ["c4"] });
-  });
-});
-
-describe("keepManualFrets", () => {
-  it("mantém as casas manuais e calcula a nova altura na afinação", () => {
-    const notes = [note("e2", 40)];
-    const result = keepManualFrets(notes, { e2: { string: 6, fret: 0 } }, DROP_D);
-
-    expect(result.edits).toEqual({ e2: { string: 6, fret: 0 } });
-    expect(result.pitches).toEqual({ e2: 38 });
-    expect(result.incompatible).toEqual([]);
-  });
-
-  it("não mantém casa se a corda não existe na nova afinação", () => {
-    const notes = [note("e2", 40)];
-    const result = keepManualFrets(notes, { e2: { string: 6, fret: 0 } }, { name: "5 cordas", strings: [45, 50, 55, 59, 64] });
-
-    expect(result).toEqual({ edits: {}, pitches: {}, incompatible: ["e2"] });
   });
 });
 

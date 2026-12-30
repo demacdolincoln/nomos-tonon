@@ -96,7 +96,7 @@ describe("Composer: troca de afinação, capo e oitava com posições manuais (i
 
     expect(manualPositions()).toEqual([{ string: 2, fret: 0 }]);
     expect(notice()).toMatch(/1 posição manual não cabe/);
-    expect(notice()).toMatch(/foi recalculada/);
+    expect(notice()).toMatch(/voltou à sugestão/);
   });
 
   it("um capo acima da nota recalcula e avisa", () => {
@@ -119,7 +119,7 @@ describe("Composer: troca de afinação, capo e oitava com posições manuais (i
 
     expect(manualPositions()).toEqual([{ string: 2, fret: 17 }]);
     expect(notice()).toMatch(/2 posições manuais não cabem/);
-    expect(notice()).toMatch(/foram recalculadas/);
+    expect(notice()).toMatch(/voltaram à sugestão/);
   });
 
   it("o aviso some quando outra edição troca o arquivo", () => {
@@ -143,5 +143,34 @@ describe("Composer: troca de afinação, capo e oitava com posições manuais (i
     expect(current!.tuning.name).toBe("Drop D");
     expect(manualPositions()).toEqual([{ string: 6, fret: 0 }]);
     expect(notice()).toBeNull();
+  });
+});
+
+describe("Composer: voltar às sugestões (item 5.3, P10)", () => {
+  const suggestionsButton = () => screen.queryByRole("button", { name: "Voltar às sugestões" });
+
+  it("não aparece quando não há posição manual", () => {
+    mount(withManualPositions([]));
+
+    expect(suggestionsButton()).toBeNull();
+  });
+
+  it("limpa todas as posições manuais de uma vez, avisa e desfazer restaura", () => {
+    mount(withManualPositions([
+      { pitch: 64, start: 0, string: 2, fret: 5 },
+      { pitch: 67, start: 480, string: 1, fret: 3 },
+    ]));
+    expect(suggestionsButton()).not.toBeNull();
+
+    act(() => { fireEvent.click(suggestionsButton()!); });
+
+    expect(manualPositions()).toEqual([]);
+    expect(notice()).toMatch(/sugerir|sugest/i);
+    expect(suggestionsButton()).toBeNull();
+
+    act(() => { fireEvent.keyDown(document.body, { code: "KeyZ", ctrlKey: true }); });
+
+    expect(manualPositions()).toEqual([{ string: 2, fret: 5 }, { string: 1, fret: 3 }]);
+    expect(suggestionsButton()).not.toBeNull();
   });
 });
