@@ -97,6 +97,8 @@ describe("Composer: troca de afinação, capo e oitava com posições manuais (i
     expect(manualPositions()).toEqual([{ string: 2, fret: 0 }]);
     expect(notice()).toMatch(/1 posição manual não cabe/);
     expect(notice()).toMatch(/voltou à sugestão/);
+    // a nota ré grave não cabe em nenhuma corda na afinação padrão: fica fora da tablatura
+    expect(screen.getByRole("alert").textContent).toMatch(/fora da tablatura/);
   });
 
   it("um capo acima da nota recalcula e avisa", () => {

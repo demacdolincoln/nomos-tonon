@@ -13,16 +13,22 @@
   sobre a tablatura, com desfazer. Atualizados `domain-model.md`, `architecture.md`,
   `fingering.md`, `ui-spec.md`, `design-system.md` e `roadmap.md` (5.3, P10, 7.6/7.10/7.14
   corrigidos para o estado real).
-- **5.3/P10 — núcleo, troca de afinação/capo/oitava e voltar às sugestões (2026-12-30):**
-  `retuneEdits` libera a posição manual que não cabe na mesma corda para a sugestão escolher
-  pelo contexto (testes em `tests/core/retune.test.ts`); `keepManualFrets` removido de
-  `src/core/fingering/edits.ts` e dos testes; o aviso de troca informa que a posição voltou à
-  sugestão; botão “Voltar às sugestões” na barra da Composição limpa todas as posições
-  manuais com aviso e desfazer (`tests/ui/composerTuning.test.tsx`). Falta a marcação da nota
-  fora da tablatura (anel + cor), o silêncio no playback e a verificação da exportação
-  MusicXML.
-- **Verificação atual (2026-12-30):** `npm run check` passa (43 arquivos, 266 testes; `tsc`,
-  ESLint e Vitest) no branch `feat/5.3-p10-retune-sugestoes`.
+- **5.3/P10 — troca de afinação/capo/oitava, voltar às sugestões e nota fora da tablatura
+  (2026-12-30):** `retuneEdits` libera a posição manual que não cabe na mesma corda para a
+  sugestão escolher pelo contexto (testes em `tests/core/retune.test.ts`); `keepManualFrets`
+  removido de `src/core/fingering/edits.ts` e dos testes; o aviso de troca informa que a
+  posição voltou à sugestão; botão “Voltar às sugestões” na barra da Composição limpa todas as
+  posições manuais com aviso e desfazer (`tests/ui/composerTuning.test.tsx`). A nota sem
+  posição continua na pauta com cabeça em `warn` e anel na sobreposição
+  (`src/services/render/outOfTab.ts`, `scoreRenderer.ts`, `ScoreView.tsx`), fica fora da
+  tablatura, recebe aviso textual (global e na coluna da nota) e tem o registro excluído do
+  MIDI gerado pelo alphaTab (e do anel de nota ativa). O MusicXML mantém a nota na pauta e
+  exporta a tablatura sem `<technical>` quando falta corda ou casa
+  (`tests/core/musicxml.test.ts`, `tests/core/outOfTab.test.ts`). Verificação visual no
+  Chromium (projeto salvo com 3 notas fora da tablatura): anéis e cor de alerta na pauta,
+  aviso de 3 notas, ausência na tablatura e sons não conferidos por escuta.
+- **Verificação atual (2026-12-30):** `npm run check` passa (44 arquivos, 269 testes; `tsc`,
+  ESLint e Vitest) no branch `feat/5.3-p10-nota-fora-tablatura`.
 - **Regularização documental:** documentos originais completos restaurados em `docs/`
   (`design-system.md`, `implementation-plan.md`, `templates.md`, `theory.md`, `ui-spec.md`,
   `vibecoding.md`) e `AGENTS.md`; `README.md` atualizado; vista `acordes` do círculo
@@ -99,8 +105,8 @@
   nota, ajusta a casa na mesma corda quando afinação, capo ou oitava a deslocam e libera para a
   sugestão o que não cabe, com um aviso (`role="status"`) com a quantidade, válido só para o
   arquivo que o gerou. Teste de interface em `tests/ui/composerTuning.test.tsx`. P10 decidida
-  em 2026-12-30 (ver roadmap §14.2): a troca e “voltar às sugestões” foram implementados em
-  2026-12-30; falta a marcação/playback/exportação da nota fora da tablatura.
+  em 2026-12-30 (ver roadmap §14.2): a troca, “voltar às sugestões” e a nota fora da
+  tablatura (marcação, silêncio no playback e MusicXML) foram concluídas em 2026-12-30.
 - **Item 7.7 — Rótulos de seção (Fase 2 / M10):** exportação como marcas de ensaio
   (`<rehearsal>`) no MusicXML (P1) em `src/core/formats/musicxml.ts`, com teste; edição com
   tecla `R` (abre campo de texto no compasso selecionado; Enter salva, Esc cancela) em
@@ -233,29 +239,27 @@
   troca de fundo recalcula a paleta da partitura (item 6.4). As cores de voz por fundo já
   seguem os tokens `--color-voice-1/2`. A sobreposição na pauta cobre seleção (compasso,
   batida/pausa e nota), destaque de reprodução (compasso em execução e anel nas notas ativas),
-  nota escolhida, rótulos (item 6.3), quebras de linha (item 6.3) e notas fora da escala
-  (item 6.3).
+  nota escolhida, rótulos (item 6.3), quebras de linha (item 6.3), notas fora da escala
+  (item 6.3) e notas fora da tablatura (anel em `warn`; item 5.3/P10).
 - Reprodução de seleção não contígua usa um único `playbackRange` do alphaTab (do primeiro ao
   último compasso) e salta as lacunas ajustando `tickPosition` em `playerPositionChanged`;
   funciona, mas depende desse comportamento do alphaTab.
-- A reprodução por voz usa o modelo do alphaTab: durante a geração do MIDI, as notas da voz
-  inativa são temporariamente escondidas e restauradas em seguida (não há API de mute por voz).
-  O desenho não muda; a confirmação auditiva das duas vozes separadas fica para a avaliação do
-  usuário.
+- A reprodução por voz e o silêncio das notas fora da tablatura usam o modelo do alphaTab:
+  durante a geração do MIDI, as notas da voz inativa e as notas fora da tablatura são
+  temporariamente escondidas e restauradas em seguida (não há API de mute por nota/voz). O
+  desenho não muda; a confirmação auditiva das duas vozes separadas e do silêncio das notas
+  fora da tablatura fica para a avaliação do usuário.
 - Sem `/dev/gallery`, sem teste de contraste dos tokens, sem fixtures em `tests/fixtures`
   (itens 11.5, 11.6, 2.9); os testes de interface começaram com o ADR-012.
 - PWA/offline, backup e interface de celular completos ainda ausentes (itens 13.1–13.4).
 
 ## Próximo passo exato
 
-1. Completar 5.3/P10: nota sem posição na tablatura com anel + cor na cabeça da pauta, aviso
-   textual “fora da tablatura”, silêncio no playback e exportação MusicXML verificada, com
-   testes primeiro.
-2. Corrigir cores/fundo do alphaTab conforme tema e escolha manual (item 6.4); validar o
+1. Corrigir cores/fundo do alphaTab conforme tema e escolha manual (item 6.4); validar o
    carregamento das fontes Iosevka no build/site publicado (11.2).
-3. Fechar a Fase 2 na ordem: 7.6 (entrada completa de notas), 7.10 (modos gregos), 7.7/7.8
+2. Fechar a Fase 2 na ordem: 7.6 (entrada completa de notas), 7.10 (modos gregos), 7.7/7.8
    (faixa de seleção, rótulos e quebras), testes de UI e revisão visual.
-4. Fechar a Fase 3: validar 2.8, 5.4, 7.11–7.13 e 9.2, rodar o checklist manual da seção 5 do
+3. Fechar a Fase 3: validar 2.8, 5.4, 7.11–7.13 e 9.2, rodar o checklist manual da seção 5 do
    `ui-spec` e registrar em `status.md`.
 
 ## Decisões recentes
