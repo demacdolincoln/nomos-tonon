@@ -562,7 +562,11 @@ export function Composer({ file, onLoad, saving, onNewBlank, initialTuning, init
             capo={capo}
           />
           {notice && notice.file === file && <p role="status" className={css.warn}>⚠ {notice.text}</p>}
-          {missing > 0 && <p role="alert" className={css.warn}>⚠ {missing} notas fora do alcance (marcadas com ×).</p>}
+          {missing > 0 && (
+            <p role="alert" className={css.warn}>
+              ⚠ {missing} {missing === 1 ? "nota fora da tablatura" : "notas fora da tablatura"} (anel e cor na pauta; {missing === 1 ? "não soa" : "não soam"} no playback).
+            </p>
+          )}
           {editError && editError.file === file && <p role="alert" className={css.warn}>⚠ {editError.text}</p>}
           {file && selected.length === 1 && !note && (
             <button type="button" onClick={() => addNoteToMeasure(selected[0]!)} aria-label="adicionar nota no compasso">+ nota</button>

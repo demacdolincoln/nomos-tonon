@@ -1,5 +1,6 @@
 import { AlphaTabApi, importer, model, PlayerMode, Settings, synth } from "@coderline/alphatab";
 import { configureNotation } from "./notation";
+import { outOfTabKey, outOfTabKeys } from "./outOfTab";
 import { activeIdsAt, measureAtTick, voiceIsAudible, type PlaybackVoice } from "./playback";
 import { measuresOf, selectionKey, selectionSpans, type SelectionItem } from "./selection";
 
@@ -45,6 +46,7 @@ interface ThemeColors {
   border: string;
   voice1: string;
   voice2: string;
+  warn: string;
 }
 
 export interface SelectionRect { key: string; rect: Rect; }
@@ -82,6 +84,8 @@ export function createScoreRenderer(element: HTMLElement, callbacks: RendererCal
   let voice1: model.Color | null = null;
   let voice2: model.Color | null = null;
   let mutedColor: model.Color | null = null;
+  let warnColor: model.Color | null = null;
+  let outOfTab = new Set<string>();
   let activeVoice: PlaybackVoice = "both";
   let voicePlaybackDirty = false;
   let playbackKey = "";
@@ -126,6 +130,8 @@ export function createScoreRenderer(element: HTMLElement, callbacks: RendererCal
       for (const bounds of beats) {
         if (!active.has(bounds.beat.id)) continue;
         for (const note of bounds.notes ?? []) {
+          // nota fora da tablatura não soa: não recebe anel de nota ativa
+          if (outOfTab.has(outOfTabKey(masterBar.index, bounds.beat.voice.index, bounds.beat.index, note.note.realValue))) continue;
           const rect = rectOf(note.noteHeadBounds);
           // cabeças sem caixa visível (ex.: notas ocultas) não geram anel
           if (rect.w > 0 && rect.h > 0) notes.push(rect);
@@ -144,6 +150,27 @@ export function createScoreRenderer(element: HTMLElement, callbacks: RendererCal
     if (key === playbackKey) return;
     playbackKey = key;
     callbacks.onPlaybackChange?.(highlight);
+  };
+
+  const paintOutOfTab = (score: model.Score | null, keys: ReadonlySet<string>, color: model.Color | null) => {
+    if (!score || !color || keys.size === 0) return;
+    for (const track of score.tracks) {
+      for (const staff of track.staves) {
+        for (const bar of staff.bars) {
+          for (const voice of bar.voices) {
+            for (const beat of voice.beats) {
+              for (const note of beat.notes) {
+                if (!keys.has(outOfTabKey(bar.masterBar.index, voice.index, beat.index, note.realValue))) continue;
+                const style = note.style ?? new model.NoteStyle();
+                style.colors.set(model.NoteSubElement.StandardNotationNoteHead, color);
+                style.colors.set(model.NoteSubElement.StandardNotationAccidentals, color);
+                note.style = style;
+              }
+            }
+          }
+        }
+      }
+    }
   };
 
   const paintVoices = (
@@ -307,7 +334,9 @@ export function createScoreRenderer(element: HTMLElement, callbacks: RendererCal
     voice1 = color(vars.voice1);
     voice2 = color(vars.voice2);
     mutedColor = color(vars.textMuted);
+    warnColor = color(vars.warn);
     paintVoices(api.score, voice1, voice2, mutedColor);
+    paintOutOfTab(api.score, outOfTab, warnColor);
     api.updateSettings();
     api.render();
   }
@@ -324,9 +353,12 @@ export function createScoreRenderer(element: HTMLElement, callbacks: RendererCal
   function loadMusicXml(xml: string, breaks: readonly number[] = []) {
     if (playing) stop();
     const score = importer.ScoreLoader.loadScoreFromBytes(new TextEncoder().encode(xml), api.settings);
+    outOfTab = outOfTabKeys(score);
     paintVoices(score, voice1, voice2, mutedColor);
+    paintOutOfTab(score, outOfTab, warnColor);
     applyBreaks(score, breaks);
-    voicePlaybackDirty = activeVoice !== "both";
+    // o MIDI é regenerado depois do render (postRenderFinished), já sem voz inativa nem nota fora da tablatura
+    voicePlaybackDirty = true;
     api.renderScore(score);
   }
 
@@ -338,33 +370,52 @@ export function createScoreRenderer(element: HTMLElement, callbacks: RendererCal
     api.render();
   }
 
-  /** Regenera o MIDI do alphaTab omitindo as vozes que não estão ativas (sem alterar o desenho). */
-  function applyVoicePlayback() {
-    if (!voicePlaybackDirty || !api.score) return;
+  /** Regenera o MIDI omitindo vozes inativas e notas fora da tablatura (sem alterar o desenho). */
+  function loadMidiWithHidden() {
     const score = api.score;
-    if (activeVoice === "both") {
-      api.loadMidiForScore();
-    } else {
-      const hidden: Array<{ beat: model.Beat; notes: model.Note[] }> = [];
-      for (const track of score.tracks) {
-        for (const staff of track.staves) {
-          for (const bar of staff.bars) {
-            for (const voice of bar.voices) {
-              if (voiceIsAudible(activeVoice, voice.index)) continue;
-              for (const beat of voice.beats) {
-                hidden.push({ beat, notes: beat.notes });
-                beat.notes = [];
+    if (!score) return;
+    const silenced = new Set<model.Note>();
+    for (const track of score.tracks) {
+      for (const staff of track.staves) {
+        for (const bar of staff.bars) {
+          for (const voice of bar.voices) {
+            const audible = voiceIsAudible(activeVoice, voice.index);
+            for (const beat of voice.beats) {
+              for (const note of beat.notes) {
+                if (!audible || outOfTab.has(outOfTabKey(bar.masterBar.index, voice.index, beat.index, note.realValue))) {
+                  silenced.add(note);
+                }
               }
             }
           }
         }
       }
-      try {
-        api.loadMidiForScore();
-      } finally {
-        for (const { beat, notes } of hidden) beat.notes = notes;
+    }
+    const hidden: Array<{ beat: model.Beat; notes: model.Note[] }> = [];
+    for (const track of score.tracks) {
+      for (const staff of track.staves) {
+        for (const bar of staff.bars) {
+          for (const voice of bar.voices) {
+            for (const beat of voice.beats) {
+              if (!beat.notes.some((note) => silenced.has(note))) continue;
+              hidden.push({ beat, notes: beat.notes });
+              beat.notes = beat.notes.filter((note) => !silenced.has(note));
+            }
+          }
+        }
       }
     }
+    try {
+      api.loadMidiForScore();
+    } finally {
+      for (const { beat, notes } of hidden) beat.notes = notes;
+    }
+  }
+
+  /** Atualiza a reprodução após mudança de voz (voz ativa) ou render. */
+  function applyVoicePlayback() {
+    if (!voicePlaybackDirty || !api.score) return;
+    loadMidiWithHidden();
     voicePlaybackDirty = false;
     refreshRanges();
     emitPlaying(false);
@@ -511,6 +562,31 @@ export function createScoreRenderer(element: HTMLElement, callbacks: RendererCal
     return out;
   }
 
+  /** Retângulos das cabeças, na pauta, das notas sem posição na tablatura. */
+  function getOutOfTabNoteRects(): Array<{ rect: Rect }> {
+    const lookup = api.boundsLookup;
+    if (!lookup || outOfTab.size === 0) return [];
+    const out: Array<{ rect: Rect }> = [];
+    for (const system of lookup.staffSystems) {
+      for (const masterBar of system.bars) {
+        for (const bar of masterBar.bars) {
+          if (bar.bar.staff.index !== 0) continue;
+          for (const beatBounds of bar.beats ?? []) {
+            const voice = beatBounds.beat.voice.index;
+            const beatIndex = beatBounds.beat.index;
+            for (const noteBounds of beatBounds.notes ?? []) {
+              const note = noteBounds.note;
+              if (!outOfTab.has(outOfTabKey(masterBar.index, voice, beatIndex, note.realValue))) continue;
+              const rect = rectOf(noteBounds.noteHeadBounds);
+              if (rect.w > 0 && rect.h > 0) out.push({ rect });
+            }
+          }
+        }
+      }
+    }
+    return out;
+  }
+
   /** Retângulos das notas cuja classe de altura não pertence à escala informada. */
   function getOutOfScaleNoteRects(scalePcs: readonly number[]): Array<{
     measure: number; staff: number; voice: number; beat: number; note: number; pitch: number;
@@ -561,6 +637,7 @@ export function createScoreRenderer(element: HTMLElement, callbacks: RendererCal
     getMeasureRect,
     getNoteRect,
     getAllNoteRects,
+    getOutOfTabNoteRects,
     getOutOfScaleNoteRects,
     destroy: () => {
       element.removeEventListener("pointerdown", onPointerDown, true);

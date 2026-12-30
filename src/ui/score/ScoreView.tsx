@@ -30,6 +30,7 @@ function themeVars(container: HTMLElement) {
     text: read("--color-text"), text2: read("--color-text-2"), textMuted: read("--color-text-muted"),
     border: read("--color-border-staff"),
     voice1: read("--color-voice-1"), voice2: read("--color-voice-2"),
+    warn: read("--color-warn"),
   };
 }
 
@@ -80,6 +81,7 @@ export const ScoreView = forwardRef<ScoreActions, Props>(function ScoreView(
     startRect: Rect; endRect: Rect;
   }>>([]);
   const [outOfScaleRects, setOutOfScaleRects] = useState<Array<{ item: SelectionItem; rect: Rect }>>([]);
+  const [outOfTabRects, setOutOfTabRects] = useState<Rect[]>([]);
 
   // Substitui o localStorage: usa o store de viewState em IndexedDB
   const { value: viewStateData, set: setViewState } = useStore("viewState");
@@ -193,7 +195,9 @@ export const ScoreView = forwardRef<ScoreActions, Props>(function ScoreView(
       }
     }
     setOutOfScaleRects(outs);
-  }, [renderVersion, lineBreaksAfter, sections, scalePcs]);
+
+    setOutOfTabRects(renderer.getOutOfTabNoteRects().map((item) => item.rect));
+  }, [renderVersion, lineBreaksAfter, sections, scalePcs, xml]);
 
   useEffect(() => {
     setPickedRect(null);
@@ -271,6 +275,12 @@ export const ScoreView = forwardRef<ScoreActions, Props>(function ScoreView(
                   </div>
                 );
               })}
+              {/* Notas fora da tablatura: anel em volta da cabeça (a cor vem do alphaTab) */}
+              {outOfTabRects.map((rect, i) => (
+                <div key={`oot-${i}`} className={css.scoreOutOfTab} style={{
+                  left: rect.x - 4, top: rect.y - 4, width: rect.w + 8, height: rect.h + 8,
+                }} aria-label="Nota fora da tablatura" />
+              ))}
               {/* Notas fora da escala: contorno tracejado + bequadro/acidente */}
               {outOfScaleRects.map(({ rect }, i) => (
                 <Fragment key={`oos-${i}`}>

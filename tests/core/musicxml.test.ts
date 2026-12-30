@@ -44,6 +44,19 @@ describe("exportMusicXml", () => {
     expect(voiceTotals(xml)).toEqual([1920, 1920, 1920, 1920]);
     expect(xml.match(/<chord\/>/g)).toHaveLength(2);
   });
+  it("nota fora da tablatura (P10): pauta presente e tablatura sem posição técnica", () => {
+    const out: Note = { id: "fora", start: 960, duration: 960, pitch: 38, voice: 1 };
+    const xml = exportMusicXml(score([note(0, 960, 64), out]));
+    const notes = [...xml.matchAll(/<note>((?:(?!<\/note>)[\s\S])*?)<\/note>/g)].map(([, body]) => body!);
+    const dNotes = notes.filter((n) => n.includes("<step>D</step>") && n.includes("<octave>2</octave>"));
+    // a nota continua na pauta e na tablatura (mesmo compasso, duas pautas)
+    expect(dNotes).toHaveLength(2);
+    const onNotation = dNotes.find((n) => n.includes("<staff>1</staff>"))!;
+    const onTab = dNotes.find((n) => n.includes("<staff>2</staff>"))!;
+    expect(onNotation).toBeDefined();
+    expect(onTab).toBeDefined();
+    expect(onTab).not.toContain("<technical>");
+  });
 });
 
 it("declara violão clássico, não o instrumento do arquivo de origem", () => {

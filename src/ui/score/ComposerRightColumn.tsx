@@ -79,8 +79,9 @@ export function ComposerRightColumn({
   const positionText = current
     ? current.string !== undefined && current.fret !== undefined
       ? `${current.string}ª corda, casa ${current.fret}`
-      : "sem corda e casa (fora do alcance)"
+      : "fora da tablatura"
     : "";
+  const outOfTab = current !== null && (current.string === undefined || current.fret === undefined);
 
   const showNote = (spot: FingeringSpot, title: string) => (
     <div className={css.altItem} key={`${spot.string}:${spot.fret}`} data-pending={sameSpot(pendingNote, spot) || undefined}>
@@ -167,6 +168,11 @@ export function ComposerRightColumn({
         {current && info ? (
           <>
             <p><b>{info.name}</b> · {positionText}</p>
+            {outOfTab && (
+              <p className={css.warn} role="status">
+                ⚠ Fora da tablatura: sem posição nesta afinação e capo; não soa no playback.
+              </p>
+            )}
             {!info.inScale && (
               <p className={css.warn} role="status">
                 ⚠ Fora da escala: o tom usa {info.scaleUses ?? "outra nota"}.

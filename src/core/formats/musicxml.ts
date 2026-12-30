@@ -21,7 +21,7 @@ function voiceXml(list: Span[], from: number, to: number, voice: number, staff: 
     if (item.rest) out += `<note><rest/>${tail}${shape}<staff>${staff}</staff></note>`;
     item.notes.forEach((note, i) => {
       const ties = [...(item.tied ? ["stop"] : []), ...(item.tieNext ? ["start"] : [])];
-      const position = staff === 2 && note.string !== undefined
+      const position = staff === 2 && note.string !== undefined && note.fret !== undefined
         ? `<technical><string>${note.string}</string><fret>${note.fret}</fret></technical>` : "";
       const notations = ties.map((t) => `<tied type="${t}"/>`).join("") + position;
       out += `<note>${i ? "<chord/>" : ""}${pitchXml(note.pitch, flats)}${tail}${ties.map((t) => `<tie type="${t}"/>`).join("")}${shape}<staff>${staff}</staff>${notations ? `<notations>${notations}</notations>` : ""}</note>`;

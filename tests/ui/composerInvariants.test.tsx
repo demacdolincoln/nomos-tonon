@@ -47,9 +47,9 @@ const click = (text: string) => act(() => { fireEvent.click(screen.getByText(tex
 const key = (init: KeyboardEventInit) => act(() => { fireEvent.keyDown(document.body, init); });
 const octaveUp = () => key({ code: "ArrowUp", ctrlKey: true });
 const octaveDown = () => key({ code: "ArrowDown", ctrlKey: true });
-/** Alertas de recusa de edição. O de "notas fora do alcance" é outro recurso e fica de fora. */
+/** Alertas de recusa de edição. O de "notas fora da tablatura" é outro recurso e fica de fora. */
 const alertText = () => {
-  const texts = screen.queryAllByRole("alert").map((a) => a.textContent ?? "").filter((t) => !/fora do alcance/.test(t));
+  const texts = screen.queryAllByRole("alert").map((a) => a.textContent ?? "").filter((t) => !/fora da tablatura/.test(t));
   return texts.length ? texts.join(" ") : null;
 };
 
