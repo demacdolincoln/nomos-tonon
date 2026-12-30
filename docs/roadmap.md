@@ -22,12 +22,12 @@ Legenda: **Feito** · **Parcial** · **Pendente** · **Decisão** (fechada e reg
 Itens: `1.1`–`1.5`, `5.3`, `6.4`, `11.2`.
 
 Aceite:
-- [ ] Documentos originais completos restaurados em `docs/`; nenhuma versão resumida divergente.
-- [ ] ADRs 001–015 indexados; propostas pendentes identificadas; desvios reais registrados.
-- [ ] `npm run check` passa no estado atual (item 1.4).
+- [x] Documentos originais completos restaurados em `docs/`; nenhuma versão resumida divergente.
+- [x] ADRs 001–015 indexados; propostas pendentes identificadas; desvios reais registrados.
+- [x] `npm run check` passa no estado atual (item 1.4).
 - [x] Troca de afinação/capo/oitava preserva alturas, adapta posição manual na mesma corda e recorre à sugestão quando não cabe; nota sem posição possível fica fora da tablatura, sinalizada com anel + cor, sem soar no playback e exportada no MusicXML; “voltar às sugestões” é ação explícita sobre a tablatura, com desfazer (item 5.3, P10).
 - [x] Cores e fundo do alphaTab seguem tema e escolha manual (item 6.4).
-- [ ] Fontes Iosevka 400/500 carregam no build e no caminho do GitHub Pages; `@font-face` morto de Bravura removido (item 11.2).
+- [x] Fontes Iosevka 400/500 carregam no build e no caminho do GitHub Pages; `@font-face` morto de Bravura removido (item 11.2).
 
 ### Fase 2 — Fechar M9/M10 com foco em autoria
 
@@ -192,7 +192,7 @@ Aceite:
 ## 11. Design system, shell e tema
 
 - **11.1 Tokens, três contextos e contraste de graus** — **Feito.** `tokens.css`, claro/escuro/papel, viridis, CSS Modules, `degreeColors` testado.
-- **11.2 Fontes Iosevka no build** — **Feito (verificação manual pendente; S2 segue em 13.1/13.2).** 2026-12-25: URLs com a caixa dos arquivos (`iosevka-regular.woff2`, `iosevka-medium.woff2`) e base do Pages aplicada pelo Vite; `@font-face` de Bravura removido; `public/fonts/` com só 400/500 + licença; licenças SIL OFL registradas no ADR-006; teste `tests/build/fonts.test.ts`. Pendentes de verificação: Iosevka carregada no navegador no site publicado e S2 offline (M13). Os subconjuntos não têm `↵`; a quebra de linha usa ícone SVG.
+- **11.2 Fontes Iosevka no build** — **Feito.** 2026-12-25: URLs com a caixa dos arquivos (`iosevka-regular.woff2`, `iosevka-medium.woff2`) e base do Pages aplicada pelo Vite; `@font-face` de Bravura removido; `public/fonts/` com só 400/500 + licença; licenças SIL OFL registradas no ADR-006; teste `tests/build/fonts.test.ts`. 2026-12-30: verificado no Chromium com o build servido sob `/nomos-tonon/` (caminho do GitHub Pages): os dois woff2 retornam 200, `document.fonts` carrega Iosevka 400 e 500 e a interface computa `Iosevka` como fonte, sem requisição de fonte externa. S2 offline (M13, itens 13.1/13.2) segue pendente. Os subconjuntos não têm `↵`; a quebra de linha usa ícone SVG.
 - **11.3 Componentes compartilhados** — **Parcial.** Existem `OptionGroup`, `Switch`, `KeySignature`, `ChordDiagram` (inclusive nota única com `null` omitindo cordas), `degreeColors`; faltam `Tooltip`, `IconButton`, `Chip`, `MusicGlyph` e dicas em hover/toque; as ações de efetivar/descartar do diagrama são botões no painel de 7.12.
 - **11.4 Shell e barra superior** — **Pendente.** Ajuda de atalhos, título contextual, ação “levar tom, modo e escala para a composição”, menu de tema + esquema de cores (hoje só seletor simples), ligação real entre modos.
 - **11.5 Galeria `/dev/gallery`** — **Pendente.** Todos os componentes nos três fundos e dois temas.
