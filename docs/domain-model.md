@@ -65,6 +65,7 @@ interface ViewState {
 - `Score` não contém seleção, prévias, fundo ou quebras de linha.
 - `SectionLabel.text` determina sua cor; cor não é persistida.
 - Posições manuais têm `positionSource: "manual"`.
+- Nota sem `string`/`fret` permanece válida na partitura: representa nota fora da tablatura (inalcançável na afinação/capo atuais).
 
 - `Note.pitch` é a altura que soa.
 - Uma nota pode atravessar compassos; a ligadura é derivada na escrita.
@@ -73,4 +74,13 @@ interface ViewState {
 
 ## Afinação
 
-Trocar a afinação/oitava mantém as alturas. Posições manuais válidas permanecem; posições manuais incompatíveis são recalculadas pelo custo, com aviso e opção de desfazer — nunca em silêncio. A ação explícita "manter casas" continua disponível como operação separada, e "voltar às sugestões" recalcula todas as posições.
+Trocar a afinação ou o capo mantém as alturas das notas: C3 continua C3. Para cada posição manual:
+
+1. se a posição ainda soa a altura da nota, permanece;
+2. senão, tenta-se a mesma corda com a casa ajustada para soar a mesma altura;
+3. se a mesma corda não comporta a nota, a restrição manual deixa de valer e o algoritmo de sugestão escolhe a nova corda/casa considerando o contexto da frase;
+4. se nenhuma corda/posição alcança a nota (por exemplo, capo acima da nota ou fora do braço), a nota continua na partitura, mas fica sem `string`/`fret` — fora da tablatura —, é sinalizada ao usuário e não soa no playback. O MusicXML continua exportando a nota na pauta para o MuseScore lidar com ela. Se afinação/capo voltarem a permitir, ela volta a receber posição pela sugestão.
+
+A adaptação passa pelo histórico (aviso e opção de desfazer, nunca descarte silencioso). A oitava global (±12) muda a altura de propósito; depois a posição é recalculada contra o braço real do violão com a afinação e o capo vigentes. Não existe a operação “manter casas” (preservar corda/casa mudando a altura).
+
+“Voltar às sugestões” é uma ação explícita do usuário sobre a tablatura (botão ou menu de contexto), nunca automática: limpa todas as posições manuais e deixa a sugestão recalcular todas as posições, com desfazer.

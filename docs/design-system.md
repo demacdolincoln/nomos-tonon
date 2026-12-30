@@ -32,7 +32,7 @@ Fonte única de cores, tipografia e glifos. Os valores vivem em `src/ui/styles/t
 | `--color-border` | `#D5D8E6` | `#3A3E5A` | `#CFC2A0` |
 | `--color-border-strong` | `#B9BDD3` | `#4D5275` | `#B3A583` |
 | `--color-border-staff` | `#8E93B0` | `#6C7298` | `#7A6A52` |
-| `--color-warn` (fora da escala) | `#C2410C` | `#FF8A4C` | `#A63A00` |
+| `--color-warn` (alerta: fora da escala / fora da tablatura) | `#C2410C` | `#FF8A4C` | `#A63A00` |
 | `--color-warn-bg` | `#FBE4DA` | `#4A2A1E` | `#EFCFB8` |
 | `--color-success` | `#1A7A4C` | `#6ECE58` | `#2F6B33` |
 | `--color-voice-1` | `#512B8A` | `#D0BCFF` | `#4A2878` |
@@ -78,6 +78,7 @@ Implementar em `ui/shared/degreeColors.ts` (função pura, testada).
 |---|---|---|
 | Voz 1 e voz 2 | `voice-1`, `voice-2` | Direção da haste (cima e baixo); rótulo "Voz 1/2" |
 | Nota fora da escala | `warn` | Contorno tracejado e bequadro/acidente |
+| Nota fora da tablatura | `warn` | Anel em volta da cabeça + nota colorida na pauta; aviso textual; silêncio no playback |
 | Grau da escala | Viridis | Número dentro, contorno, anel duplo na tônica |
 | Seção (rótulo) | Cor derivada do texto | Colchete e texto do rótulo |
 | Seleção | `selection-bg` + `selection-border` | Retângulo/contorno sobre o elemento selecionado (compasso, batida/pausa ou nota); nota escolhida para edição com contorno tracejado |

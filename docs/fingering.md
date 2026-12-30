@@ -33,15 +33,24 @@ Limitar candidatos a aproximadamente 200 posições em acordes densos.
 ## Invariantes
 
 - Posições sugeridas são válidas para a afinação atual.
-- Mudar a afinação não altera notas ou pitches.
-- Posição manual incompatível é sinalizada.
+- Mudar a afinação ou o capo não altera notas ou pitches.
+- Posição manual tenta manter a mesma corda com a casa ajustada; se não couber, volta a ser sugerida pelo algoritmo.
+- Nota inalcançável fica sem corda e casa (fora da tablatura) e é sinalizada.
 - MIDI não fornece corda ou casa.
 
 ## Algoritmo (primeira versão)
 
 1. Agrupar as notas por início. Cada grupo recebe até 200 candidatos: uma posição por nota, cordas distintas, extensão máxima de 4 casas (cordas soltas não contam). Casas de 0 a 19, relativas ao capo.
 2. Programação dinâmica (Viterbi). Custo do candidato: `0,15 × soma das casas + extensão`, mais `0,3` por casa acima da 7ª. Custo da troca: distância entre as posições da mão (menor casa pressionada); grupos só com cordas soltas mantêm a posição anterior.
-3. Grupo sem candidato (nota fora do alcance ou acorde impossível) fica sem corda e casa e é sinalizado.
+3. Grupo sem candidato (nota fora do alcance ou acorde impossível) fica sem corda e casa e é sinalizado como nota fora da tablatura, mantendo a altura na partitura.
+
+### Mudança de afinação, capo ou oitava
+
+- Trocar afinação/capo preserva as alturas.
+- Posição manual: permanece se ainda soa a nota; senão ajusta a casa na mesma corda; se não couber, deixa de ser restrição e o Viterbi escolhe a nova corda/casa.
+- Oitava global muda a altura e recalcula a posição contra a afinação/capo/braço atuais.
+- Posição manual sem candidato na nova configuração não é preservada à força: a nota fica fora da tablatura, com aviso e desfazer.
+- “Voltar às sugestões” é ação explícita do usuário sobre a tablatura: limpa `edits` e recalcula todas as posições, com desfazer.
 
 Limitações: não considera dedos, notas ainda soando nem ligados. Os pesos são iniciais.
 

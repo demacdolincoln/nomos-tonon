@@ -25,7 +25,7 @@ Aceite:
 - [ ] Documentos originais completos restaurados em `docs/`; nenhuma versão resumida divergente.
 - [ ] ADRs 001–015 indexados; propostas pendentes identificadas; desvios reais registrados.
 - [ ] `npm run check` passa no estado atual (item 1.4).
-- [ ] Troca de afinação/oitava nunca descarta posição manual em silêncio, com teste (item 5.3).
+- [ ] Troca de afinação/capo/oitava preserva alturas, adapta posição manual na mesma corda e recorre à sugestão quando não cabe; nota sem posição possível fica fora da tablatura, sinalizada com anel + cor, sem soar no playback e exportada no MusicXML; “voltar às sugestões” é ação explícita sobre a tablatura, com desfazer (item 5.3, P10).
 - [ ] Cores e fundo do alphaTab seguem tema e escolha manual (item 6.4).
 - [ ] Fontes Iosevka 400/500 carregam no build e no caminho do GitHub Pages; `@font-face` morto de Bravura removido (item 11.2).
 
@@ -135,7 +135,7 @@ Aceite:
 
 - **5.1 `Tuning` e capo como parâmetros** — **Feito.** Núcleo não assume afinação padrão (ADR-004).
 - **5.2 Algoritmo Viterbi** — **Feito.** Candidatos, custos, corda ainda soando, posição manual fixa, oitava automática.
-- **5.3 Troca de afinação/oitava com posições manuais** — **Parcial.** Feito: `change()` usa `retuneEdits` (`src/core/fingering/retune.ts`) ao mudar afinação, capo ou oitava global. Preserva as alturas e, para cada posição manual, mantém a que ainda soa a nota, senão ajusta a casa na mesma corda (o capo e o Drop D deslocam as casas) e só o que não cabe volta a ser sugerido pelo custo, com **aviso** da quantidade. Confere as notas de todas as trilhas, com os baixos acrescentados e sem a oitava global nos baixos. A troca passa pelo histórico, então desfazer (7.9) restaura. Corrigidos o descarte silencioso e a oitava antiga usada pelo `change()` anterior. Falta: as operações explícitas “manter casas” (`keepManualFrets`, hoje sem uso) e “voltar às sugestões”, cuja interface não está especificada (P10).
+- **5.3 Troca de afinação/oitava com posições manuais** — **Parcial.** Feito: `change()` usa `retuneEdits` (`src/core/fingering/retune.ts`) ao mudar afinação, capo ou oitava global. Preserva as alturas e, para cada posição manual, mantém a que ainda soa a nota, senão ajusta a casa na mesma corda (o capo e o Drop D deslocam as casas) e só o que não cabe volta a ser sugerido pelo custo, com **aviso** da quantidade. Confere as notas de todas as trilhas, com os baixos acrescentados e sem a oitava global nos baixos. A troca passa pelo histórico, então desfazer (7.9) restaura. Corrigidos o descarte silencioso e a oitava antiga usada pelo `change()` anterior. **P10 decidida:** “manter casas” sai de cena; falta implementar a regra completa (mesma corda → sugestão → nota fora da tablatura com anel + cor, sem playback e exportada no MusicXML; oitava global recalcula contra o braço real) e a ação explícita “voltar às sugestões” sobre a tablatura, com desfazer (incluindo remover `keepManualFrets`).
 - **5.4 Painel de afinação e capo** — **Feito.** Predefinições (Padrão, Drop D, DADGAD), nota por corda, personalizada, capo e persistência (`src/core/tuning.ts`, `TuningPanel`); usa o helper de afinações.
 - **5.5 Custo para notas repetidas (P7)** — **Pendente.** Sem preferência fixa entre corda aguda/grave: o custo decide; definir e aprovar a fórmula antes de codificar.
 - **5.6 Revisão humana da digitação** — **Pendente.** Olhar a sugestão em 2–3 peças reais e registrar em `docs/status.md`.
@@ -157,15 +157,15 @@ Aceite:
 - **7.3 Tablatura própria com ritmo** — **Feito (aposentada).** Substituída pela tablatura do alphaTab; `Rhythm.tsx` removido (6.7). `core/model/rhythm.ts` continua no MusicXML.
 - **7.4 Seleção de compassos** — **Feito.** Clique seleciona um compasso, `Shift+clique` alterna elementos individuais (nota, pausa/batida e compasso) na seleção, `Esc` limpa; destaque na pauta/tablatura e ligação com o painel de baixos. Ações sobre a seleção seguem em 6.3, 7.7 e 7.8.
 - **7.5 Vozes e baixos** — **Parcial.** Separação de vozes e inclusão/remoção de baixos (voz 2) funcionam; faltam entrada de notas, troca de voz e tocar por voz (9.2).
-- **7.6 Entrada de notas** — **Feito.** Clique na pauta e número de casa sobre a corda; editar altura/duração; mover notas; subir/descer oitava por seleção; apagar.
-- **7.7 Rótulos de seção** — **Parcial.** Feito: `SectionLabel`, edição com `R` (desfazível), exportação como marcas de ensaio (P1); o texto do rótulo é o marcador nativo do alphaTab e a sobreposição desenha só o colchete, com cor derivada do texto (`configureNotation`). Falta: faixa de estrutura opcional, botão de rótulo na faixa de seleção, tela de ajuda (7.14) e conferência visual nos dois temas/três fundos.
+- **7.6 Entrada de notas** — **Parcial.** Existe “+ nota” (Dó central, semínima, voz 1, início do compasso; cria `positionSource: "manual"` sem corda/casa — dívida 14.4), editar duração, mover/apagar, oitava e escolher posição de nota existente. Faltam a entrada pela pauta e pela tablatura conforme `ui-spec` 5.2.7, escolha de voz 1/2/altura/duração e a correção da posição da nota nova.
+- **7.7 Rótulos de seção** — **Parcial.** Feito: `SectionLabel`, edição com `R` (desfazível), exportação como marcas de ensaio (P1); o texto do rótulo é o marcador nativo do alphaTab e a sobreposição desenha só o colchete, com cor derivada do texto (`configureNotation`). Falta: faixa de estrutura opcional, botão de rótulo na faixa de seleção, rótulo de trecho com clique selecionando os compassos (e os de mesmo nome) e conferência visual nos dois temas/três fundos.
 - **7.8 Quebras de linha** — **Parcial.** `Ctrl+Enter` alterna a quebra após o compasso selecionado (um só compasso); por projeto (`Project.lineBreaksAfter`), aplicada ao layout do alphaTab (`Track.lineBreaks`) com ícone de marcação; nunca exportada (teste). Falta o botão na faixa de seleção (ui-spec 5.2.2).
 - **7.9 Desfazer/refazer** — **Feito.** `Ctrl+Z`/`Ctrl+Shift+Z` e botões ↶ ↷ desfazem e refazem notas, apagar, oitava da nota, rótulos de seção, afinação, oitava global, troca de faixa e “desfazer todos os baixos”. Histórico em funções puras (`src/state/history.ts`); um arquivo de fora (novo, importado, aberto) o reinicia. Quebras de linha ficam fora do histórico (ADR-010): desfazer preserva as atuais.
-- **7.10 Nova composição** — **Feito.** Nova composição em branco sem diálogo: padrões 4/4, 8 compassos, 90 BPM; “levar para composição” cria já com tom, modo e escala da Teoria.
+- **7.10 Nova composição** — **Parcial.** Nova composição em branco sem diálogo: padrões 4/4, 8 compassos, 90 BPM; “levar para composição” cria já com armadura/tom, mas `keyHint { fifths, minor }` perde modos gregos diferentes de jônio/eólio (ex.: Ré dórico vira relativo menor) e o modo não persiste ao recarregar. Falta preservar o modo escolhido.
 - **7.11 Coluna esquerda da Composição** — **Feito.** Visão geral (com afinação/capo clicáveis), tom com chips de sugestões, dica (armadura e caráter) e campo editável de modos gregos, círculo com as três vistas e os cinco estados por prioridade (progressão, acorde, próximos acordes, compasso(s) selecionado(s), tom; no estado de compasso os nós do círculo permanecem e as notas são sobrepostas), escala em arcos, campo harmônico com dica de diagrama, dominantes/empréstimo e progressões com prévia sonora (`src/core/theory/composition.ts`, `src/core/theory/progressions.ts`, `ComposerLeftColumn.tsx`, `ComposerCircle.tsx`). Detecção de tom (10.2) e prévia/efetivar/descartar (10.4) ficam para a Fase 4; a dica de acorde mostra o diagrama sem ícones de ação.
 - **7.12 Coluna direita da Composição** — **Feito.** Coluna esmaecida sem seleção e ativa com nota/compasso; nota selecionada com nome, corda, casa e aviso de nota fora da escala com a nota usada pelo tom; alternativas de digitação de nota e formas do acorde do compasso em `ChordDiagram` com efetivar/descartar (ícones, `Enter`, `Esc`, desfazível); dificuldade do compasso com span, saltos de mão, trocas de corda e nível (`noteScaleInfo`, `measureDifficulty`, `chordShapeEdits`). Alternativas de acorde completo (várias notas simultâneas) ficam em 10.5.
 - **7.13 Barra de mídia e braço sincronizado** — **Feito.** Barra de mídia centralizada acima da partitura com voltar ao início, tocar/pausar (`Espaço`) e `voz: 1 · 2 · ambas` (`1`/`2`); a voz escolhida limita o áudio pelo MIDI do alphaTab e esmaece a outra na partitura; faixa do braço em largura total, sincronizada à seleção (ou à nota escolhida), com casas destacadas, numeração e posições das notas por voz. Inclui andamento 50/75/100%, faixa, oitava, afinação e exportar MusicXML já existentes.
-- **7.14 Atalhos e ajuda** — **Parcial.** Registro único tem só `Espaço`; faltam `1/2`, setas, `Ctrl+Enter`, `R`, `Enter`, `Esc`, `Ctrl+Z` e a tela de ajuda que lê o registro.
+- **7.14 Atalhos e ajuda** — **Feito.** Registro único em `src/ui/shared/shortcuts.ts` com todos os atalhos da `ui-spec` e tela de ajuda (`HelpDialog`) que lê o registro, aberta pelo botão na barra superior; coberto por `tests/core/shortcuts.test.ts`. A inclusão de teste de UI da ajuda fica em 12.3.
 
 ## 8. Exportação MusicXML
 
@@ -192,7 +192,7 @@ Aceite:
 ## 11. Design system, shell e tema
 
 - **11.1 Tokens, três contextos e contraste de graus** — **Feito.** `tokens.css`, claro/escuro/papel, viridis, CSS Modules, `degreeColors` testado.
-- **11.2 Fontes Iosevka no build** — **Feito (S2 segue em 13.1/13.2).** 2026-12-25: URLs com a caixa dos arquivos (`iosevka-regular.woff2`, `iosevka-medium.woff2`) e base do Pages aplicada pelo Vite; `@font-face` de Bravura removido; `public/fonts/` com só 400/500 + licença; licenças SIL OFL registradas no ADR-006; teste `tests/build/fonts.test.ts`. Pendentes de verificação: Iosevka carregada no navegador no site publicado e S2 offline (M13). Os subconjuntos não têm `↵`; a quebra de linha usa ícone SVG.
+- **11.2 Fontes Iosevka no build** — **Feito (verificação manual pendente; S2 segue em 13.1/13.2).** 2026-12-25: URLs com a caixa dos arquivos (`iosevka-regular.woff2`, `iosevka-medium.woff2`) e base do Pages aplicada pelo Vite; `@font-face` de Bravura removido; `public/fonts/` com só 400/500 + licença; licenças SIL OFL registradas no ADR-006; teste `tests/build/fonts.test.ts`. Pendentes de verificação: Iosevka carregada no navegador no site publicado e S2 offline (M13). Os subconjuntos não têm `↵`; a quebra de linha usa ícone SVG.
 - **11.3 Componentes compartilhados** — **Parcial.** Existem `OptionGroup`, `Switch`, `KeySignature`, `ChordDiagram` (inclusive nota única com `null` omitindo cordas), `degreeColors`; faltam `Tooltip`, `IconButton`, `Chip`, `MusicGlyph` e dicas em hover/toque; as ações de efetivar/descartar do diagrama são botões no painel de 7.12.
 - **11.4 Shell e barra superior** — **Pendente.** Ajuda de atalhos, título contextual, ação “levar tom, modo e escala para a composição”, menu de tema + esquema de cores (hoje só seletor simples), ligação real entre modos.
 - **11.5 Galeria `/dev/gallery`** — **Pendente.** Todos os componentes nos três fundos e dois temas.
@@ -204,7 +204,7 @@ Aceite:
 
 - **12.1 Testes de núcleo e serviços** — **Feito.** 18 arquivos em `tests/core` (79 testes): pureza, áudio simulado, MIDI sintético, MusicXML, teoria, digitação, ritmo, seleção de elementos, storage, localização de nota clicada, faixas de compasso selecionados e realce de reprodução (compasso e batidas ativas por tick).
 - **12.2 ADR-012 + infraestrutura de testes de interface** — **Feito.** ADR-012 aceito; `jsdom` 31.0.1, `@testing-library/react` 16.3.3 e `@testing-library/dom` 10.4.2 fixados em `devDependencies`; ambiente por arquivo (`// @vitest-environment jsdom`); `ScoreView` simulado nos testes do `Composer`.
-- **12.3 Testes de UI** — **Parcial.** `tests/ui/composerHistory.test.tsx` (desfazer, refazer, botões, afinação, arquivo de fora, quebra de linha) e `tests/ui/composerTuning.test.tsx` (afinação, capo e oitava com posições manuais e aviso). Faltam seleção, atalhos, troca de tônica e estados do círculo.
+- **12.3 Testes de UI** — **Parcial.** Existem testes de histórico, afinação/capo/oitava, mídia/voz, círculo, BPM, salvamento e invariantes. Faltam seleção, atalhos e tela de ajuda, troca de tônica, rótulos e quebras de linha na faixa de seleção e entrada de notas.
 - **12.4 Fixtures e testes de propriedade** — **Pendente.** Ver 2.9.
 - **12.5 Cobertura dos vetores de teoria e digitação** — **Parcial.** Completar 3.5 e 5.5/5.6.
 - **12.6 Verificações manuais** — **Parcial.** Feitas: MuseScore 4 e alphaTab/Chromium (render, seleção de compassos e de elementos individuais, cores de voz e destaque de seleção/reprodução nos três fundos, clique em nota, reprodução da seleção/peça, pausa/retomada e andamento). Faltam: MuseScore Mobile, PWA em modo avião, escuta no celular, outros navegadores, revisão humana da digitação em 2–3 peças.
@@ -222,13 +222,9 @@ Aceite:
 
 ### 14.1 Abertas
 
-- [ ] **P10.** Onde ficam as operações explícitas “manter casas” e “voltar às sugestões” (item 5.3)?
-  Contexto: `docs/domain-model.md` e `implementation-plan.md` 4.2 as exigem, mas `ui-spec.md` não diz onde aparecem. O núcleo tem `keepManualFrets`; “voltar às sugestões” seria limpar `edits`.
-  Opções: A) ícones no painel de afinação/oitava; B) ações no próprio aviso de recálculo; C) fora desta fase.
-  Padrão adotado enquanto não houver decisão: não implementadas; o aviso orienta desfazer (`Ctrl+Z`).
 - **Definição técnica pendente (não é escolha de produto):** fórmula do custo para notas repetidas (P7), a ser proposta e aprovada antes de codificar (item 5.5); campos de `Annotation` (item 2.3); detalhamento do ADR-011 (item 10.1). Lista inicial de progressões da coluna esquerda (item 7.11: I–V–vi–IV, I–IV–V–I, vi–IV–I–V, ii–V–I, i–VI–III–VII), editável em `src/core/theory/progressions.ts`, a confirmar/ajustar. Pesos e limiares iniciais da dificuldade por compasso (item 7.12: span, saltos de mão, trocas de corda), a validar.
 
-### 14.2 Decisões registradas (P1–P9)
+### 14.2 Decisões registradas (P1–P10)
 
 | ID | Decisão |
 |---|---|
@@ -241,6 +237,7 @@ Aceite:
 | **P7** | Notas repetidas: **sem preferência fixa** por corda aguda/grave; o custo decide. A fórmula do custo será definida em tarefa própria e aprovada antes de codificar. |
 | **P8** | Quantização padrão do MIDI: **1/16 (120 ticks)**. A velocidade de reprodução pode ser ajustada ao vivo (batidas por segundo/BPM), com cursor sincronizado ao longo da pauta/tablatura e rolagem automática. |
 | **P9** | Capô no modo Teoria: aplicar **ao braço e às formas**. |
+| **P10** | Troca de afinação/capo preserva alturas: posição manual adapta a casa na mesma corda; se não couber, o algoritmo de sugestão escolhe a nova corda/casa. “Manter casas” não existe. Nota inalcançável fica na partitura sem posição na tablatura, sinalizada com anel + cor, sem soar no playback e exportada no MusicXML para o MuseScore lidar. Oitava global muda a altura e recalcula a posição contra o braço real. “Voltar às sugestões” é ação explícita do usuário sobre a tablatura (botão/menu de contexto), com desfazer. |
 
 ### 14.3 Decisões do processo e do produto
 
@@ -254,18 +251,15 @@ Aceite:
 | Fontes | Iosevka 400/500 em woff2, licença SIL OFL confirmada; Bravura via alphaTab; Fira Code/Fantasque apenas futuras. |
 | Nova composição | Sem diálogo: 4/4, 8 compassos, 90 BPM; “levar para composição” cria com tom, modo e escala da Teoria. |
 | Rótulo de seção no desenho | Um só texto na tela: o marcador de seção nativo do alphaTab (`NotationElement.EffectMarker`, maior e acima da pauta). A sobreposição do app desenha só o colchete. A marca de ensaio continua no MusicXML exportado. |
-| Troca de afinação/oitava | Alturas preservadas; posições manuais válidas permanecem; incompatíveis recalculadas pelo custo com aviso e desfazer; “manter casas” permanece como operação explícita separada. |
+| Troca de afinação/oitava | Alturas preservadas; posição manual adapta a casa na mesma corda, senão a sugestão escolhe; nota inalcançável fica fora da tablatura (anel + cor, sem playback, exportada no MusicXML); oitava global recalcula contra o braço real; “voltar às sugestões” é ação explícita na tablatura; “manter casas” não existe (P10). |
 | Spikes | S1 (alphaTab), S3 (áudio) e S4 (MuseScore 4) fechados; S2 (fontes offline) pendente (fontes já corretas no build, falta o PWA). |
 
 ### 14.4 Desvios registrados (dívida)
 
-- Dois módulos abrem o IndexedDB `nomos-tonon` v1 e cada um só cria o próprio object store no `onupgradeneeded` (`services/storage` e `state/useStore`); quem abrir primeiro pode deixar o outro sem store e o fundo/preferências não persistirem. A verificar.
-- `Delete`/`Backspace`/`Ctrl+Z`/`Ctrl+Enter` não ignoram o foco em `input`/`select`.
-- `README.md` corrigido nesta regularização; índice de ADRs completo.
-- Poucos testes de UI (só o histórico do `Composer`), sem galeria, sem teste de contraste dos tokens (11.5, 11.6, 12.3).
+- Faltam seleção, atalhos/ajuda, troca de tônica, rótulos/quebras na faixa de seleção e entrada de notas nos testes de UI; sem galeria e sem teste de contraste dos tokens (11.5, 11.6, 12.3).
 - PWA/backup/offline completos ausentes (13.1–13.4).
-- `npm run check` não foi reexecutado na regularização (1.4).
-- “+ nota” cria a nota com `positionSource: "manual"` e sem corda/casa; `suggestFingering` pula notas manuais, então toda nota nova aparece como “fora do alcance” (×) sem posição. Corrigir em `addNote` (só marcar `manual` quando houver posição) ou em `suggest.ts`, com teste.
+- “+ nota” cria a nota com `positionSource: "manual"` e sem corda/casa; `suggestFingering` pula notas manuais, então toda nota nova aparece como “fora do alcance” (×) sem posição. Corrigir em `addNote` (só marcar `manual` quando houver posição) ou em `suggest.ts`, com teste (incluído no plano de 7.6).
+- `7.6` e `7.10` estavam marcados como Feito, mas têm lacunas registradas nos próprios itens (entrada pela pauta/tablatura e modos gregos).
 
 ## 15. Depois desta fase (opcional, cada um com ADR)
 
