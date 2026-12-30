@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
 import { projects } from "../../services/storage";
 import { loadPreferences, updatePreferences, type Preferences } from "../../state/preferencesStore";
-import { defaultTuning, resolveTuning, tuningToStrings } from "../../core/tuning";
+import { defaultTuning, resolveTuning } from "../../core/tuning";
 import type { Loaded } from "./Composer";
+import { fromProject, toProject } from "./savedProject";
 
 // O store de preferências substitui o localStorage "salvar-projeto"
 
@@ -12,51 +13,38 @@ export function useSavedProject(file: Loaded | null, setFile: (f: Loaded) => voi
   const [error, setError] = useState(false);
   const [ready, setReady] = useState(false);
 
-  // Carrega o interruptor e as preferências de afinação/capo ao montar.
+  // Carrega preferências e, só com "salvar no navegador" ligado, o projeto.
   useEffect(() => {
     let active = true;
-    loadPreferences()
-      .then((loaded) => {
-        if (!active) return;
+    (async () => {
+      let loaded: Preferences | null = null;
+      try {
+        loaded = await loadPreferences();
+      } catch {
+        /* mantém desligado e no padrão */
+      }
+      if (!active) return;
+      if (loaded) {
         setPrefs(loaded);
         setState(loaded.savingEnabled === true);
-      })
-      .catch(() => {/* mantém desligado e no padrão */});
+      }
+      if (loaded?.savingEnabled === true) {
+        try {
+          const project = await projects.load();
+          if (active && project) setFile(fromProject(project));
+        } catch {
+          /* sem projeto salvo: segue em branco */
+        }
+      }
+      if (active) setReady(true);
+    })();
     return () => { active = false; };
-  }, []);
-
-  // Carrega o projeto salvo ao abrir
-  useEffect(() => {
-    if (ready) return;
-    projects.load().then((p) => {
-      if (!p) return;
-      const { score, tuning, tuningStrings, capo, ...rest } = p;
-      setFile({
-        ...rest,
-        tuning: resolveTuning(tuning, tuningStrings),
-        capo: capo ?? 0,
-        result: { ok: true, score, warnings: [] },
-      });
-    }).catch(() => setReady(true)).finally(() => setReady(true));
-  }, [ready, setFile]);
+  }, [setFile]);
 
   // Grava o projeto a cada mudança, se ativado
   useEffect(() => {
     if (!ready || !state || !file?.result.ok) return;
-    const { name, octave, tuning, capo, edits, track, added, removed, lineBreaksAfter, result } = file;
-    projects.save({
-      name,
-      octave,
-      tuning: tuning.name,
-      tuningStrings: tuningToStrings(tuning),
-      capo,
-      edits,
-      track,
-      added,
-      removed,
-      lineBreaksAfter,
-      score: result.score,
-    }).then(() => setError(false)).catch(() => setError(true));
+    projects.save(toProject(file)).then(() => setError(false)).catch(() => setError(true));
   }, [ready, state, file]);
 
   const toggle = (on: boolean) => {

@@ -107,7 +107,7 @@ Aceite:
 - **2.5 Quantização MIDI** — **Pendente.** Padrão 1/16 (120 ticks), decidido em P8.
 - **2.6 Importação GP3–GP5** — **Pendente.** ADR-002; importar trilhas/notas/afinação/capo por trilha; avisos de efeitos ignorados; versão não suportada devolve `ImportError`. Incluir helper de afinações (Padrão, Drop D, DADGAD, personalizada).
 - **2.7 Importação MusicXML** — **Pendente.** Conforme `docs/formats.md`.
-- **2.8 Persistência** — **Parcial.** IndexedDB nativo com um projeto e interruptor funciona (ADR-015); faltam `ViewState`/preferências em IndexedDB, restauração coerente de edições e backup (13.3).
+- **2.8 Persistência** — **Feito.** IndexedDB nativo com um projeto e interruptor (ADR-015); `ViewState` (quebras de linha no projeto e fundo da partitura), preferências, edições manuais, notas adicionadas/removidas, faixa e afinação/capo são persistidos e restaurados coerentemente (`toProject`/`fromProject` em `src/ui/score/savedProject.ts`), com restauração condicionada ao interruptor "salvar no navegador". Testes em `tests/core/db.test.ts`, `tests/core/preferences.test.ts` e `tests/ui/savedProject.test.tsx`; verificação de recarga no navegador. O backup em um JSON fica em 13.3.
 - **2.9 Fixtures e testes de propriedade** — **Pendente.** Colocar fixtures somente leitura em `tests/fixtures` (hoje só `.gitkeep`); propriedades dos importadores separadas de regressões por valor.
 
 ## 3. Teoria (núcleo)
@@ -135,7 +135,7 @@ Aceite:
 
 - **5.1 `Tuning` e capo como parâmetros** — **Feito.** Núcleo não assume afinação padrão (ADR-004).
 - **5.2 Algoritmo Viterbi** — **Feito.** Candidatos, custos, corda ainda soando, posição manual fixa, oitava automática.
-- **5.3 Troca de afinação/oitava com posições manuais** — **Pendente.** Preservar alturas; posições manuais válidas permanecem; incompatíveis são recalculadas pelo custo com aviso e opção de desfazer, nunca em silêncio; manter a operação explícita “manter casas” separada e “voltar às sugestões”. Hoje `change()` zera `edits` silenciosamente.
+- **5.3 Troca de afinação/oitava com posições manuais** — **Parcial.** Feito: `change()` usa `retuneEdits` (`src/core/fingering/retune.ts`) ao mudar afinação, capo ou oitava global. Preserva as alturas e, para cada posição manual, mantém a que ainda soa a nota, senão ajusta a casa na mesma corda (o capo e o Drop D deslocam as casas) e só o que não cabe volta a ser sugerido pelo custo, com **aviso** da quantidade. Confere as notas de todas as trilhas, com os baixos acrescentados e sem a oitava global nos baixos. A troca passa pelo histórico, então desfazer (7.9) restaura. Corrigidos o descarte silencioso e a oitava antiga usada pelo `change()` anterior. Falta: as operações explícitas “manter casas” (`keepManualFrets`, hoje sem uso) e “voltar às sugestões”, cuja interface não está especificada (P10).
 - **5.4 Painel de afinação e capo** — **Feito.** Predefinições (Padrão, Drop D, DADGAD), nota por corda, personalizada, capo e persistência (`src/core/tuning.ts`, `TuningPanel`); usa o helper de afinações.
 - **5.5 Custo para notas repetidas (P7)** — **Pendente.** Sem preferência fixa entre corda aguda/grave: o custo decide; definir e aprovar a fórmula antes de codificar.
 - **5.6 Revisão humana da digitação** — **Pendente.** Olhar a sugestão em 2–3 peças reais e registrar em `docs/status.md`.
@@ -204,7 +204,7 @@ Aceite:
 
 - **12.1 Testes de núcleo e serviços** — **Feito.** 18 arquivos em `tests/core` (79 testes): pureza, áudio simulado, MIDI sintético, MusicXML, teoria, digitação, ritmo, seleção de elementos, storage, localização de nota clicada, faixas de compasso selecionados e realce de reprodução (compasso e batidas ativas por tick).
 - **12.2 ADR-012 + infraestrutura de testes de interface** — **Feito.** ADR-012 aceito; `jsdom` 31.0.1, `@testing-library/react` 16.3.3 e `@testing-library/dom` 10.4.2 fixados em `devDependencies`; ambiente por arquivo (`// @vitest-environment jsdom`); `ScoreView` simulado nos testes do `Composer`.
-- **12.3 Testes de UI** — **Parcial.** `tests/ui/composerHistory.test.tsx` (7 cenários: desfazer, refazer, botões, afinação, arquivo de fora, quebra de linha). Faltam seleção, atalhos, troca de tônica/afinação com aviso (5.3) e estados do círculo.
+- **12.3 Testes de UI** — **Parcial.** `tests/ui/composerHistory.test.tsx` (desfazer, refazer, botões, afinação, arquivo de fora, quebra de linha) e `tests/ui/composerTuning.test.tsx` (afinação, capo e oitava com posições manuais e aviso). Faltam seleção, atalhos, troca de tônica e estados do círculo.
 - **12.4 Fixtures e testes de propriedade** — **Pendente.** Ver 2.9.
 - **12.5 Cobertura dos vetores de teoria e digitação** — **Parcial.** Completar 3.5 e 5.5/5.6.
 - **12.6 Verificações manuais** — **Parcial.** Feitas: MuseScore 4 e alphaTab/Chromium (render, seleção de compassos e de elementos individuais, cores de voz e destaque de seleção/reprodução nos três fundos, clique em nota, reprodução da seleção/peça, pausa/retomada e andamento). Faltam: MuseScore Mobile, PWA em modo avião, escuta no celular, outros navegadores, revisão humana da digitação em 2–3 peças.
@@ -222,7 +222,10 @@ Aceite:
 
 ### 14.1 Abertas
 
-- Nenhuma decisão musical, visual ou de produto está em aberto.
+- [ ] **P10.** Onde ficam as operações explícitas “manter casas” e “voltar às sugestões” (item 5.3)?
+  Contexto: `docs/domain-model.md` e `implementation-plan.md` 4.2 as exigem, mas `ui-spec.md` não diz onde aparecem. O núcleo tem `keepManualFrets`; “voltar às sugestões” seria limpar `edits`.
+  Opções: A) ícones no painel de afinação/oitava; B) ações no próprio aviso de recálculo; C) fora desta fase.
+  Padrão adotado enquanto não houver decisão: não implementadas; o aviso orienta desfazer (`Ctrl+Z`).
 - **Definição técnica pendente (não é escolha de produto):** fórmula do custo para notas repetidas (P7), a ser proposta e aprovada antes de codificar (item 5.5); campos de `Annotation` (item 2.3); detalhamento do ADR-011 (item 10.1). Lista inicial de progressões da coluna esquerda (item 7.11: I–V–vi–IV, I–IV–V–I, vi–IV–I–V, ii–V–I, i–VI–III–VII), editável em `src/core/theory/progressions.ts`, a confirmar/ajustar. Pesos e limiares iniciais da dificuldade por compasso (item 7.12: span, saltos de mão, trocas de corda), a validar.
 
 ### 14.2 Decisões registradas (P1–P9)
@@ -258,7 +261,6 @@ Aceite:
 
 - Dois módulos abrem o IndexedDB `nomos-tonon` v1 e cada um só cria o próprio object store no `onupgradeneeded` (`services/storage` e `state/useStore`); quem abrir primeiro pode deixar o outro sem store e o fundo/preferências não persistirem. A verificar.
 - `Delete`/`Backspace`/`Ctrl+Z`/`Ctrl+Enter` não ignoram o foco em `input`/`select`.
-- Troca de afinação/oitava descarta `edits` em silêncio (5.3).
 - `README.md` corrigido nesta regularização; índice de ADRs completo.
 - Poucos testes de UI (só o histórico do `Composer`), sem galeria, sem teste de contraste dos tokens (11.5, 11.6, 12.3).
 - PWA/backup/offline completos ausentes (13.1–13.4).

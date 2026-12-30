@@ -3,6 +3,7 @@ import { arrange } from "../../core/model/arrange";
 import { addNote, editNote, removeNote, shiftOctave } from "../../core/model/edits";
 import { bestShift, suggestFingering } from "../../core/fingering/suggest";
 import { chordShapeEdits, type ChordShape, type FingeringSpot } from "../../core/fingering/alternatives";
+import { retuneEdits } from "../../core/fingering/retune";
 import { importMidi, type ImportResult } from "../../core/formats/midi";
 import { ScoreView, type ScoreActions } from "./ScoreView";
 import { exportMusicXml } from "../../core/formats/musicxml";
@@ -84,36 +85,36 @@ export function Composer({ file, onLoad, saving, onNewBlank, initialTuning, init
   const [pendingNote, setPendingNote] = useState<FingeringSpot | null>(null);
   const [pendingShape, setPendingShape] = useState<ChordShape | null>(null);
   const [tuningOpen, setTuningOpen] = useState(false);
-  // Mudar afinação, capo ou oitava preserva as alturas e recalcula as
-  // posições manuais compatíveis com a nova configuração.
+  /** Aviso de posições manuais recalculadas; vale só enquanto `file` for o arquivo que o gerou. */
+  const [notice, setNotice] = useState<{ text: string; file: Loaded } | null>(null);
+  // Mudar afinação, capo ou oitava preserva as alturas: a posição manual é mantida (com a casa
+  // ajustada na mesma corda, se preciso) e só a que não cabe volta a ser sugerida pelo custo,
+  // com aviso (desfazer restaura).
   const change = (patch: Partial<Loaded>) => {
     if (!file) return;
-    const newTuning = patch.tuning ?? file.tuning;
-    const newCapo = patch.capo ?? file.capo;
-
-    let newEdits: Record<string, Spot>;
-    if (patch.tuning !== undefined || patch.capo !== undefined || patch.octave !== undefined) {
-      const notes = file.result.ok ? file.result.score.tracks[file.track ?? 0]!.notes.map((n) => ({ ...n, pitch: n.pitch + OCTAVES[file.octave] })) : [];
-      const recalculated: Record<string, Spot> = {};
-      for (const [id, spot] of Object.entries(file.edits)) {
-        const note = notes.find((n) => n.id === id);
-        if (!note) continue;
-        const newOpen = newTuning.strings[6 - spot.string];
-        if (newOpen === undefined) continue;
-        const newFret = note.pitch - newOpen - newCapo;
-        if (newFret >= 0 && newFret <= MAX_FRET - newCapo) {
-          recalculated[id] = { string: spot.string, fret: newFret };
-        }
-      }
-      for (const [id, spot] of Object.entries(patch.edits ?? {})) {
-        recalculated[id] = spot;
-      }
-      newEdits = recalculated;
-    } else {
-      newEdits = { ...file.edits, ...patch.edits };
+    let newEdits: Record<string, Spot> = { ...file.edits, ...patch.edits };
+    let recalculated = 0;
+    if ((patch.tuning !== undefined || patch.capo !== undefined || patch.octave !== undefined) && file.result.ok) {
+      const result = retuneEdits(
+        {
+          tracks: file.result.score.tracks.map((t) => t.notes),
+          track: patch.track ?? file.track ?? 0,
+          added: patch.added ?? file.added ?? [],
+          removed: patch.removed ?? file.removed ?? [],
+          octaveShift: OCTAVES[patch.octave ?? file.octave],
+        },
+        file.edits,
+        patch.tuning ?? file.tuning,
+        patch.capo ?? file.capo,
+      );
+      newEdits = { ...result.edits, ...patch.edits };
+      recalculated = result.incompatible.length;
     }
-
-    commit({ ...file, edits: newEdits, ...patch });
+    const next: Loaded = { ...file, edits: newEdits, ...patch };
+    commit(next);
+    setNotice(recalculated > 0
+      ? { text: `${recalculated} ${recalculated === 1 ? "posição manual não cabe" : "posições manuais não cabem"} na nova afinação, capo ou oitava e ${recalculated === 1 ? "foi recalculada" : "foram recalculadas"} pelo custo. Desfazer (Ctrl+Z) restaura.`, file: next }
+      : null);
   };
   /** Aplica afinação/capo do painel e persiste nas preferências. */
   const applyTuning = (nextTuning: Tuning, nextCapo: number) => {
@@ -548,6 +549,7 @@ export function Composer({ file, onLoad, saving, onNewBlank, initialTuning, init
             tuning={tuning}
             capo={capo}
           />
+          {notice && notice.file === file && <p role="status" className={css.warn}>⚠ {notice.text}</p>}
           {missing > 0 && <p role="alert" className={css.warn}>⚠ {missing} notas fora do alcance (marcadas com ×).</p>}
           {editError && editError.file === file && <p role="alert" className={css.warn}>⚠ {editError.text}</p>}
           {file && selected.length === 1 && !note && (
