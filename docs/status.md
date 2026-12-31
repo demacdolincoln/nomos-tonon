@@ -1,10 +1,29 @@
 # Status
 
 **Fase ativa:** Fase 2 — Fechar M9/M10 com foco em autoria (`docs/roadmap.md`)
-**Última atualização:** 2026-12-30
+**Última atualização:** 2026-12-31
 
 ## Feito
 
+- **Modos de seleção e edição + correções de seleção (2026-12-31):** a Composição passou a ter
+  `modo: seleção · edição` (seleção padrão). No modo de seleção, o clique escolhe compassos,
+  `Shift+clique` alterna compassos e as ações são globais para os selecionados — subir/descer
+  oitava (`Ctrl+↑`/`Ctrl+↓` e botões da faixa de seleção) transpõe todas as notas dos compassos
+  selecionados, adaptando as posições manuais. No modo de edição, clicar numa nota escolhe aquela
+  nota individualmente (altura, corda/casa, figura/duração, apagar) e clicar na pauta ou na linha
+  de uma corda da tablatura inicia a entrada (campo de casa sobre a corda, `Enter`/`Esc`), sem
+  selecionar o compasso inteiro — corrigido o bug de clique na corda. A seleção nativa de texto
+  do navegador ao selecionar vários compassos foi contida com `user-select: none` na
+  `.scoreStage`/`.scoreHost` e `preventDefault` em `pointerdown`, `mousedown` e `selectstart` no
+  host do alphaTab. Decisão do clique por modo extraída em `src/services/render/pointer.ts`
+  (`pointerIntent`), ids de notas por compasso em `notesInMeasures` (`src/core/model/edits.ts`);
+  testes em `tests/core/pointer.test.ts`, `tests/core/edits.test.ts`,
+  `tests/ui/composerModes.test.tsx` e `tests/ui/composerEntry.test.tsx`. Verificado no Chromium:
+  seleção de dois compassos sem seleção nativa, oitava global, troca para edição, clique na
+  corda abrindo o campo `Casa na corda 4` com foco, `Enter` criando a nota e sem erros de página
+  (só o 404 conhecido de `favicon.ico`). `npm run check` passa (51 arquivos, 301 testes).
+  Entrega de 7.6/7.5 e dívida 14.4 (entrada pela pauta e pela tablatura, voz/figura, `addNote`
+  só marca posição manual com corda e casa) segue no mesmo PR (#48).
 - **Decisão P10 registrada na documentação (2026-12-30):** troca de afinação/capo preserva
   alturas; posição manual adapta a casa na mesma corda, senão a sugestão escolhe corda/casa;
   nota inalcançável fica na partitura fora da tablatura (anel + cor na cabeça, aviso, silêncio
@@ -164,11 +183,12 @@
   Teoria.
 - **M10 (parcial):** correção manual de corda/casa por nota, projeto salvo no navegador
   (interruptor desligado por padrão, IndexedDB nativo — ADR-015), escolha de faixa,
-  adicionar/remover baixos (voz 2). 7.9 concluído; 7.6, 7.7 e 7.8 parciais (7.6: falta entrada
-  pela pauta/tablatura, voz/altura e posição da nota nova; 7.7: falta faixa de estrutura,
-  botão na faixa de seleção e rótulo de trecho clicável; 7.8: falta botão na faixa de
-  seleção); 7.10 parcial (modos gregos se perdem no `keyHint`); 7.14 concluído (registro único
-  e `HelpDialog`; teste de UI da ajuda fica em 12.3). 6.3 e 7.8 aguardam conferência visual.
+  adicionar/remover baixos (voz 2). Concluídos 7.5, 7.6, 7.9 e 7.14 (entrada pela pauta e pela
+  tablatura, voz/figura, posição da nota nova, modos de seleção/edição e cópia de UI do
+  histórico); 7.7 e 7.8 parciais (7.7: falta faixa de estrutura, botão na faixa de seleção e
+  rótulo de trecho clicável; 7.8: falta botão na faixa de seleção); 7.10 parcial (modos gregos
+  se perdem no `keyHint`); teste de UI da ajuda fica em 12.3. 6.3 e 7.8 aguardam conferência
+  visual.
 - **Fontes (11.2):** só Iosevka 400/500 (subconjuntos woff2 + licença OFL) em `public/fonts`;
   `tokens.css` com a caixa correta e base do Pages aplicada pelo Vite; `@font-face` de Bravura
   removido (o alphaTab a carrega); `npm run build` sem avisos de fonte; teste em

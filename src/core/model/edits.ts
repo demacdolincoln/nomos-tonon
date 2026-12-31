@@ -21,13 +21,18 @@ export interface NoteEdit {
 }
 
 /**
- * Acrescenta uma nota (marcada como entrada manual) sem mutar o arranjo original.
- * Devolve o mesmo array, sem mudança, quando a nota é inválida ou idêntica a uma existente.
+ * Acrescenta uma nota sem mutar o arranjo original. A posição manual só é marcada quando
+ * corda e casa foram informadas; sem posição, a sugestão de digitação fica livre para escolher
+ * a corda e a casa. Devolve o mesmo array quando a nota é inválida ou idêntica a uma existente.
  */
 export function addNote(notes: readonly Note[], edit: NoteEdit): Note[] {
   if (noteFieldProblems(edit).length > 0) return notes as Note[];
+  const hasString = edit.string !== undefined;
+  const hasFret = edit.fret !== undefined;
+  if (hasString !== hasFret) return notes as Note[];
   const id = newNoteId(notes);
-  const note: Note = { id, ...edit, positionSource: "manual" as const };
+  const note: Note = { id, ...edit };
+  if (hasString && hasFret) note.positionSource = "manual";
   if (notes.some((n) => noteKey(n) === noteKey(note))) return notes as Note[];
   return [...notes, note];
 }
@@ -55,10 +60,10 @@ export function editNote(
 }
 
 /**
- * Desloca a oitava (semitons) das notas cujos ids estão na lista. Nota que sairia da faixa MIDI
+ * Desloca a altura em semitons das notas cujos ids estão na lista. Nota que sairia da faixa MIDI
  * ou ficaria idêntica a outra não muda; se nenhuma muda, devolve o mesmo array.
  */
-export function shiftOctave(notes: readonly Note[], ids: readonly string[], semitones: number): Note[] {
+export function shiftPitch(notes: readonly Note[], ids: readonly string[], semitones: number): Note[] {
   const idSet = new Set(ids);
   let result = notes as Note[];
   for (const n of notes) {
@@ -69,6 +74,23 @@ export function shiftOctave(notes: readonly Note[], ids: readonly string[], semi
     result = result.map((o) => (o.id === n.id ? moved : o));
   }
   return result;
+}
+
+/** Desloca a oitava das notas indicadas (ver `shiftPitch`). */
+export function shiftOctave(notes: readonly Note[], ids: readonly string[], semitones: number): Note[] {
+  return shiftPitch(notes, ids, semitones);
+}
+
+/** Ids das notas cujo início cai em algum dos compassos informados, na ordem em que aparecem. */
+export function notesInMeasures(
+  notes: readonly Note[],
+  measures: readonly { start: number; duration: number }[],
+): string[] {
+  const ids: string[] = [];
+  for (const note of notes) {
+    if (measures.some((m) => note.start >= m.start && note.start < m.start + m.duration)) ids.push(note.id);
+  }
+  return ids;
 }
 
 /** Acha uma nota que começa exatamente num tick dentro de um compasso. */

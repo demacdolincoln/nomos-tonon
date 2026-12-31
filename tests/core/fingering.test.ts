@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { bestShift, suggestFingering } from "../../src/core/fingering/suggest";
+import { addNote } from "../../src/core/model/edits";
 
 const STD = { name: "Padrão", strings: [40, 45, 50, 55, 59, 64] };
 const notes = (...list: [number, number][]) =>
@@ -44,4 +45,14 @@ it("evita a corda em que o baixo ainda soa", () => {
   const [bass, melody] = suggestFingering(list, STD, 0);
   expect(bass?.string).toBe(5);
   expect(melody?.string).toBe(6);
+});
+
+it("nota nova sem posição recebe posição sugerida (dívida 14.4)", () => {
+  // addNote sem corda/casa não pode marcar positionSource manual, ou suggestFingering a ignora
+  const list = addNote([], { start: 0, duration: 480, pitch: 60, voice: 1 });
+  const [result] = suggestFingering(list, STD, 0);
+  expect(result?.string).toBeDefined();
+  expect(result?.fret).toBeDefined();
+  expect(result?.positionSource).toBe("suggested");
+  expect((STD.strings[6 - result!.string!] ?? 0) + result!.fret!).toBe(60);
 });
