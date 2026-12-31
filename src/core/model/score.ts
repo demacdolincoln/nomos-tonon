@@ -1,6 +1,15 @@
+import type { Mode } from "../theory/theory";
+
 export const PPQ = 480;
 export type Tick = number;
 export type MidiPitch = number;
+
+export interface KeyHint {
+  fifths: number;
+  minor: boolean;
+  /** Modo grego quando conhecido (escolha do usuário ou arquivo); ausente = jônio/eólio por `minor`. */
+  mode?: Mode;
+}
 
 export interface Tuning { name: string; strings: number[] } // MIDI, da corda 6 à 1
 
@@ -21,7 +30,7 @@ export interface Annotation { measure: number; tick: number; text: string }
 export interface Score {
   measures: Measure[];
   tempos: { tick: Tick; bpm: number }[];
-  keyHint?: { fifths: number; minor: boolean }; // o que o arquivo declara; não é verdade
+  keyHint?: KeyHint; // o que o arquivo declara ou o tom/modo escolhido; não é verdade
   tracks: Track[];
   sections: SectionLabel[];
   annotations: Annotation[];

@@ -1,5 +1,14 @@
 import { expect, it } from "vitest";
-import { borrowedChords, functions, keySignature, keyHintToTonic, scaleFromKeyHint, secondaryDominants } from "../../src/core/theory/harmony";
+import {
+  borrowedChords,
+  functions,
+  keyFromHint,
+  keyHintFromKey,
+  keySignature,
+  keyHintToTonic,
+  scaleFromKeyHint,
+  secondaryDominants,
+} from "../../src/core/theory/harmony";
 
 it("funções só em jônio e eólio", () => {
   expect(functions("aeolian")?.join("")).toBe("TSTSDSD");
@@ -31,4 +40,18 @@ it("escala a partir do keyHint", () => {
   expect(scaleFromKeyHint(1, false)).toEqual([7, 9, 11, 0, 2, 4, 6]); // G maior
   expect(scaleFromKeyHint(-1, false)).toEqual([5, 7, 9, 10, 0, 2, 4]); // F maior
   expect(scaleFromKeyHint(1, true)).toEqual([4, 6, 7, 9, 11, 0, 2]);  // E menor
+  expect(keyHintToTonic(-1, true)).toBe(2);                            // D menor
+});
+
+it("preserva modos gregos no keyHint", () => {
+  expect(keyHintFromKey(2, "dorian")).toEqual({ fifths: 0, minor: true, mode: "dorian" });
+  expect(keyFromHint({ fifths: 0, minor: true, mode: "dorian" })).toEqual({ tonic: 2, mode: "dorian" });
+  expect(scaleFromKeyHint(0, true, "dorian")).toEqual([2, 4, 5, 7, 9, 11, 0]); // D dórico
+
+  expect(keyHintFromKey(7, "mixolydian")).toEqual({ fifths: 0, minor: false, mode: "mixolydian" });
+  expect(keyFromHint({ fifths: 0, minor: false, mode: "mixolydian" })).toEqual({ tonic: 7, mode: "mixolydian" });
+  expect(scaleFromKeyHint(0, false, "mixolydian")).toEqual([7, 9, 11, 0, 2, 4, 5]); // G mixolídio
+
+  expect(keyFromHint({ fifths: 0, minor: true })).toEqual({ tonic: 9, mode: "aeolian" }); // antigo sem modo
+  expect(keyFromHint({ fifths: 0, minor: false })).toEqual({ tonic: 0, mode: "ionian" });
 });

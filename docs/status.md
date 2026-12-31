@@ -5,6 +5,18 @@
 
 ## Feito
 
+- **Item 7.10 — modo grego preservado no tom (2026-12-31):** `Score.keyHint` ganhou o campo
+  opcional `mode` (ADR-016, `docs/domain-model.md`). “Levar tom, modo e escala para a
+  composição” (`App.tsx`) e a troca de tom/modo no Composer usam `keyHintFromKey`, gravando
+  `{ fifths, minor, mode }`; `keyFromHint` e `scaleFromKeyHint` (em
+  `src/core/theory/harmony.ts`) recuperam a tônica e o modo grego, inclusive para modos
+  diferentes de jônio/eólio (Ré dórico permanece Ré dórico, não vira Lá eólio). O `keyHint`
+  faz parte de `Score` e persiste no projeto salvo; projetos/arquivos antigos sem `mode`
+  continuam lidos como jônio/eólio por `minor`. Corrigida também a tônica de `keyHint` menor
+  com bemóis em `keyHintToTonic` (ex.: uma bemol menor = Ré). Testes em
+  `tests/core/harmony.test.ts` e `tests/ui/composerKeyMode.test.tsx` (troca para Ré dórico,
+  recarga via `toProject`/`fromProject`, `keyHint` antigo). Verificado no Chromium levando Ré
+  dórico da Teoria para a Composição e recarregando o projeto salvo.
 - **Modos de seleção e edição + correções de seleção (2026-12-31):** a Composição passou a ter
   `modo: seleção · edição` (seleção padrão). No modo de seleção, o clique escolhe compassos,
   `Shift+clique` alterna compassos e as ações são globais para os selecionados — subir/descer
@@ -183,12 +195,11 @@
   Teoria.
 - **M10 (parcial):** correção manual de corda/casa por nota, projeto salvo no navegador
   (interruptor desligado por padrão, IndexedDB nativo — ADR-015), escolha de faixa,
-  adicionar/remover baixos (voz 2). Concluídos 7.5, 7.6, 7.9 e 7.14 (entrada pela pauta e pela
-  tablatura, voz/figura, posição da nota nova, modos de seleção/edição e cópia de UI do
-  histórico); 7.7 e 7.8 parciais (7.7: falta faixa de estrutura, botão na faixa de seleção e
-  rótulo de trecho clicável; 7.8: falta botão na faixa de seleção); 7.10 parcial (modos gregos
-  se perdem no `keyHint`); teste de UI da ajuda fica em 12.3. 6.3 e 7.8 aguardam conferência
-  visual.
+  adicionar/remover baixos (voz 2). Concluídos 7.5, 7.6, 7.9, 7.10 e 7.14 (entrada pela pauta e pela
+  tablatura, voz/figura, posição da nota nova, modos de seleção/edição, modo grego persistido
+  e cópia de UI do histórico); 7.7 e 7.8 parciais (7.7: falta faixa de estrutura, botão na
+  faixa de seleção e rótulo de trecho clicável; 7.8: falta botão na faixa de seleção); teste
+  de UI da ajuda fica em 12.3. 6.3 e 7.8 aguardam conferência visual.
 - **Fontes (11.2):** só Iosevka 400/500 (subconjuntos woff2 + licença OFL) em `public/fonts`;
   `tokens.css` com a caixa correta e base do Pages aplicada pelo Vite; `@font-face` de Bravura
   removido (o alphaTab a carrega); `npm run build` sem avisos de fonte; teste em
