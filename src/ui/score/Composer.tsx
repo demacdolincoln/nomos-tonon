@@ -23,7 +23,7 @@ import type { Note, Tuning } from "../../core/model/score";
 import { validateScore, type Violation } from "../../core/model/validate";
 import { adaptPosition, positionPitch } from "../../core/fingering/edits";
 import { MAX_FRET } from "../../core/fingering/suggest";
-import { keyHintToTonic, keySignature, scaleFromKeyHint } from "../../core/theory/harmony";
+import { keyFromHint, keyHintFromKey, scaleFromKeyHint } from "../../core/theory/harmony";
 import type { Mode } from "../../core/theory/theory";
 import { defaultTuning, tuningToStrings } from "../../core/tuning";
 import { updatePreferences } from "../../state/preferencesStore";
@@ -51,14 +51,8 @@ const WARNINGS: Record<string, string> = {
   percussion_ignored: "A percussão foi ignorada.",
   note_without_end: "Há notas sem fim no arquivo.",
 };
-const KEY_MODES: Record<Mode, boolean> = {
-  ionian: false, dorian: true, phrygian: true, lydian: false,
-  mixolydian: false, aeolian: true, locrian: true,
-};
-
-function keyFromHint(hint: { fifths: number; minor: boolean } | undefined): { tonic: number; mode: Mode } {
-  if (!hint) return { tonic: 0, mode: "ionian" };
-  return { tonic: keyHintToTonic(hint.fifths, hint.minor), mode: hint.minor ? "aeolian" : "ionian" };
+function keyChoiceFromHint(hint: { fifths: number; minor: boolean; mode?: Mode } | undefined): { tonic: number; mode: Mode } {
+  return hint ? keyFromHint(hint) : { tonic: 0, mode: "ionian" };
 }
 
 export interface Loaded {
@@ -86,7 +80,7 @@ export function Composer({ file, onLoad, saving, onNewBlank, initialTuning, init
   const tuning = file?.tuning ?? initialTuning ?? defaultTuning();
   const capo = file?.capo ?? initialCapo ?? 0;
   const initialHint = file?.result.ok ? file.result.score.keyHint : undefined;
-  const [keyChoice, setKeyChoice] = useState(() => keyFromHint(initialHint));
+  const [keyChoice, setKeyChoice] = useState(() => keyChoiceFromHint(initialHint));
   const lastHint = useRef(initialHint);
   const [note, setNote] = useState<string | null>(null);
   const [pendingNote, setPendingNote] = useState<FingeringSpot | null>(null);
@@ -169,13 +163,13 @@ export function Composer({ file, onLoad, saving, onNewBlank, initialTuning, init
   );
   const scalePcs = useMemo(() => {
     if (!score?.keyHint) return undefined;
-    return scaleFromKeyHint(score.keyHint.fifths, score.keyHint.minor);
+    return scaleFromKeyHint(score.keyHint.fifths, score.keyHint.minor, score.keyHint.mode);
   }, [score?.keyHint]);
   useEffect(() => {
     const hint = score?.keyHint;
     if (hint === lastHint.current) return;
     lastHint.current = hint;
-    setKeyChoice(keyFromHint(hint));
+    setKeyChoice(keyChoiceFromHint(hint));
   }, [score?.keyHint]);
 
   const notes = useMemo(() => suggestFingering(
@@ -239,7 +233,7 @@ export function Composer({ file, onLoad, saving, onNewBlank, initialTuning, init
   /** Troca o tom/modo sugerido da coluna esquerda e atualiza a armadura declarada (desfazível). */
   const changeKey = (nextTonic: number, nextMode: Mode) => {
     if (!file || !file.result.ok) return;
-    const hint = { fifths: keySignature(nextTonic, nextMode), minor: KEY_MODES[nextMode] };
+    const hint = keyHintFromKey(nextTonic, nextMode);
     lastHint.current = hint;
     setKeyChoice({ tonic: nextTonic, mode: nextMode });
     commit({

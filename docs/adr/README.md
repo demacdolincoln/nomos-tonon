@@ -19,3 +19,4 @@ Decisões estruturais devem ser registradas antes da implementação. Um ADR em 
 | [013](ADR-013-base-tecnica.md) | Base técnica | aceita | M0 |
 | [014](ADR-014-leitor-midi.md) | Leitor de MIDI próprio | aceita | M1 |
 | [015](ADR-015-persistencia.md) | Projeto salvo com IndexedDB nativo | aceito | M10 |
+| [016](ADR-016-modo-grego-no-keyhint.md) | Modo grego preservado no keyHint | aceita | M10 |

@@ -33,10 +33,16 @@ interface Note {
 interface Track { name: string; tuning: Tuning; capo: number; notes: Note[] }
 interface Measure { start: Tick; duration: Tick; timeSignature: [number, number] }
 interface SectionLabel { startMeasure: number; endMeasure: number; text: string }
+type Mode = "ionian" | "dorian" | "phrygian" | "lydian" | "mixolydian" | "aeolian" | "locrian";
+interface KeyHint {
+  fifths: number;
+  minor: boolean;
+  mode?: Mode; // modo grego quando conhecido; ausente = jônio/eólio por minor
+}
 interface Score {
   measures: Measure[];
   tempos: { tick: Tick; bpm: number }[];
-  keyHint?: { fifths: number; minor: boolean }; // o que o arquivo declara; não é verdade
+  keyHint?: KeyHint; // o que o arquivo declara ou o tom/modo escolhido; não é verdade
   tracks: Track[];
   sections: SectionLabel[];
 }
@@ -69,6 +75,7 @@ interface ViewState {
 
 - `Note.pitch` é a altura que soa.
 - Uma nota pode atravessar compassos; a ligadura é derivada na escrita.
+- `keyHint.mode` é opcional (ADR-016): quando ausente, o modo é jônio se `minor` for falso e eólio se verdadeiro; `fifths` e `minor` continuam representando a armadura do relativo maior/menor.
 
 **Como são verificados.** `validateScore` (`src/core/model/validate.ts`) devolve a lista de violações; verifica ainda: altura MIDI inteira de 0 a 127, duração inteira positiva e início inteiro não negativo, voz 1 ou 2, ids únicos, compassos contíguos, nota dentro da partitura e nenhuma nota idêntica a outra (mesma voz, ponto, altura, duração e posição). `addNote`, `editNote` e `shiftOctave` recusam a entrada inválida devolvendo o mesmo array, e a interface só grava a edição que não introduz violação nova.
 

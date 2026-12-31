@@ -5,7 +5,7 @@ import { Composer, type Loaded } from "./score/Composer";
 import { useSavedProject } from "./score/useSavedProject";
 import { HelpDialog } from "./shared/HelpDialog";
 import { createBlankScore } from "../core/model/blank";
-import { keySignature } from "../core/theory/harmony";
+import { keyHintFromKey } from "../core/theory/harmony";
 import type { Mode } from "../core/theory/theory";
 import type { Tuning } from "../core/model/score";
 import css from "./app.module.css";
@@ -40,10 +40,7 @@ export function App() {
   /** "Levar tom, modo e escala para a composição": cria já com o tom/modo da Teoria. */
   const takeToComposition = (tonic: number, m: Mode) => {
     const score = createBlankScore();
-    score.keyHint = {
-      fifths: keySignature(tonic, m),
-      minor: ["dorian", "phrygian", "aeolian", "locrian"].includes(m),
-    };
+    score.keyHint = keyHintFromKey(tonic, m);
     setMode("Composição");
     setFile(toLoaded(score, "Nova composição", saving.tuning, saving.capo));
   };
