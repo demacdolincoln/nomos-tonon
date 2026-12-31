@@ -75,6 +75,9 @@ function mount(file: Loaded) {
 const scoreNotes = () => (current?.result.ok ? current.result.score.tracks[0]!.notes : []);
 const click = (text: string) => act(() => { fireEvent.click(screen.getByText(text)); });
 const clickLabel = (label: string) => act(() => { fireEvent.click(screen.getByLabelText(label)); });
+const editMode = () => act(() => {
+  fireEvent.click(within(screen.getByRole("group", { name: "modo" })).getByText("edição"));
+});
 const key = (init: KeyboardEventInit) => act(() => { fireEvent.keyDown(document.body, init); });
 const group = (name: string) => screen.getByRole("group", { name });
 
@@ -83,7 +86,7 @@ afterEach(cleanup);
 describe("Composer: entrada de notas (item 7.6 e dívida 14.4)", () => {
   it("entra pela pauta com altura, figura e voz escolhidas e deixa a sugestão escolher a posição", () => {
     mount(blank());
-    clickLabel("modo de entrada de notas");
+    editMode();
     act(() => { fireEvent.click(within(group("voz da nota")).getByText("2")); });
     act(() => { fireEvent.click(within(group("figura da entrada")).getByText("colcheia")); });
 
@@ -103,7 +106,7 @@ describe("Composer: entrada de notas (item 7.6 e dívida 14.4)", () => {
   it("a tecla 2 também escolhe a voz das próximas notas", () => {
     mount(blank());
     key({ code: "Digit2" });
-    clickLabel("modo de entrada de notas");
+    editMode();
 
     click("pauta ré");
 
@@ -112,7 +115,7 @@ describe("Composer: entrada de notas (item 7.6 e dívida 14.4)", () => {
 
   it("entra pela tablatura com a casa digitada: posição manual e altura com capo", () => {
     mount(blank(2));
-    clickLabel("modo de entrada de notas");
+    editMode();
 
     click("casa 3 corda 2");
 
@@ -128,7 +131,7 @@ describe("Composer: entrada de notas (item 7.6 e dívida 14.4)", () => {
 
   it("recusa casa fora do braço com aviso e não cria nota", () => {
     mount(blank());
-    clickLabel("modo de entrada de notas");
+    editMode();
 
     click("casa inválida");
 

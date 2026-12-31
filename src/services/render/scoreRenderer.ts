@@ -2,6 +2,7 @@ import { AlphaTabApi, importer, model, PlayerMode, Settings, synth } from "@code
 import { configureNotation } from "./notation";
 import { barRatioAtX, pitchAtStaffY, tabStringAtY } from "./entry";
 import { outOfTabKey, outOfTabKeys } from "./outOfTab";
+import { pointerIntent } from "./pointer";
 import { activeIdsAt, measureAtTick, voiceIsAudible, type PlaybackVoice } from "./playback";
 import { measuresOf, selectionKey, selectionSpans, type SelectionItem } from "./selection";
 
@@ -302,8 +303,9 @@ export function createScoreRenderer(element: HTMLElement, callbacks: RendererCal
     const lookup = api.boundsLookup;
     if (!lookup) return null;
     for (const system of lookup.staffSystems) {
-      if (!inside(system.realBounds, x, y)) continue;
-      const masterBar = system.bars.find((bar) => inside(bar.realBounds, x, y)) ?? system.findBarAtPos(x);
+      // pequena folga: a corda mais grave/aguda pode cair na borda do sistema
+      if (!inside(system.realBounds, x, y, 4)) continue;
+      const masterBar = system.bars.find((bar) => inside(bar.realBounds, x, y, 4)) ?? system.findBarAtPos(x);
       if (!masterBar) continue;
       const bars = masterBar.bars;
       if (bars.length === 0) continue;
@@ -340,31 +342,41 @@ export function createScoreRenderer(element: HTMLElement, callbacks: RendererCal
 
   const onPointerDown = (event: PointerEvent) => {
     if (event.button !== 0) return;
+    // impede a seleção nativa de texto/HTML ao clicar ou arrastar sobre a partitura
+    event.preventDefault();
     const box = element.getBoundingClientRect();
     const x = event.clientX - box.left;
     const y = event.clientY - box.top;
     const hit = hitAt(x, y);
-    if (!hit) return;
+    const intent = pointerIntent(entryMode ? "edit" : "select", hit?.kind ?? null);
     const additive = event.shiftKey;
-    if (hit.kind === "note") {
+    if (intent === "pickNote") {
+      if (hit?.kind !== "note") return;
       callbacks.onNoteClick?.(hit.note);
-      if (additive) callbacks.onMeasureClick?.(hit.item.measure, hit.item.staff ?? 0, true);
+      if (!entryMode && additive) callbacks.onMeasureClick?.(hit.item.measure, hit.item.staff ?? 0, true);
       return;
     }
-    if (entryMode && !additive) {
+    if (intent === "enter") {
       const point = entryAt(x, y);
-      if (point) {
-        callbacks.onEntryClick?.(point);
-        return;
+      if (point) callbacks.onEntryClick?.(point);
+      return;
+    }
+    if (intent === "selectMeasure" && hit) {
+      if (hit.kind === "note") {
+        callbacks.onMeasureClick?.(hit.item.measure, hit.item.staff ?? 0, additive);
+      } else if (hit.kind === "beat") {
+        callbacks.onMeasureClick?.(hit.measure, 0, additive);
+      } else {
+        callbacks.onMeasureClick?.(hit.measure, hit.staff, additive);
       }
     }
-    if (hit.kind === "beat") {
-      callbacks.onMeasureClick?.(hit.measure, 0, additive);
-    } else {
-      callbacks.onMeasureClick?.(hit.measure, hit.staff, additive);
-    }
   };
+  // mousedown/selectstart também precisam ser contidos (alguns navegadores iniciam a
+  // seleção de texto no mousedown mesmo com pointerdown prevenido)
+  const preventNativeSelection = (event: Event) => event.preventDefault();
   element.addEventListener("pointerdown", onPointerDown, true);
+  element.addEventListener("mousedown", preventNativeSelection, true);
+  element.addEventListener("selectstart", preventNativeSelection, true);
 
   api.playerStateChanged.on((args) => {
     emitPlaying(args.state === synth.PlayerState.Playing && !args.stopped);
@@ -713,6 +725,8 @@ export function createScoreRenderer(element: HTMLElement, callbacks: RendererCal
     getOutOfScaleNoteRects,
     destroy: () => {
       element.removeEventListener("pointerdown", onPointerDown, true);
+      element.removeEventListener("mousedown", preventNativeSelection, true);
+      element.removeEventListener("selectstart", preventNativeSelection, true);
       api.destroy();
       emitPlaying(false);
     },

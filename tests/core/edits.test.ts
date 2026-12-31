@@ -7,6 +7,7 @@ import {
   editNote,
   shiftOctave,
   shiftPitch,
+  notesInMeasures,
   findNoteAt,
 } from "../../src/core/model/edits";
 
@@ -84,6 +85,22 @@ it("desloca a altura em semitons e recusa sair da faixa MIDI", () => {
   expect(next.find((n) => n.id === "a")!.pitch).toBe(61);
   expect(next.find((n) => n.id === "b")!.pitch).toBe(62);
   expect(shiftPitch(base, ["a"], -61)).toBe(base);
+});
+
+it("seleciona os ids das notas que começam nos compassos indicados", () => {
+  const measures = [
+    { start: 0, duration: 1920 },
+    { start: 1920, duration: 1920 },
+    { start: 3840, duration: 1920 },
+  ];
+  const long: Note[] = [
+    ...base,
+    { id: "d", start: 1920, duration: 480, pitch: 67, voice: 1 },
+    { id: "e", start: 3840, duration: 480, pitch: 69, voice: 1 },
+  ];
+  expect(notesInMeasures(long, [])).toEqual([]);
+  expect(notesInMeasures(long, [measures[1]!])).toEqual(["d"]);
+  expect(notesInMeasures(long, [measures[0]!, measures[2]!])).toEqual(["a", "b", "c", "e"]);
 });
 
 it("acha a nota em um tick dentro de um compasso", () => {

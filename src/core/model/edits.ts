@@ -81,6 +81,18 @@ export function shiftOctave(notes: readonly Note[], ids: readonly string[], semi
   return shiftPitch(notes, ids, semitones);
 }
 
+/** Ids das notas cujo início cai em algum dos compassos informados, na ordem em que aparecem. */
+export function notesInMeasures(
+  notes: readonly Note[],
+  measures: readonly { start: number; duration: number }[],
+): string[] {
+  const ids: string[] = [];
+  for (const note of notes) {
+    if (measures.some((m) => note.start >= m.start && note.start < m.start + m.duration)) ids.push(note.id);
+  }
+  return ids;
+}
+
 /** Acha uma nota que começa exatamente num tick dentro de um compasso. */
 export function findNoteAt(
   notes: readonly Note[],

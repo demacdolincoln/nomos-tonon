@@ -98,12 +98,13 @@ Três colunas (170 px, flexível, 170 px) e, abaixo, uma faixa com o braço sinc
 4. **Fundo da partitura:** `fundo: claro · papel · escuro`, só no cartão da partitura. Padrão por tema: claro no tema claro; papel (`--paper`) no tema escuro. Escolha manual persiste e deixa de acompanhar o tema.
 5. Conteúdo: clave de sol com "8" abaixo (violão), armadura na pauta, fórmula de compasso, "TAB" na tablatura (sem armadura). Cifras e rótulos acima da pauta.
 6. **Duas vozes:** voz 1 com hastes para cima e cor 1; voz 2 com hastes para baixo e cor 2; números da tab na cor da voz. Nota **fora da escala**: contorno diferente (tracejado), cor de alerta e **bequadro/acidente**; nunca só cor.
-7. **Entrada de notas:** clicar na pauta **ou** digitar o número da casa sobre a linha da corda na tablatura. Os dois modos coexistem.
-8. **Quebra de linha:** marcador `↵` no fim do compasso. Só exibição; não é exportada.
-9. **Seleção:** clique seleciona um compasso (clicar de novo limpa); `Shift+clique` alterna elementos individuais na seleção — nota, batida/pausa ou compasso inteiro — destacados separadamente; `Esc` limpa. A seleção usa `selection-bg` e `selection-border`, só na linha clicada da pauta/tablatura.
-10. **Reprodução:** durante a execução, o compasso ativo recebe `playing-bg` e `playing-border` (borda superior mais espessa), distintos da seleção, só na linha da pauta; cada nota ativa — cabeça na pauta e número na tablatura — ganha um anel ao redor. O destaque some ao pausar ou parar; não há linha vertical de progresso.
-11. **Voltar às sugestões:** ação explícita do usuário sobre a tablatura (botão ou item de menu de contexto), nunca automática. Limpa todas as posições manuais e deixa o algoritmo sugerir tudo de novo, com desfazer. Trocar afinação/capo não oferece “manter casas”.
-12. **Nota fora da tablatura:** quando afinação/capo tornam a nota inalcançável, ela continua na pauta e fica sem posição na tablatura. A cabeça da nota na pauta recebe **anel em volta + cor de alerta** (`warn`), e a interface mostra aviso textual. A nota **não soa no playback**; o MusicXML continua exportando a nota na pauta para o MuseScore lidar com ela.
+7. **Modos de interação:** `modo: seleção · edição` (grupo de opção única; **seleção** é o padrão). No modo de seleção, clicar num compasso o seleciona (clicar de novo limpa); `Shift+clique` alterna compassos na seleção; `Esc` limpa. As ações do modo de seleção são globais para os compassos selecionados — subir/descer oitava (`Ctrl+↑`/`Ctrl+↓` e botões da faixa de seleção) transpõe todas as notas desses compassos, adaptando as posições manuais. No modo de edição, a seleção de compassos é limpa; clicar numa nota escolhe aquela nota individualmente (altura, corda, figura/duração, apagar), e clicar na pauta ou na linha de uma corda da tablatura inicia a entrada de nota naquele tempo/corda (campo de casa sobre a corda, `Enter` confirma, `Esc` cancela) — nunca seleciona o compasso inteiro.
+8. **Entrada de notas:** no modo de edição, clicar na pauta escolhe a altura pelo y ou digitar o número da casa sobre a linha da corda na tablatura escolhe corda, casa e altura. Os controles `voz da nota` (1/2) e `figura da entrada` valem para as próximas notas; a nota criada sem posição deixa a sugestão escolher corda/casa, e a criada pela tablatura grava posição manual. Os dois meios coexistem.
+9. **Quebra de linha:** marcador `↵` no fim do compasso. Só exibição; não é exportada.
+10. **Seleção:** usa `selection-bg` e `selection-border`, só na linha clicada da pauta/tablatura; a nota escolhida para edição individual tem contorno tracejado (`scorePicked`). O texto da partitura não é selecionável nativamente (nem com `Shift+clique`/arrasto): `user-select: none` e `pointerdown`/`mousedown`/`selectstart` contidos no host.
+11. **Reprodução:** durante a execução, o compasso ativo recebe `playing-bg` e `playing-border` (borda superior mais espessa), distintos da seleção, só na linha da pauta; cada nota ativa — cabeça na pauta e número na tablatura — ganha um anel ao redor. O destaque some ao pausar ou parar; não há linha vertical de progresso.
+12. **Voltar às sugestões:** ação explícita do usuário sobre a tablatura (botão ou item de menu de contexto), nunca automática. Limpa todas as posições manuais e deixa o algoritmo sugerir tudo de novo, com desfazer. Trocar afinação/capo não oferece “manter casas”.
+13. **Nota fora da tablatura:** quando afinação/capo tornam a nota inalcançável, ela continua na pauta e fica sem posição na tablatura. A cabeça da nota na pauta recebe **anel em volta + cor de alerta** (`warn`), e a interface mostra aviso textual. A nota **não soa no playback**; o MusicXML continua exportando a nota na pauta para o MuseScore lidar com ela.
 
 ### 5.3 Coluna direita (nota e compasso)
 Fica ativa quando há seleção; sem ela, aparece esmaecida.
@@ -127,10 +128,10 @@ Região de casas realçada, com numeração, sincronizada com a seleção.
 | `1` / `2` | Voz ativa | Composição |
 | `←` `→` | Mover nota (composição); trocar posição no braço (teoria) | Ambos |
 | `↑` `↓` | Trocar corda | Composição |
-| `Ctrl+↑` / `Ctrl+↓` | Subir ou descer uma oitava | Composição |
+| `Ctrl+↑` / `Ctrl+↓` | Subir ou descer uma oitava: da nota escolhida (edição) ou de todas as notas dos compassos selecionados (seleção) | Composição |
 | `Ctrl+Enter` | Quebra de linha após o compasso | Composição |
 | `R` | Rótulo do compasso | Composição |
-| `Shift+clique` | Alternar elemento individual (nota, pausa/batida, compasso) na seleção | Composição |
+| `Shift+clique` | Alternar compasso na seleção (modo de seleção) | Composição |
 | `Enter` / `Esc` | Efetivar / descartar sugestão; `Esc` também limpa a seleção | Composição |
 | `1`–`7` | Selecionar acorde do campo | Teoria |
 | `Esc` | Limpar acorde | Teoria |
@@ -147,4 +148,4 @@ Região de casas realçada, com numeração, sincronizada com a seleção.
 
 **Teoria (M7):** trocar tom pelo círculo e pelo campo de texto; trocar modo; alternar quintas/tonal/acordes e ver os estados; selecionar acorde (círculo, campo, braço e formas mudam juntos); ver as duas colunas de dominantes e empréstimo sem clicar; trocar afinação e ver formas e braço mudarem; cada sistema do braço com suas posições; visão de celular; os dois temas.
 
-**Composição (M11):** os cinco estados do círculo; dicas de tom e acorde; selecionar um e vários compassos; tocar seleção e tocar só uma voz; oitava, quebra de linha e rótulo (colchete e cor); os três fundos da partitura e o padrão por tema; nota fora da escala distinguível sem cor; compasso em execução e notas ativas com destaque próprio, sem linha vertical; trocar afinação/capo preserva alturas, adapta posições e sinaliza nota fora da tablatura (anel + cor, silêncio no playback); “voltar às sugestões” limpa as posições manuais com desfazer.
+**Composição (M11):** os cinco estados do círculo; dicas de tom e acorde; selecionar um e vários compassos no modo de seleção e aplicar oitava global; alternar para o modo de edição, escolher nota individual e alterar figura/altura, e entrar nota pela pauta e pela corda da tablatura sem selecionar o compasso; nenhuma seleção nativa de texto ao selecionar vários compassos; tocar seleção e tocar só uma voz; oitava, quebra de linha e rótulo (colchete e cor); os três fundos da partitura e o padrão por tema; nota fora da escala distinguível sem cor; compasso em execução e notas ativas com destaque próprio, sem linha vertical; trocar afinação/capo preserva alturas, adapta posições e sinaliza nota fora da tablatura (anel + cor, silêncio no playback); “voltar às sugestões” limpa as posições manuais com desfazer.
