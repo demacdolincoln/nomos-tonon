@@ -6,6 +6,7 @@ import {
   removeNote,
   editNote,
   shiftOctave,
+  shiftPitch,
   findNoteAt,
 } from "../../src/core/model/edits";
 
@@ -25,16 +26,25 @@ it("adiciona uma nota com id gerado", () => {
   expect(added.voice).toBe(1);
   expect(typeof added.id).toBe("string");
   expect(added.id).not.toBe("a");
-  expect(added.positionSource).toBe("manual");
+  // dívida 14.4: sem corda/casa a nota não é manual; a sugestão escolhe a posição
+  expect(added.positionSource).toBeUndefined();
+  expect(added.string).toBeUndefined();
+  expect(added.fret).toBeUndefined();
   // original não é mutado
   expect(base).toHaveLength(3);
 });
 
-it("adiciona nota com corda e casa", () => {
+it("adiciona nota com corda e casa e marca a posição como manual", () => {
   const next = addNote(base, { start: 0, duration: 480, pitch: 60, voice: 1, string: 3, fret: 5 });
   const added = next.find((n) => n.id !== "a" && n.id !== "b" && n.id !== "c")!;
   expect(added.string).toBe(3);
   expect(added.fret).toBe(5);
+  expect(added.positionSource).toBe("manual");
+});
+
+it("recusa posição incompleta (só corda ou só casa)", () => {
+  expect(addNote(base, { start: 0, duration: 480, pitch: 60, voice: 1, string: 3 })).toBe(base);
+  expect(addNote(base, { start: 0, duration: 480, pitch: 60, voice: 1, fret: 5 })).toBe(base);
 });
 
 it("remove uma nota por id sem mutar o original", () => {
@@ -67,6 +77,13 @@ it("sobe e desce a oitava de notas específicas", () => {
 it("deslocar oitava não muta o original", () => {
   shiftOctave(base, ["a"], 12);
   expect(base.find((n) => n.id === "a")!.pitch).toBe(60);
+});
+
+it("desloca a altura em semitons e recusa sair da faixa MIDI", () => {
+  const next = shiftPitch(base, ["a"], 1);
+  expect(next.find((n) => n.id === "a")!.pitch).toBe(61);
+  expect(next.find((n) => n.id === "b")!.pitch).toBe(62);
+  expect(shiftPitch(base, ["a"], -61)).toBe(base);
 });
 
 it("acha a nota em um tick dentro de um compasso", () => {

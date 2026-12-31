@@ -1,5 +1,6 @@
 import { AlphaTabApi, importer, model, PlayerMode, Settings, synth } from "@coderline/alphatab";
 import { configureNotation } from "./notation";
+import { barRatioAtX, pitchAtStaffY, tabStringAtY } from "./entry";
 import { outOfTabKey, outOfTabKeys } from "./outOfTab";
 import { activeIdsAt, measureAtTick, voiceIsAudible, type PlaybackVoice } from "./playback";
 import { measuresOf, selectionKey, selectionSpans, type SelectionItem } from "./selection";
@@ -21,6 +22,22 @@ export interface NoteClick {
   rect?: Rect;
 }
 
+export interface EntryPoint {
+  measure: number;
+  /** 0 = pauta (notação), 1 = tablatura. */
+  staff: number;
+  /** Fração do compasso [0, 1) correspondente ao x clicado. */
+  ratio: number;
+  /** Retângulo da linha clicada (pauta ou tablatura). */
+  rect: Rect;
+  /** Coordenadas do clique no palco (para posicionar a entrada de casa). */
+  click: { x: number; y: number };
+  /** Altura MIDI sugerida pelo y na pauta. */
+  pitch?: number;
+  /** Corda (1 = aguda) sugerida pelo y na tablatura. */
+  string?: number;
+}
+
 export interface PlaybackHighlight {
   /** Compasso em execução (índice no modelo). */
   measure: number;
@@ -34,6 +51,7 @@ export interface RendererCallbacks {
   onMeasureClick?: (measure: number, staff: number, additive: boolean) => void;
   onElementClick?: (item: SelectionItem) => void;
   onNoteClick?: (hit: NoteClick) => void;
+  onEntryClick?: (point: EntryPoint) => void;
   onPlayingChange?: (playing: boolean) => void;
   onPlaybackChange?: (highlight: PlaybackHighlight | null) => void;
   onRender?: () => void;
@@ -87,6 +105,7 @@ export function createScoreRenderer(element: HTMLElement, callbacks: RendererCal
   let warnColor: model.Color | null = null;
   let outOfTab = new Set<string>();
   let activeVoice: PlaybackVoice = "both";
+  let entryMode = false;
   let voicePlaybackDirty = false;
   let playbackKey = "";
   /** Quebras já aplicadas ao modelo do alphaTab (índices "antes do compasso"), para não renderizar à toa. */
@@ -278,16 +297,68 @@ export function createScoreRenderer(element: HTMLElement, callbacks: RendererCal
     return null;
   };
 
+  /** Ponto de entrada de nota (pauta/tablatura) sob o clique, com compasso, tempo e altura/corda. */
+  const entryAt = (x: number, y: number): EntryPoint | null => {
+    const lookup = api.boundsLookup;
+    if (!lookup) return null;
+    for (const system of lookup.staffSystems) {
+      if (!inside(system.realBounds, x, y)) continue;
+      const masterBar = system.bars.find((bar) => inside(bar.realBounds, x, y)) ?? system.findBarAtPos(x);
+      if (!masterBar) continue;
+      const bars = masterBar.bars;
+      if (bars.length === 0) continue;
+      const distanceTo = (bar: typeof bars[number]) => {
+        const r = bar.realBounds;
+        if (y < r.y) return r.y - y;
+        if (y > r.y + r.h) return y - (r.y + r.h);
+        return 0;
+      };
+      const bar = [...bars].sort((a, b) => distanceTo(a) - distanceTo(b))[0]!;
+      const staff = bar.bar.staff.index;
+      const master = bar.bar.masterBar;
+      const barDuration = master.calculateDuration();
+      const beats = bar.beats.map((beatBounds) => {
+        const beat = beatBounds.beat;
+        const bounds = beatBounds.realBounds ?? beatBounds.visualBounds;
+        return { x: bounds.x, w: bounds.w, start: beat.playbackStart, duration: beat.playbackDuration };
+      });
+      const ratio = barRatioAtX(x, beats, barDuration);
+      const bounds = rectOf(bar.realBounds);
+      const point: EntryPoint = {
+        measure: masterBar.index,
+        staff,
+        ratio,
+        rect: rectOf(bar.visualBounds),
+        click: { x, y },
+      };
+      if (staff === 0) point.pitch = pitchAtStaffY(y, bounds);
+      else point.string = tabStringAtY(y, bounds, bar.bar.staff.tuning.length || 6);
+      return point;
+    }
+    return null;
+  };
+
   const onPointerDown = (event: PointerEvent) => {
     if (event.button !== 0) return;
     const box = element.getBoundingClientRect();
-    const hit = hitAt(event.clientX - box.left, event.clientY - box.top);
+    const x = event.clientX - box.left;
+    const y = event.clientY - box.top;
+    const hit = hitAt(x, y);
     if (!hit) return;
     const additive = event.shiftKey;
     if (hit.kind === "note") {
       callbacks.onNoteClick?.(hit.note);
       if (additive) callbacks.onMeasureClick?.(hit.item.measure, hit.item.staff ?? 0, true);
-    } else if (hit.kind === "beat") {
+      return;
+    }
+    if (entryMode && !additive) {
+      const point = entryAt(x, y);
+      if (point) {
+        callbacks.onEntryClick?.(point);
+        return;
+      }
+    }
+    if (hit.kind === "beat") {
       callbacks.onMeasureClick?.(hit.measure, 0, additive);
     } else {
       callbacks.onMeasureClick?.(hit.measure, hit.staff, additive);
@@ -632,6 +703,7 @@ export function createScoreRenderer(element: HTMLElement, callbacks: RendererCal
     stop,
     setSpeed,
     setVoice,
+    setEntryMode: (enabled: boolean) => { entryMode = enabled; },
     setSelection,
     selectionRects,
     getMeasureRect,

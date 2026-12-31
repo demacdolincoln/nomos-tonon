@@ -1,5 +1,5 @@
 import { Fragment, forwardRef, useEffect, useImperativeHandle, useRef, useState } from "react";
-import { createScoreRenderer, type NoteClick, type PlaybackHighlight, type Rect, type SelectionRect } from "../../services/render/scoreRenderer";
+import { createScoreRenderer, type EntryPoint, type NoteClick, type PlaybackHighlight, type Rect, type SelectionRect } from "../../services/render/scoreRenderer";
 import type { SelectionItem } from "../../services/render/selection";
 import { useStore } from "../../state";
 import { OptionGroup } from "../shared/OptionGroup";
@@ -41,6 +41,13 @@ export interface ScoreActions {
   setVoice: (voice: PlaybackVoice) => void;
 }
 
+export interface FretEntry {
+  measure: number;
+  ratio: number;
+  string: number;
+  fret: number;
+}
+
 interface Props {
   xml: string;
   selection: SelectionItem[];
@@ -50,6 +57,10 @@ interface Props {
   onSelect: (measure: number, staff: number, additive: boolean) => void;
   onSelectElement: (item: SelectionItem) => void;
   onPickNote: (hit: NoteClick) => void;
+  /** Entrada de nota pela pauta (staff 0). A tablatura abre o campo de casa sobre a corda. */
+  entryMode: boolean;
+  onEntryPoint: (point: EntryPoint) => void;
+  onFretEntry: (entry: FretEntry) => void;
   onPlayingChange: (playing: boolean) => void;
   /** Compassos após os quais a linha quebra (por projeto, só visualização, nunca exportado). */
   lineBreaksAfter: number[];
@@ -62,13 +73,16 @@ interface Props {
 }
 
 export const ScoreView = forwardRef<ScoreActions, Props>(function ScoreView(
-  { xml, selection, speed, voice, pickedNote, onSelect, onSelectElement, onPickNote, onPlayingChange,
+  { xml, selection, speed, voice, pickedNote, onSelect, onSelectElement, onPickNote,
+    entryMode, onEntryPoint, onFretEntry, onPlayingChange,
     lineBreaksAfter, measureCount, sections, scalePcs }, ref,
 ) {
   const containerRef = useRef<HTMLDivElement>(null);
   const rendererRef = useRef<ReturnType<typeof createScoreRenderer> | null>(null);
-  const latest = useRef({ onSelect, onSelectElement, onPickNote, onPlayingChange, lineBreaksAfter });
-  latest.current = { onSelect, onSelectElement, onPickNote, onPlayingChange, lineBreaksAfter };
+  const latest = useRef({ onSelect, onSelectElement, onPickNote, onEntryPoint, onFretEntry, onPlayingChange, lineBreaksAfter });
+  latest.current = { onSelect, onSelectElement, onPickNote, onEntryPoint, onFretEntry, onPlayingChange, lineBreaksAfter };
+  const fretInputRef = useRef<HTMLInputElement>(null);
+  const [fretEntry, setFretEntry] = useState<{ point: EntryPoint; value: string } | null>(null);
   const measureCountRef = useRef(measureCount);
   measureCountRef.current = measureCount;
   const [renderVersion, setRenderVersion] = useState(0);
@@ -125,6 +139,13 @@ export const ScoreView = forwardRef<ScoreActions, Props>(function ScoreView(
         setPickedRect(hit.rect ?? null);
         latest.current.onPickNote(hit);
       },
+      onEntryClick: (point) => {
+        if (point.staff === 1 && point.string !== undefined) {
+          setFretEntry({ point, value: "" });
+          return;
+        }
+        latest.current.onEntryPoint(point);
+      },
       onPlayingChange: (playing) => {
         latest.current.onPlayingChange(playing);
         if (!playing) setPlayback(null);
@@ -162,6 +183,15 @@ export const ScoreView = forwardRef<ScoreActions, Props>(function ScoreView(
   useEffect(() => {
     rendererRef.current?.setVoice(voice);
   }, [voice]);
+
+  useEffect(() => {
+    rendererRef.current?.setEntryMode(entryMode);
+    if (!entryMode) setFretEntry(null);
+  }, [entryMode]);
+
+  useEffect(() => {
+    if (fretEntry) fretInputRef.current?.focus();
+  }, [fretEntry]);
 
   useEffect(() => {
     rendererRef.current?.setSelection(selection);
@@ -219,6 +249,7 @@ export const ScoreView = forwardRef<ScoreActions, Props>(function ScoreView(
   useEffect(() => {
     setPickedRect(null);
     setPlayback(null);
+    setFretEntry(null);
     rendererRef.current?.loadMusicXml(xml, alphaTabBreakIndexes(latest.current.lineBreaksAfter, measureCountRef.current));
     const card = containerRef.current?.closest(`.${css.card}`) as HTMLElement | null;
     if (card && rendererRef.current) {
@@ -239,7 +270,7 @@ export const ScoreView = forwardRef<ScoreActions, Props>(function ScoreView(
       <div className={css.score}>
         <div className={css.scoreStage}>
           {/* O alphaTab é dono deste elemento: o destroy() dele faz innerHTML = "" (apagaria a sobreposição). */}
-          <div ref={containerRef} className={css.scoreHost} />
+          <div ref={containerRef} className={css.scoreHost} data-entry={entryMode ? "true" : undefined} />
           {/* Sobreposição irmã do host, na mesma origem do stage (coordenadas do boundsLookup) */}
           <div className={css.scoreOverlay} aria-hidden="true">
               {/* Seleção de compassos/elementos/notas */}
@@ -310,6 +341,40 @@ export const ScoreView = forwardRef<ScoreActions, Props>(function ScoreView(
                 </Fragment>
               ))}
           </div>
+          {fretEntry && (
+            <div className={css.entryOverlay}>
+              <input
+                ref={fretInputRef}
+                className={css.fretInput}
+                style={{ left: fretEntry.point.click.x - 14, top: fretEntry.point.click.y - 13 }}
+                value={fretEntry.value}
+                inputMode="numeric"
+                maxLength={2}
+                aria-label={`Casa na corda ${fretEntry.point.string}`}
+                onChange={(e) => setFretEntry({ ...fretEntry, value: e.target.value.replace(/\D/g, "") })}
+                onKeyDown={(e) => {
+                  if (e.code === "Escape") {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    setFretEntry(null);
+                    return;
+                  }
+                  if (e.code === "Enter") {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    const fret = Number(fretEntry.value);
+                    if (fretEntry.value === "" || !Number.isInteger(fret)) return;
+                    const point = fretEntry.point;
+                    if (point.string === undefined) return;
+                    setFretEntry(null);
+                    latest.current.onFretEntry({
+                      measure: point.measure, ratio: point.ratio, string: point.string, fret,
+                    });
+                  }
+                }}
+              />
+            </div>
+          )}
         </div>
       </div>
     </section>

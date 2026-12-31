@@ -99,7 +99,10 @@ line.edge { fill: none; }
 .score { overflow-x: auto; }
 .scoreStage { position: relative; }
 .scoreHost { position: relative; z-index: 2; width: 100%; height: 100%; min-height: 200px; }
+.scoreHost[data-entry="true"] { cursor: crosshair; }
 .scoreOverlay { position: absolute; inset: 0; z-index: 1; pointer-events: none; }
+.entryOverlay { position: absolute; inset: 0; z-index: 3; pointer-events: none; }
+.fretInput { position: absolute; z-index: 1; pointer-events: auto; box-sizing: border-box; width: 28px; padding: 1px 2px; text-align: center; border: 1px solid var(--color-accent); border-radius: var(--radius-chip); background: var(--color-surface); color: var(--color-text); font: inherit; line-height: 1.2; }
 .scoreSelected { position: absolute; box-sizing: border-box; z-index: 1; background: var(--color-selection-bg); border: 1.5px solid var(--color-selection-border); }
 .scorePlaying { position: absolute; box-sizing: border-box; z-index: 2; background: var(--color-playing-bg); border: 2px solid var(--color-playing-border); border-top-width: 4px; }
 .scoreSounding { position: absolute; box-sizing: border-box; z-index: 3; border: 2px solid var(--color-playing-border); border-radius: 999px; }

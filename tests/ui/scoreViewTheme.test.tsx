@@ -8,6 +8,7 @@ const mocks = vi.hoisted(() => ({
   loadMusicXml: vi.fn(),
   setSpeed: vi.fn(),
   setVoice: vi.fn(),
+  setEntryMode: vi.fn(),
   setSelection: vi.fn(),
   setLineBreaks: vi.fn(),
   state: {
@@ -27,6 +28,7 @@ vi.mock("../../src/services/render/scoreRenderer", () => ({
     loadMusicXml: mocks.loadMusicXml,
     setSpeed: mocks.setSpeed,
     setVoice: mocks.setVoice,
+    setEntryMode: mocks.setEntryMode,
     setSelection: mocks.setSelection,
     setLineBreaks: mocks.setLineBreaks,
     selectionRects: () => [],
@@ -54,6 +56,9 @@ function renderScore() {
       onSelect={() => {}}
       onSelectElement={() => {}}
       onPickNote={() => {}}
+      entryMode={false}
+      onEntryPoint={() => {}}
+      onFretEntry={() => {}}
       onPlayingChange={() => {}}
       lineBreaksAfter={[]}
       measureCount={1}

@@ -1,15 +1,16 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { arrange } from "../../core/model/arrange";
-import { addNote, editNote, removeNote, shiftOctave } from "../../core/model/edits";
+import { addNote, editNote, removeNote, shiftPitch, type NoteEdit } from "../../core/model/edits";
 import { bestShift, suggestFingering } from "../../core/fingering/suggest";
 import { chordShapeEdits, type ChordShape, type FingeringSpot } from "../../core/fingering/alternatives";
 import { retuneEdits } from "../../core/fingering/retune";
 import { importMidi, type ImportResult } from "../../core/formats/midi";
-import { ScoreView, type ScoreActions } from "./ScoreView";
+import { ScoreView, type FretEntry, type ScoreActions } from "./ScoreView";
 import { exportMusicXml } from "../../core/formats/musicxml";
 import { sanitizeLineBreaks, toggleLineBreak as toggleBreak } from "../../services/render/lineBreaks";
 import { locateNote } from "../../services/render/locate";
-import type { NoteClick } from "../../services/render/scoreRenderer";
+import type { EntryPoint, NoteClick } from "../../services/render/scoreRenderer";
+import { entryStartTick } from "../../services/render/entry";
 import { measuresOf, singleMeasure, toggleSelection, type SelectionItem } from "../../services/render/selection";
 import type { PlaybackVoice } from "../../services/render/playback";
 import { OptionGroup } from "../shared/OptionGroup";
@@ -20,7 +21,7 @@ import {
 } from "../../services/render/playback";
 import type { Note, Tuning } from "../../core/model/score";
 import { validateScore, type Violation } from "../../core/model/validate";
-import { adaptPosition } from "../../core/fingering/edits";
+import { adaptPosition, positionPitch } from "../../core/fingering/edits";
 import { MAX_FRET } from "../../core/fingering/suggest";
 import { keyHintToTonic, keySignature, scaleFromKeyHint } from "../../core/theory/harmony";
 import type { Mode } from "../../core/theory/theory";
@@ -34,6 +35,10 @@ import { ComposerFretboard } from "./ComposerFretboard";
 import css from "../app.module.css";
 
 const OCTAVES = { "uma abaixo": -12, original: 0, "uma acima": 12 };
+const FIGURES = { semibreve: 1920, "mínima": 960, "semínima": 480, colcheia: 240, semicolcheia: 120 } as const;
+type Figure = keyof typeof FIGURES;
+const FIGURE_NAMES = Object.keys(FIGURES) as Figure[];
+const figureFor = (duration: number): Figure | null => FIGURE_NAMES.find((name) => FIGURES[name] === duration) ?? null;
 type Spot = FingeringSpot;
 const SPEED_PRESETS = { "50%": 0.5, "75%": 0.75, "100%": 1 } as const;
 type SpeedPreset = keyof typeof SPEED_PRESETS;
@@ -138,6 +143,9 @@ export function Composer({ file, onLoad, saving, onNewBlank, initialTuning, init
   const [labelEditing, setLabelEditing] = useState<{ measure: number; text: string } | null>(null);
   const [speed, setSpeed] = useState(1);
   const [voice, setVoice] = useState<PlaybackVoice>("both");
+  const [entryMode, setEntryMode] = useState(false);
+  const [entryVoice, setEntryVoice] = useState<1 | 2>(1);
+  const [entryDuration, setEntryDuration] = useState(480);
   const [playing, setPlaying] = useState(false);
   /** Histórico de estados para desfazer/refazer (item 7.9). */
   const [history, setHistory] = useState<History<Loaded> | null>(null);
@@ -272,13 +280,13 @@ export function Composer({ file, onLoad, saving, onNewBlank, initialTuning, init
     transform: (notes: Note[]) => Note[],
     refusal: string,
     adjustEdits?: (edits: Loaded["edits"], after: Note[]) => Loaded["edits"],
-  ) => {
-    if (!file || !file.result.ok) return;
+  ): string | null => {
+    if (!file || !file.result.ok) return null;
     const trackIdx = file.track ?? 0;
     const score = file.result.score;
     const before = score.tracks[trackIdx]?.notes ?? [];
     const after = transform(before);
-    if (after === before) { setEditError({ text: refusal, file }); return; }
+    if (after === before) { setEditError({ text: refusal, file }); return null; }
     const newScore = {
       ...score,
       tracks: score.tracks.map((t, i) => (i === trackIdx ? { ...t, notes: after } : t)),
@@ -287,23 +295,77 @@ export function Composer({ file, onLoad, saving, onNewBlank, initialTuning, init
     const violationKey = (v: Violation) => `${v.code}|${v.noteId ?? ""}`;
     const known = new Set(validateScore(score).map(violationKey));
     const introduced = validateScore(newScore).find((v) => !known.has(violationKey(v)));
-    if (introduced) { setEditError({ text: `Edição recusada: ${introduced.message}`, file }); return; }
+    if (introduced) { setEditError({ text: `Edição recusada: ${introduced.message}`, file }); return null; }
     commit({
       ...file,
       edits: adjustEdits ? adjustEdits(file.edits, after) : file.edits,
       result: { ok: true, score: newScore, warnings: file.result.warnings },
     });
+    return after.find((n) => !before.some((b) => b.id === n.id))?.id ?? null;
   };
 
-  /** Adiciona uma nota (semínima, voz 1, dó central) no início do compasso. */
+  /** Adiciona uma nota e seleciona a nota criada; com `spot`, grava a posição manual. */
+  const addEntryNote = (edit: NoteEdit, spot?: Spot, select = true) => {
+    if (!file || !file.result.ok) return;
+    const beforeIds = new Set((file.result.score.tracks[file.track ?? 0]?.notes ?? []).map((n) => n.id));
+    const addedId = applyNotes(
+      (notes) => addNote(notes, edit),
+      "Já existe uma nota igual nesse ponto.",
+      spot ? (edits, after) => {
+        const added = after.find((n) => !beforeIds.has(n.id));
+        return added ? { ...edits, [added.id]: spot } : edits;
+      } : undefined,
+    );
+    if (addedId && select) setNote(addedId);
+  };
+
+  /** Adiciona uma nota (dó central, figura e voz escolhidas) no início do compasso. */
   const addNoteToMeasure = (measureIndex: number) => {
     if (!file || !file.result.ok) return;
     const measure = file.result.score.measures[measureIndex];
     if (!measure) return;
-    applyNotes(
-      (notes) => addNote(notes, { start: measure.start, duration: 480, pitch: 60, voice: 1 }),
-      "Já existe uma nota igual nesse ponto.",
-    );
+    addEntryNote({
+      start: entryStartTick(measure, 0, entryDuration),
+      duration: entryDuration,
+      pitch: 60,
+      voice: entryVoice,
+    }, undefined, false);
+  };
+
+  /** Entrada pela pauta: altura vem do y clicado e o início do compasso vem do x. */
+  const addFromStaff = (point: EntryPoint) => {
+    if (!file || !file.result.ok || point.staff !== 0 || point.pitch === undefined) return;
+    const measure = file.result.score.measures[point.measure];
+    if (!measure) return;
+    addEntryNote({
+      start: entryStartTick(measure, point.ratio, entryDuration),
+      duration: entryDuration,
+      pitch: point.pitch,
+      voice: entryVoice,
+    });
+  };
+
+  /** Entrada pela tablatura: a casa digitada sobre a corda define a posição manual e a altura. */
+  const addFromFret = (entry: FretEntry) => {
+    if (!file || !file.result.ok) return;
+    const measure = file.result.score.measures[entry.measure];
+    if (!measure) return;
+    const maxFret = Math.max(0, MAX_FRET - file.capo);
+    if (!Number.isInteger(entry.fret) || entry.fret < 0 || entry.fret > maxFret) {
+      setEditError({ text: `Casa inválida: use um número inteiro de 0 a ${maxFret}.`, file });
+      return;
+    }
+    const pitch = positionPitch({ string: entry.string, fret: entry.fret }, file.tuning, file.capo);
+    if (pitch === undefined) {
+      setEditError({ text: "Corda ou casa inválida para a afinação atual.", file });
+      return;
+    }
+    addEntryNote({
+      start: entryStartTick(measure, entry.ratio, entryDuration),
+      duration: entryDuration,
+      pitch,
+      voice: entryVoice,
+    }, { string: entry.string, fret: entry.fret });
   };
 
   /** Remove a nota atualmente escolhida para edição, com a posição manual dela. */
@@ -318,13 +380,33 @@ export function Composer({ file, onLoad, saving, onNewBlank, initialTuning, init
   };
 
   /**
-   * Sobe ou desce a oitava da nota atualmente escolhida. A posição manual acompanha a nota na
-   * mesma corda, se a casa couber no braço; senão a nota volta a ser sugerida pelo custo.
+   * Transpõe a nota atual por semitons. A posição manual acompanha a nota na mesma corda,
+   * se a casa couber no braço; senão a nota volta a ser sugerida pelo custo.
    */
-  const shiftCurrentOctave = (semitones: number) => {
+  const transposeCurrent = (semitones: number) => {
     if (!note || !file) return;
     applyNotes(
-      (notes) => shiftOctave(notes, [note], semitones),
+      (notes) => {
+        const moved = shiftPitch(notes, [note], semitones);
+        if (moved === notes) return notes;
+        return moved.map((n) => {
+          if (n.id !== note || (n.string === undefined && n.fret === undefined)) return n;
+          const adapted = n.string !== undefined && n.fret !== undefined
+            ? adaptPosition({ string: n.string, fret: n.fret }, n.pitch + OCTAVES[file.octave], file.tuning, file.capo)
+            : null;
+          const copy = { ...n };
+          if (adapted) {
+            copy.string = adapted.string;
+            copy.fret = adapted.fret;
+            copy.positionSource = "manual";
+          } else {
+            delete copy.string;
+            delete copy.fret;
+            delete copy.positionSource;
+          }
+          return copy;
+        });
+      },
       "A nota sairia da faixa de alturas MIDI (0 a 127).",
       (edits, after) => {
         const spot = edits[note];
@@ -338,6 +420,8 @@ export function Composer({ file, onLoad, saving, onNewBlank, initialTuning, init
       },
     );
   };
+  const shiftCurrentOctave = (semitones: number) => transposeCurrent(semitones);
+  const shiftCurrentPitch = (semitones: number) => transposeCurrent(semitones);
 
   /** Muda a duração da nota atualmente escolhida. */
   const setCurrentDuration = (duration: number) => {
@@ -373,6 +457,11 @@ export function Composer({ file, onLoad, saving, onNewBlank, initialTuning, init
   };
 
   const toggle = () => { scoreRef.current?.playPause(); };
+  /** Troca a voz ativa de reprodução; 1/2 também passa a ser a voz das próximas notas. */
+  const chooseVoice = (next: PlaybackVoice) => {
+    setVoice(next);
+    if (next === "1" || next === "2") setEntryVoice(next === "2" ? 2 : 1);
+  };
   const pickNote = (hit: NoteClick) => {
     if (!score) return;
     setNote(locateNote(notes, score.measures, hit));
@@ -468,7 +557,7 @@ export function Composer({ file, onLoad, saving, onNewBlank, initialTuning, init
       if (!e.ctrlKey && !e.shiftKey && !e.altKey &&
         (e.code === SHORTCUTS.voice1.code || e.code === SHORTCUTS.voice2.code)) {
         e.preventDefault();
-        setVoice(e.code === SHORTCUTS.voice1.code ? "1" : "2");
+        chooseVoice(e.code === SHORTCUTS.voice1.code ? "1" : "2");
         return;
       }
       if (e.code !== SHORTCUTS.play.code || (e.target as HTMLElement).closest("input, select, button, label")) return;
@@ -571,6 +660,19 @@ export function Composer({ file, onLoad, saving, onNewBlank, initialTuning, init
           {file && selected.length === 1 && !note && (
             <button type="button" onClick={() => addNoteToMeasure(selected[0]!)} aria-label="adicionar nota no compasso">+ nota</button>
           )}
+          {file && (
+            <div className={css.bar} role="group" aria-label="entrada de notas">
+              <button type="button" aria-pressed={entryMode} aria-label="modo de entrada de notas"
+                onClick={() => setEntryMode((on) => !on)}>entrada de notas</button>
+              {entryMode && (<>
+                <OptionGroup label="voz da nota" options={["1", "2"] as const} value={entryVoice === 2 ? "2" : "1"}
+                  onChange={(v) => setEntryVoice(v === "2" ? 2 : 1)} />
+                <OptionGroup label="figura da entrada" options={FIGURE_NAMES} value={figureFor(entryDuration)}
+                  onChange={(v) => setEntryDuration(FIGURES[v])} />
+                <span className={css.legend}>Clique na pauta ou digite a casa sobre a corda na tablatura; Enter confirma, Esc cancela.</span>
+              </>)}
+            </div>
+          )}
           <p className={css.legend}>{selectionLabel()}Clique num compasso; Shift+clique seleciona notas, pausas e compassos individualmente; Esc limpa.</p>
           {labelEditing && (
             <div className={css.group}>
@@ -601,9 +703,12 @@ export function Composer({ file, onLoad, saving, onNewBlank, initialTuning, init
               ))}
               {file?.edits[current.id] && <button type="button" onClick={() => choose()}>voltar à sugestão</button>}
               <div className={css.end}>
+                <button type="button" onClick={() => shiftCurrentPitch(-1)} aria-label="descer meio tom">altura ↓</button>
+                <button type="button" onClick={() => shiftCurrentPitch(1)} aria-label="subir meio tom">altura ↑</button>
                 <button type="button" onClick={() => shiftCurrentOctave(-12)} aria-label="descer oitava">oitava ↓</button>
                 <button type="button" onClick={() => shiftCurrentOctave(12)} aria-label="subir oitava">oitava ↑</button>
-                <button type="button" onClick={() => setCurrentDuration(current.duration === 480 ? 240 : 480)} aria-label="alternar duração">duração {current.duration === 480 ? "semínima" : "colcheia"}</button>
+                <OptionGroup label="figura da nota" options={FIGURE_NAMES} value={figureFor(current.duration)}
+                  onChange={(v) => setCurrentDuration(FIGURES[v])} />
                 <button type="button" onClick={removeCurrentNote} aria-label="apagar nota">apagar</button>
               </div>
             </>)}
@@ -618,12 +723,13 @@ export function Composer({ file, onLoad, saving, onNewBlank, initialTuning, init
               {([["1", "1"], ["2", "2"], ["both", "ambas"]] as const).map(([value, label]) => (
                 <button key={value} type="button" aria-pressed={voice === value}
                   aria-label={value === "both" ? "ambas as vozes" : `voz ${label}`}
-                  onClick={() => setVoice(value)}>{label}</button>
+                  onClick={() => chooseVoice(value)}>{label}</button>
               ))}
             </span>
           </div>
           {xml && <ScoreView ref={scoreRef} xml={xml} selection={selection} speed={speed} voice={voice} pickedNote={current?.id ?? null}
-            onSelect={selectMeasure} onSelectElement={selectElement} onPickNote={pickNote} onPlayingChange={setPlaying}
+            onSelect={selectMeasure} onSelectElement={selectElement} onPickNote={pickNote}
+            entryMode={entryMode} onEntryPoint={addFromStaff} onFretEntry={addFromFret} onPlayingChange={setPlaying}
             lineBreaksAfter={lineBreaksAfter} measureCount={measureCount} sections={score?.sections ?? []} scalePcs={scalePcs} />}
         </>
       )}
