@@ -219,6 +219,9 @@ line.edge { fill: none; }
   justify-content: center;
 }
 .iconButton:hover { color: var(--color-accent); }
+.iconButton[aria-pressed="true"] { color: var(--color-accent); }
+.iconButton:disabled { opacity: 0.4; cursor: default; color: inherit; }
+.page button:disabled { opacity: 0.45; cursor: default; }
 
 /* Tela de ajuda de atalhos */
 .helpOverlay {
