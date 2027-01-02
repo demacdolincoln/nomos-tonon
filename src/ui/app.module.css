@@ -105,7 +105,8 @@ line.edge { fill: none; }
 .scoreHost { position: relative; z-index: 2; width: 100%; height: 100%; min-height: 200px; user-select: none; -webkit-user-select: none; }
 .scoreHost[data-entry="true"] { cursor: crosshair; }
 .scoreOverlay { position: absolute; inset: 0; z-index: 1; pointer-events: none; }
-.entryOverlay { position: absolute; inset: 0; z-index: 3; pointer-events: none; }
+.scoreLabelLayer { position: absolute; inset: 0; z-index: 3; pointer-events: none; }
+.entryOverlay { position: absolute; inset: 0; z-index: 4; pointer-events: none; }
 .fretInput { position: absolute; z-index: 1; pointer-events: auto; box-sizing: border-box; width: 28px; padding: 1px 2px; text-align: center; border: 1px solid var(--color-accent); border-radius: var(--radius-chip); background: var(--color-surface); color: var(--color-text); font: inherit; line-height: 1.2; }
 .scoreSelected { position: absolute; box-sizing: border-box; z-index: 1; background: var(--color-selection-bg); border: 1.5px solid var(--color-selection-border); }
 .scorePlaying { position: absolute; box-sizing: border-box; z-index: 2; background: var(--color-playing-bg); border: 2px solid var(--color-playing-border); border-top-width: 4px; }
@@ -118,7 +119,19 @@ line.edge { fill: none; }
 .labelOutline { fill: none; stroke: var(--color-text); stroke-width: 1.5px; }
 .labelBracket { fill: none; stroke: currentColor; stroke-width: 2px; }
 .scoreLineBreak { position: absolute; color: var(--color-text-2); line-height: 0; }
-.scoreLabel { position: absolute; font-size: 11px; font-weight: 500; white-space: nowrap; pointer-events: auto; cursor: default; }
+.scoreLabel { position: absolute; font-size: 11px; font-weight: 500; white-space: nowrap; pointer-events: auto; cursor: pointer; }
+.scoreToolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; }
+.structureStrip { display: flex; gap: 2px; height: 22px; margin: 8px 0 4px; }
+.structureBlock { flex: 1 1 0; min-width: 0; display: flex; align-items: center; justify-content: center;
+  box-sizing: border-box; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; padding: 0 4px;
+  font-size: var(--text-xs); font-weight: 500; border-top: 3px solid currentColor;
+  border-radius: 2px 2px 0 0; background: var(--color-surface-alt); color: var(--color-text); }
+.structureBlock.label0 { color: var(--color-accent); }
+.structureBlock.label1 { color: var(--color-voice-1); }
+.structureBlock.label2 { color: var(--color-voice-2); }
+.structureBlock.label3 { color: var(--color-warn); }
+.structureBlock.label4 { color: var(--color-success); }
+.structureEmpty { color: var(--color-text-muted); border-top-color: var(--color-border); }
 .scoreOutOfScale { position: absolute; box-sizing: border-box; border: 2px dashed var(--color-warn); border-radius: 3px; pointer-events: none; }
 .scoreOutOfTab { position: absolute; box-sizing: border-box; border: 2px solid var(--color-warn); border-radius: 50%; pointer-events: none; }
 .scoreOutOfScaleAccident { position: absolute; font-size: 10px; line-height: 1; color: var(--color-warn); pointer-events: none; }

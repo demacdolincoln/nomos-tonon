@@ -80,7 +80,7 @@ Implementar em `ui/shared/degreeColors.ts` (função pura, testada).
 | Nota fora da escala | `warn` | Contorno tracejado e bequadro/acidente |
 | Nota fora da tablatura | `warn` | Anel em volta da cabeça + nota colorida na pauta; aviso textual; silêncio no playback |
 | Grau da escala | Viridis | Número dentro, contorno, anel duplo na tônica |
-| Seção (rótulo) | Cor derivada do texto | Colchete e texto do rótulo |
+| Seção (rótulo) | Cor derivada do texto | Colchete, texto do rótulo e bloco da faixa de estrutura |
 | Seleção | `selection-bg` + `selection-border` | Retângulo/contorno sobre o elemento selecionado (compasso, batida/pausa ou nota); nota escolhida para edição com contorno tracejado |
 | Reprodução | `playing-bg` + `playing-border` | Compasso em execução com borda superior mais espessa; cada nota ativa (cabeça na pauta e número na tablatura) com anel ao redor |
 | Opção ativa | `accent` | Sublinhado |

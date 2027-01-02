@@ -19,7 +19,7 @@ import { Switch } from "../shared/Switch";
 import {
   bpmForPlaybackSpeed, MAX_PLAYBACK_BPM, MIN_PLAYBACK_BPM, playbackSpeedForBpm,
 } from "../../services/render/playback";
-import type { Note, Tuning } from "../../core/model/score";
+import type { Note, SectionLabel, Tuning } from "../../core/model/score";
 import { validateScore, type Violation } from "../../core/model/validate";
 import { adaptPosition, positionPitch } from "../../core/fingering/edits";
 import { MAX_FRET } from "../../core/fingering/suggest";
@@ -135,8 +135,8 @@ export function Composer({ file, onLoad, saving, onNewBlank, initialTuning, init
   };
   const [selection, setSelection] = useState<SelectionItem[]>([]);
   const selected = useMemo(() => measuresOf(selection), [selection]);
-  /** Rótulo de seção em edição (tecla R): compasso e texto digitado. */
-  const [labelEditing, setLabelEditing] = useState<{ measure: number; text: string } | null>(null);
+  /** Rótulo de seção em edição (tecla R ou botão da faixa): trecho e texto digitado. */
+  const [labelEditing, setLabelEditing] = useState<{ startMeasure: number; endMeasure: number; text: string } | null>(null);
   const [speed, setSpeed] = useState(1);
   const [voice, setVoice] = useState<PlaybackVoice>("both");
   const [mode, setMode] = useState<EditorMode>("select");
@@ -470,13 +470,30 @@ export function Composer({ file, onLoad, saving, onNewBlank, initialTuning, init
     onLoad(next);
   };
 
-  /** Edita (ou cria) o rótulo de seção que começa num compasso. Texto vazio remove o rótulo. */
-  const setSectionLabel = (measure: number, text: string) => {
+  /** Abre a edição do rótulo para o trecho selecionado (ou para o rótulo que contém um só compasso). */
+  const openLabelEditor = (measures: readonly number[]) => {
+    if (!score || measures.length === 0) return;
+    const unique = [...new Set(measures)]
+      .filter((m) => Number.isInteger(m) && m >= 0 && m < measureCount)
+      .sort((a, b) => a - b);
+    if (unique.length === 0) return;
+    const start = unique[0]!;
+    const end = unique[unique.length - 1]!;
+    const existing = score.sections.find((s) => s.startMeasure === start && s.endMeasure === end)
+      ?? (start === end ? score.sections.find((s) => s.startMeasure <= start && start <= s.endMeasure) : undefined)
+      ?? score.sections.find((s) => s.startMeasure === start);
+    setLabelEditing(existing
+      ? { startMeasure: existing.startMeasure, endMeasure: existing.endMeasure, text: existing.text }
+      : { startMeasure: start, endMeasure: end, text: "" });
+  };
+
+  /** Edita (ou cria) o rótulo de seção de um trecho. Texto vazio remove o rótulo. */
+  const setSectionLabel = (startMeasure: number, endMeasure: number, text: string) => {
     if (!file || !file.result.ok) return;
     const trimmed = text.trim();
-    const newSections = score!.sections.filter((s) => s.startMeasure !== measure);
+    const newSections = score!.sections.filter((s) => s.startMeasure !== startMeasure);
     if (trimmed) {
-      newSections.push({ startMeasure: measure, endMeasure: measure, text: trimmed });
+      newSections.push({ startMeasure, endMeasure, text: trimmed });
       newSections.sort((a, b) => a.startMeasure - b.startMeasure);
     }
     const next: Loaded = {
@@ -485,6 +502,21 @@ export function Composer({ file, onLoad, saving, onNewBlank, initialTuning, init
     };
     commit(next);
     setLabelEditing(null);
+  };
+
+  /** Clique num rótulo: seleciona seus compassos; com Shift, inclui os rótulos de mesmo nome. */
+  const selectSection = (section: SectionLabel, additive: boolean) => {
+    if (!score) return;
+    const ranges = additive
+      ? [section, ...score.sections.filter((s) => s.text === section.text)]
+      : [section];
+    const picked = new Set<number>();
+    for (const s of ranges) {
+      const start = Math.max(0, Math.min(measureCount - 1, s.startMeasure));
+      const end = Math.max(start, Math.min(measureCount - 1, s.endMeasure));
+      for (let m = start; m <= end; m++) picked.add(m);
+    }
+    setSelection([...picked].sort((a, b) => a - b).map((measure) => ({ kind: "measure" as const, measure, staff: 0 })));
   };
 
   const toggle = () => { scoreRef.current?.playPause(); };
@@ -568,10 +600,7 @@ export function Composer({ file, onLoad, saving, onNewBlank, initialTuning, init
       if (!e.ctrlKey && !e.shiftKey && !e.altKey && e.code === "KeyR") {
         e.preventDefault();
         if (labelEditing) return;
-        const m = singleMeasure(selection);
-        if (m === null) return;
-        const existing = score?.sections.find((s) => s.startMeasure === m);
-        setLabelEditing({ measure: m, text: existing?.text ?? "" });
+        openLabelEditor(measuresOf(selection));
         return;
       }
       if (e.ctrlKey && (e.code === "ArrowUp" || e.code === "ArrowDown")) {
@@ -723,6 +752,16 @@ export function Composer({ file, onLoad, saving, onNewBlank, initialTuning, init
                   <path d="M10 1v5H3M5.5 3.5 3 6l2.5 2.5" fill="none" stroke="currentColor" strokeWidth={1.5} strokeLinecap="round" strokeLinejoin="round" />
                 </svg>
               </button>
+              <button type="button" className={css.iconButton}
+                aria-label="editar rótulo dos compassos selecionados"
+                title="Rótulo de seção (R)"
+                disabled={selected.length === 0}
+                onClick={() => openLabelEditor(selected)}>
+                <svg viewBox="0 0 14 14" width={14} height={14} aria-hidden="true">
+                  <path d="M1.5 2.5h7l3.5 4.5-3.5 4.5h-7z" fill="none" stroke="currentColor" strokeWidth={1.5} strokeLinejoin="round" />
+                  <circle cx="3.8" cy="7" r="0.9" fill="currentColor" />
+                </svg>
+              </button>
             </div>
           )}
           <p className={css.legend}>
@@ -732,19 +771,26 @@ export function Composer({ file, onLoad, saving, onNewBlank, initialTuning, init
           </p>
           {labelEditing && (
             <div className={css.group}>
-              <label>Rótulo (compasso {labelEditing.measure + 1}):</label>
+              <label>{labelEditing.startMeasure === labelEditing.endMeasure
+                ? `Rótulo (compasso ${labelEditing.startMeasure + 1}):`
+                : `Rótulo (compassos ${labelEditing.startMeasure + 1} a ${labelEditing.endMeasure + 1}):`}</label>
               <input
                 ref={labelInputRef}
                 className={css.input}
                 value={labelEditing.text}
                 onChange={(e) => setLabelEditing({ ...labelEditing, text: e.target.value })}
                 onKeyDown={(e) => {
-                  if (e.code === "Enter") { e.preventDefault(); setSectionLabel(labelEditing.measure, labelEditing.text); }
+                  if (e.code === "Enter") {
+                    e.preventDefault();
+                    setSectionLabel(labelEditing.startMeasure, labelEditing.endMeasure, labelEditing.text);
+                  }
                   if (e.code === "Escape") { e.preventDefault(); setLabelEditing(null); }
                 }}
-                aria-label={`Rótulo do compasso ${labelEditing.measure + 1}`}
+                aria-label={labelEditing.startMeasure === labelEditing.endMeasure
+                  ? `Rótulo do compasso ${labelEditing.startMeasure + 1}`
+                  : `Rótulo dos compassos ${labelEditing.startMeasure + 1} a ${labelEditing.endMeasure + 1}`}
               />
-              <button type="button" onClick={() => setSectionLabel(labelEditing.measure, labelEditing.text)}>OK</button>
+              <button type="button" onClick={() => setSectionLabel(labelEditing.startMeasure, labelEditing.endMeasure, labelEditing.text)}>OK</button>
               <button type="button" onClick={() => setLabelEditing(null)}>Cancelar</button>
             </div>
           )}
@@ -784,7 +830,7 @@ export function Composer({ file, onLoad, saving, onNewBlank, initialTuning, init
             </span>
           </div>
           {xml && <ScoreView ref={scoreRef} xml={xml} selection={selection} speed={speed} voice={voice} pickedNote={current?.id ?? null}
-            onSelect={selectMeasure} onSelectElement={selectElement} onPickNote={pickNote}
+            onSelect={selectMeasure} onSelectSection={selectSection} onSelectElement={selectElement} onPickNote={pickNote}
             entryMode={mode === "edit"} onEntryPoint={addFromStaff} onFretEntry={addFromFret} onPlayingChange={setPlaying}
             lineBreaksAfter={lineBreaksAfter} measureCount={measureCount} sections={score?.sections ?? []} scalePcs={scalePcs} />}
         </>

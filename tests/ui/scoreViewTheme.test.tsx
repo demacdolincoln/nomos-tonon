@@ -54,6 +54,7 @@ function renderScore() {
       voice="both"
       pickedNote={null}
       onSelect={() => {}}
+      onSelectSection={() => {}}
       onSelectElement={() => {}}
       onPickNote={() => {}}
       entryMode={false}

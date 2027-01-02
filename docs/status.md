@@ -1,10 +1,25 @@
 # Status
 
 **Fase ativa:** Fase 2 — Fechar M9/M10 com foco em autoria (`docs/roadmap.md`)
-**Última atualização:** 2026-12-31
+**Última atualização:** 2027-01-01
 
 ## Feito
 
+- **Item 7.7 — rótulos de seção completos (2027-01-01):** `SectionLabel` passou a editar o
+  trecho dos compassos selecionados (mínimo–máximo), por `R` ou pelo novo botão de rótulo da
+  faixa de seleção (ícone sem caixa, inativo sem seleção; texto vazio remove; entra no
+  histórico). Clicar no colchete do rótulo seleciona seus compassos; com Shift inclui todos
+  os rótulos de mesmo texto. Os colchetes sobrepostos ficam em no máximo dois níveis. O
+  cartão da partitura ganhou o interruptor `faixa de estrutura`, que mostra a peça inteira em
+  blocos proporcionais ao número de compassos (`structureBlocks` em
+  `src/services/render/structure.ts`, testado em `tests/core/structure.test.ts`). Os rótulos
+  ganharam uma camada própria acima do alphaTab para receber o clique; a seleção e as demais
+  marcações de sobreposição continuam sob o host do alphaTab, sem cobrir notas e pautas.
+  Testes em `tests/ui/composerLabels.test.tsx` e `tests/ui/scoreViewStructure.test.tsx`.
+  Verificado no Chromium: rótulo de trecho 1–3 criado pelo botão, estrutura proporcional
+  (blocos 3 e 5 compassos), clique no rótulo selecionando 1, 2 e 3, troca de tema e os três
+  fundos sem erros novos (só o 404 conhecido de `favicon.ico`). `npm run check` passa
+  (56 arquivos, 317 testes).
 - **Item 7.8 — quebra de linha na faixa de seleção (2027-01-01):** a faixa de seleção passou a
   ficar visível no modo de seleção, com as ações de oitava e a nova ação de quebra de linha
   desabilitadas sem seleção. O botão de quebra de linha (ícone sem caixa, `aria-pressed`)
@@ -169,7 +184,7 @@
   Fica o nativo; a sobreposição desenha só o colchete, com cor derivada do texto.
   `configureNotation` (`src/services/render/notation.ts`) mantém `NotationElement.EffectMarker`
   visível; o MusicXML exportado não muda. Testes em `tests/core/notation.test.ts`.
-  Falta conferir no navegador (dois temas, três fundos).
+  Conferido no navegador em 2027-01-01 (dois temas, três fundos), junto com o restante de 7.7.
 - **Item 2.3 — Cifras/anotações (`Annotation`) (Fase 2 / M10):** tipo `Annotation` (`measure`, `tick`, `text`)
   adicionado a `Score` em `src/core/model/score.ts`; exportação no MusicXML como
   `<direction><words>` acima da pauta em `src/core/formats/musicxml.ts`; coberto por teste em
@@ -202,11 +217,11 @@
   Teoria.
 - **M10 (parcial):** correção manual de corda/casa por nota, projeto salvo no navegador
   (interruptor desligado por padrão, IndexedDB nativo — ADR-015), escolha de faixa,
-  adicionar/remover baixos (voz 2). Concluídos 7.5, 7.6, 7.9, 7.10 e 7.14 (entrada pela pauta e pela
-  tablatura, voz/figura, posição da nota nova, modos de seleção/edição, modo grego persistido
-  e cópia de UI do histórico); 7.7 e 7.8 parciais (7.7: falta faixa de estrutura, botão na
-  faixa de seleção e rótulo de trecho clicável; 7.8: falta botão na faixa de seleção); teste
-  de UI da ajuda fica em 12.3. 6.3 e 7.8 aguardam conferência visual.
+  adicionar/remover baixos (voz 2). Concluídos 7.5, 7.6, 7.7, 7.8, 7.9, 7.10 e 7.14 (entrada
+  pela pauta e pela tablatura, voz/figura, posição da nota nova, modos de seleção/edição,
+  rótulos com faixa de estrutura, quebra de linha na faixa de seleção, modo grego persistido
+  e cópia de UI do histórico); teste de UI da ajuda fica em 12.3. 6.3 aguarda conferência
+  visual em outros navegadores/telas.
 - **Fontes (11.2):** só Iosevka 400/500 (subconjuntos woff2 + licença OFL) em `public/fonts`;
   `tokens.css` com a caixa correta e base do Pages aplicada pelo Vite; `@font-face` de Bravura
   removido (o alphaTab a carrega); `npm run build` sem avisos de fonte; teste em
@@ -311,8 +326,8 @@
 
 ## Próximo passo exato
 
-1. Fechar a Fase 2 na ordem: 7.6 (entrada completa de notas), 7.10 (modos gregos), 7.7/7.8
-   (faixa de seleção, rótulos e quebras), testes de UI e revisão visual.
+1. Fechar a Fase 2: consolidar `ViewState`/stores (2.2), revisar documentação e conferir a
+   seção 5 do `ui-spec` nos dois temas e três fundos.
 2. Fechar a Fase 3: validar 2.8, 5.4, 7.11–7.13 e 9.2, rodar o checklist manual da seção 5 do
    `ui-spec` e registrar em `status.md`.
 

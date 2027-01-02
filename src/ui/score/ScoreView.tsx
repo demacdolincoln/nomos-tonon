@@ -3,9 +3,11 @@ import { createScoreRenderer, type EntryPoint, type NoteClick, type PlaybackHigh
 import type { SelectionItem } from "../../services/render/selection";
 import { useStore } from "../../state";
 import { OptionGroup } from "../shared/OptionGroup";
+import { Switch } from "../shared/Switch";
 import type { SectionLabel } from "../../core/model/score";
 import type { PlaybackVoice } from "../../services/render/playback";
 import { alphaTabBreakIndexes } from "../../services/render/lineBreaks";
+import { structureBlocks } from "../../services/render/structure";
 import { resolveScoreBackground, resolveTheme, type ScoreBackground, type Theme } from "../../services/render/theme";
 import css from "../app.module.css";
 
@@ -55,6 +57,7 @@ interface Props {
   voice: PlaybackVoice;
   pickedNote: string | null;
   onSelect: (measure: number, staff: number, additive: boolean) => void;
+  onSelectSection: (section: SectionLabel, additive: boolean) => void;
   onSelectElement: (item: SelectionItem) => void;
   onPickNote: (hit: NoteClick) => void;
   /** Entrada de nota pela pauta (staff 0). A tablatura abre o campo de casa sobre a corda. */
@@ -73,14 +76,14 @@ interface Props {
 }
 
 export const ScoreView = forwardRef<ScoreActions, Props>(function ScoreView(
-  { xml, selection, speed, voice, pickedNote, onSelect, onSelectElement, onPickNote,
+  { xml, selection, speed, voice, pickedNote, onSelect, onSelectSection, onSelectElement, onPickNote,
     entryMode, onEntryPoint, onFretEntry, onPlayingChange,
     lineBreaksAfter, measureCount, sections, scalePcs }, ref,
 ) {
   const containerRef = useRef<HTMLDivElement>(null);
   const rendererRef = useRef<ReturnType<typeof createScoreRenderer> | null>(null);
-  const latest = useRef({ onSelect, onSelectElement, onPickNote, onEntryPoint, onFretEntry, onPlayingChange, lineBreaksAfter });
-  latest.current = { onSelect, onSelectElement, onPickNote, onEntryPoint, onFretEntry, onPlayingChange, lineBreaksAfter };
+  const latest = useRef({ onSelect, onSelectSection, onSelectElement, onPickNote, onEntryPoint, onFretEntry, onPlayingChange, lineBreaksAfter });
+  latest.current = { onSelect, onSelectSection, onSelectElement, onPickNote, onEntryPoint, onFretEntry, onPlayingChange, lineBreaksAfter };
   const fretInputRef = useRef<HTMLInputElement>(null);
   const [fretEntry, setFretEntry] = useState<{ point: EntryPoint; value: string } | null>(null);
   const measureCountRef = useRef(measureCount);
@@ -92,11 +95,12 @@ export const ScoreView = forwardRef<ScoreActions, Props>(function ScoreView(
   /** Posições calculadas a partir dos bounds do alphaTab (recalculadas a cada render/redimensionamento). */
   const [lineBreakRects, setLineBreakRects] = useState<Array<{ measure: number; rect: Rect }>>([]);
   const [sectionRects, setSectionRects] = useState<Array<{
-    startMeasure: number; endMeasure: number; text: string; color: string;
+    startMeasure: number; endMeasure: number; text: string; color: string; level: number;
     startRect: Rect; endRect: Rect;
   }>>([]);
   const [outOfScaleRects, setOutOfScaleRects] = useState<Array<{ item: SelectionItem; rect: Rect }>>([]);
   const [outOfTabRects, setOutOfTabRects] = useState<Rect[]>([]);
+  const [structureVisible, setStructureVisible] = useState(false);
 
   // Substitui o localStorage: usa o store de viewState em IndexedDB
   const { value: viewStateData, set: setViewState } = useStore("viewState");
@@ -218,18 +222,23 @@ export const ScoreView = forwardRef<ScoreActions, Props>(function ScoreView(
     setLineBreakRects(breaks);
 
     const secs: Array<{
-      startMeasure: number; endMeasure: number; text: string; color: string;
+      startMeasure: number; endMeasure: number; text: string; color: string; level: number;
       startRect: Rect; endRect: Rect;
     }> = [];
-    for (const section of sections) {
+    const levelEnds: Array<number | null> = [null, null];
+    const ordered = [...sections].sort((a, b) => a.startMeasure - b.startMeasure || a.endMeasure - b.endMeasure);
+    for (const section of ordered) {
       const startRect = renderer.getMeasureRect(section.startMeasure, 0);
       const endRect = section.endMeasure !== section.startMeasure
         ? renderer.getMeasureRect(section.endMeasure, 0)
         : startRect;
       if (!startRect || !endRect) continue;
+      const firstEnd = levelEnds[0];
+      const level = firstEnd !== null && firstEnd !== undefined && section.startMeasure <= firstEnd ? 1 : 0;
+      levelEnds[level] = Math.max(levelEnds[level] ?? -1, section.endMeasure);
       secs.push({
         startMeasure: section.startMeasure, endMeasure: section.endMeasure, text: section.text,
-        color: LABEL_CLASSES[labelColorIndex(section.text)],
+        color: LABEL_CLASSES[labelColorIndex(section.text)], level,
         startRect, endRect,
       });
     }
@@ -264,9 +273,32 @@ export const ScoreView = forwardRef<ScoreActions, Props>(function ScoreView(
     setViewState({ scoreBackground: internal });
   };
 
+  const blocks = structureVisible ? structureBlocks(sections, measureCount) : [];
+
   return (
     <section className={css.card} data-score-bg={backgroundAttr}>
-      <OptionGroup label="fundo" options={["claro", "papel", "escuro"]} value={background} onChange={choose} />
+      <div className={css.scoreToolbar}>
+        <OptionGroup label="fundo" options={["claro", "papel", "escuro"]} value={background} onChange={choose} />
+        <Switch label="faixa de estrutura" checked={structureVisible} onChange={setStructureVisible} />
+      </div>
+      {structureVisible && (
+        <div className={css.structureStrip} role="list" aria-label="faixa de estrutura">
+          {blocks.map((block) => {
+            const span = block.endMeasure - block.startMeasure + 1;
+            const range = span === 1
+              ? `compasso ${block.startMeasure + 1}`
+              : `compassos ${block.startMeasure + 1} a ${block.endMeasure + 1}`;
+            const name = block.text ?? "Sem rótulo";
+            return (
+              <div key={`${block.startMeasure}-${block.endMeasure}`} role="listitem"
+                className={`${css.structureBlock} ${block.text ? css[LABEL_CLASSES[labelColorIndex(block.text)]] : css.structureEmpty}`}
+                style={{ flexGrow: span }} aria-label={`${name}: ${range}`} title={`${name} · ${range}`}>
+                <span>{block.text ?? ""}</span>
+              </div>
+            );
+          })}
+        </div>
+      )}
       <div className={css.score}>
         <div className={css.scoreStage}>
           {/* O alphaTab é dono deste elemento: o destroy() dele faz innerHTML = "" (apagaria a sobreposição). */}
@@ -305,24 +337,6 @@ export const ScoreView = forwardRef<ScoreActions, Props>(function ScoreView(
                   </svg>
                 </div>
               ))}
-              {/* Rótulos de seção: colchete acima dos compassos, com cor derivada do texto. O texto é o marcador nativo do alphaTab (ver notation.ts) */}
-              {sectionRects.map(({ startMeasure, endMeasure, text, color, startRect, endRect }, i) => {
-                const left = startRect.x;
-                const width = Math.max(12, endRect.x + endRect.w - startRect.x);
-                const top = startRect.y - 24;
-                return (
-                  <div key={`label-${i}`} className={css.scoreLabel} style={{
-                    left, top, width,
-                  }} role="button" tabIndex={-1} aria-label={`Rótulo “${text}” (compasso ${startMeasure + 1} a ${endMeasure + 1})`}
-                    onClick={() => latest.current.onSelect(startMeasure, 0, false)}>
-                    <svg width={width} height={14} className={css[color]} style={{ display: "block", marginBottom: 2 }}>
-                      <line x1={0} y1={0} x2={width} y2={0} className={css.labelBracket} />
-                      <line x1={0} y1={0} x2={0} y2={10} className={css.labelBracket} />
-                      <line x1={width} y1={0} x2={width} y2={10} className={css.labelBracket} />
-                    </svg>
-                  </div>
-                );
-              })}
               {/* Notas fora da tablatura: anel em volta da cabeça (a cor vem do alphaTab) */}
               {outOfTabRects.map((rect, i) => (
                 <div key={`oot-${i}`} className={css.scoreOutOfTab} style={{
@@ -340,6 +354,27 @@ export const ScoreView = forwardRef<ScoreActions, Props>(function ScoreView(
                   }} aria-label="Nota fora da escala">♮</div>
                 </Fragment>
               ))}
+          </div>
+          {/* Rótulos ficam numa camada acima do alphaTab para receber o clique, sem cobrir a seleção. */}
+          <div className={css.scoreLabelLayer}>
+            {sectionRects.map(({ startMeasure, endMeasure, text, color, level, startRect, endRect }, i) => {
+              const left = startRect.x;
+              const width = Math.max(12, endRect.x + endRect.w - startRect.x);
+              const top = startRect.y - 24 - level * 16;
+              return (
+                <div key={`label-${i}`} className={css.scoreLabel} style={{
+                  left, top, width,
+                }} role="button" tabIndex={-1} data-level={level}
+                  aria-label={`Rótulo “${text}” (compasso ${startMeasure + 1} a ${endMeasure + 1})`}
+                  onClick={(e) => latest.current.onSelectSection({ startMeasure, endMeasure, text }, e.shiftKey)}>
+                  <svg width={width} height={14} className={css[color]} style={{ display: "block", marginBottom: 2 }}>
+                    <line x1={0} y1={0} x2={width} y2={0} className={css.labelBracket} />
+                    <line x1={0} y1={0} x2={0} y2={10} className={css.labelBracket} />
+                    <line x1={width} y1={0} x2={width} y2={10} className={css.labelBracket} />
+                  </svg>
+                </div>
+              );
+            })}
           </div>
           {fretEntry && (
             <div className={css.entryOverlay}>

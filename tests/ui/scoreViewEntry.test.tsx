@@ -40,6 +40,7 @@ function renderScore(entryMode = true, onEntryPoint = vi.fn(), onFretEntry = vi.
       voice="both"
       pickedNote={null}
       onSelect={() => {}}
+      onSelectSection={() => {}}
       onSelectElement={() => {}}
       onPickNote={() => {}}
       entryMode={entryMode}
