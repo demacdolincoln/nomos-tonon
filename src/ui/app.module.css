@@ -345,6 +345,21 @@ line.edge { fill: none; }
 .compVoice1 { fill: var(--color-voice-1); }
 .compVoice2 { fill: var(--color-voice-2); }
 .compOutScale { stroke: var(--color-warn); stroke-width: 2; stroke-dasharray: 4 3; }
+.suggestionPanel { margin-top: 8px; }
+.suggestionTitle { margin: 0 0 4px; font-size: var(--text-xs); color: var(--color-text-muted); }
+.suggestionList { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; font-size: var(--text-xs); }
+.suggestionList li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 6px;
+  padding: 3px 6px;
+  background: var(--color-surface-alt);
+  border-radius: var(--radius-chip);
+  color: var(--color-text-2);
+}
+.suggestionList b { font-weight: 500; color: var(--color-text); }
+.suggestionList span { color: var(--color-text-muted); }
 .extraBox { margin-top: 8px; font-size: var(--text-xs); color: var(--color-text-2); }
 .extraBox summary { cursor: pointer; color: var(--color-text-muted); }
 .extraList { margin-top: 4px; }
