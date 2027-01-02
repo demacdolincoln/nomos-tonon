@@ -24,7 +24,7 @@ export const SHORTCUTS = {
   octaveUp: { code: "ArrowUp", ctrl: true, label: "Ctrl+↑", action: "subir a oitava da nota selecionada (edição) ou das notas dos compassos selecionados (seleção)", mode: "Composição" },
   octaveDown: { code: "ArrowDown", ctrl: true, label: "Ctrl+↓", action: "descer a oitava da nota selecionada (edição) ou das notas dos compassos selecionados (seleção)", mode: "Composição" },
   lineBreak: { code: "Enter", ctrl: true, label: "Ctrl+Enter", action: "quebra de linha após o compasso selecionado", mode: "Composição" },
-  label: { code: "KeyR", label: "R", action: "editar rótulo (seção) do compasso selecionado", mode: "Composição" },
+  label: { code: "KeyR", label: "R", action: "editar rótulo (seção) do compasso ou trecho selecionado", mode: "Composição" },
   voice1: { code: "Digit1", label: "1", action: "voz ativa 1", mode: "Composição" },
   voice2: { code: "Digit2", label: "2", action: "voz ativa 2", mode: "Composição" },
   stringUp: { code: "ArrowUp", label: "↑", action: "trocar corda", mode: "Composição" },
