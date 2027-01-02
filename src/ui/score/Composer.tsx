@@ -11,7 +11,7 @@ import { sanitizeLineBreaks, toggleLineBreak as toggleBreak } from "../../servic
 import { locateNote } from "../../services/render/locate";
 import type { EntryPoint, NoteClick } from "../../services/render/scoreRenderer";
 import { entryStartTick } from "../../services/render/entry";
-import { measuresOf, singleMeasure, toggleSelection, type SelectionItem } from "../../services/render/selection";
+import { measuresOf, singleMeasure, type SelectionItem } from "../../services/render/selection";
 import type { PlaybackVoice } from "../../services/render/playback";
 import { OptionGroup } from "../shared/OptionGroup";
 import { SHORTCUTS } from "../shared/shortcuts";
@@ -27,6 +27,7 @@ import { keyFromHint, keyHintFromKey, scaleFromKeyHint } from "../../core/theory
 import type { Mode } from "../../core/theory/theory";
 import { defaultTuning, tuningToStrings } from "../../core/tuning";
 import { updatePreferences } from "../../state/preferencesStore";
+import { useSelection } from "../../state/selectionStore";
 import { canRedo, canUndo, pushHistory, redoHistory, replacePresent, startHistory, syncHistory, undoHistory, type History } from "../../state/history";
 import { TuningPanel } from "../shared/TuningPanel";
 import { ComposerLeftColumn } from "./ComposerLeftColumn";
@@ -133,7 +134,7 @@ export function Composer({ file, onLoad, saving, onNewBlank, initialTuning, init
       capo: nextCapo,
     });
   };
-  const [selection, setSelection] = useState<SelectionItem[]>([]);
+  const { selection, clear: clearSelection, selectMeasure: pickMeasure, toggle: toggleElement, selectMeasures } = useSelection();
   const selected = useMemo(() => measuresOf(selection), [selection]);
   /** Rótulo de seção em edição (tecla R ou botão da faixa): trecho e texto digitado. */
   const [labelEditing, setLabelEditing] = useState<{ startMeasure: number; endMeasure: number; text: string } | null>(null);
@@ -338,7 +339,7 @@ export function Composer({ file, onLoad, saving, onNewBlank, initialTuning, init
       setPendingNote(null);
       setPendingShape(null);
     } else {
-      setSelection([]);
+      clearSelection();
     }
   };
 
@@ -516,7 +517,7 @@ export function Composer({ file, onLoad, saving, onNewBlank, initialTuning, init
       const end = Math.max(start, Math.min(measureCount - 1, s.endMeasure));
       for (let m = start; m <= end; m++) picked.add(m);
     }
-    setSelection([...picked].sort((a, b) => a - b).map((measure) => ({ kind: "measure" as const, measure, staff: 0 })));
+    selectMeasures([...picked]);
   };
 
   const toggle = () => { scoreRef.current?.playPause(); };
@@ -530,14 +531,9 @@ export function Composer({ file, onLoad, saving, onNewBlank, initialTuning, init
     setNote(locateNote(notes, score.measures, hit));
   };
   const selectMeasure = (measure: number, staff: number, additive: boolean) => {
-    setSelection((list) => {
-      const item: SelectionItem = { kind: "measure", measure, staff };
-      if (additive) return toggleSelection(list, item);
-      const only = list.length === 1 && list[0]?.kind === "measure" && list[0].measure === measure && list[0].staff === staff;
-      return only ? [] : [item];
-    });
+    pickMeasure(measure, staff, additive);
   };
-  const selectElement = (item: SelectionItem) => setSelection((list) => toggleSelection(list, item));
+  const selectElement = (item: SelectionItem) => toggleElement(item);
 
   const xml = useMemo(() => {
     if (!score?.tracks[file?.track ?? 0] || !file) return null;
@@ -565,7 +561,7 @@ export function Composer({ file, onLoad, saving, onNewBlank, initialTuning, init
           setPendingShape(null);
           return;
         }
-        setSelection([]);
+        clearSelection();
         setNote(null);
         return;
       }
@@ -666,7 +662,7 @@ export function Composer({ file, onLoad, saving, onNewBlank, initialTuning, init
       <label>abrir MIDI <input type="file" accept=".mid,.midi,audio/midi" onChange={async (e) => {
         const chosen = e.target.files?.[0];
         if (!chosen) return;
-        setSelection([]);
+        clearSelection();
         setNote(null);
         const result = importMidi(new Uint8Array(await chosen.arrayBuffer()));
         const shift = result.ok ? bestShift(result.score.tracks[0]!.notes.map((n) => n.pitch)) : 0;

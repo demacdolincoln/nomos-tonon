@@ -13,8 +13,8 @@ const mocks = vi.hoisted(() => ({
   setLineBreaks: vi.fn(),
   state: {
     value: { scoreBackground: null as "light" | "paper" | "dark" | null },
-    set: vi.fn(),
   },
+  updateViewState: vi.fn(() => Promise.resolve({ scoreBackground: null })),
   media: {
     matches: false,
     addEventListener: vi.fn(),
@@ -42,7 +42,8 @@ vi.mock("../../src/services/render/scoreRenderer", () => ({
 }));
 
 vi.mock("../../src/state", () => ({
-  useStore: () => ({ value: mocks.state.value, set: mocks.state.set, remove: vi.fn() }),
+  loadViewState: () => Promise.resolve(mocks.state.value),
+  updateViewState: mocks.updateViewState,
 }));
 
 function renderScore() {
@@ -87,27 +88,28 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   document.documentElement.removeAttribute("data-theme");
+  mocks.updateViewState.mockClear();
 });
 
 describe("ScoreView: tema × fundo × cores do alphaTab (item 6.4)", () => {
-  it("no tema claro (sistema) usa o fundo claro e aplica as cores do cartão", () => {
+  it("no tema claro (sistema) usa o fundo claro e aplica as cores do cartão", async () => {
     const { container } = renderScore();
 
-    expect(card(container).dataset.scoreBg).toBe("light");
+    await waitFor(() => expect(card(container).dataset.scoreBg).toBe("light"));
     expect(mocks.colors).toHaveBeenCalled();
   });
 
-  it("no tema escuro do sistema usa o fundo papel", () => {
+  it("no tema escuro do sistema usa o fundo papel", async () => {
     mocks.media.matches = true;
 
     const { container } = renderScore();
 
-    expect(card(container).dataset.scoreBg).toBe("paper");
+    await waitFor(() => expect(card(container).dataset.scoreBg).toBe("paper"));
   });
 
   it("reage à troca do tema manual na raiz e recarrega as cores, sem trocar a escolha manual de fundo", async () => {
     const { container } = renderScore();
-    expect(card(container).dataset.scoreBg).toBe("light");
+    await waitFor(() => expect(card(container).dataset.scoreBg).toBe("light"));
     const before = mocks.colors.mock.calls.length;
 
     await act(async () => {
@@ -120,7 +122,7 @@ describe("ScoreView: tema × fundo × cores do alphaTab (item 6.4)", () => {
     cleanup();
     renderScore();
     const manualCard = card(document.body);
-    expect(manualCard.dataset.scoreBg).toBe("dark");
+    await waitFor(() => expect(manualCard.dataset.scoreBg).toBe("dark"));
     const callsBeforeTheme = mocks.colors.mock.calls.length;
 
     await act(async () => {
@@ -128,5 +130,16 @@ describe("ScoreView: tema × fundo × cores do alphaTab (item 6.4)", () => {
     });
     await waitFor(() => expect(card(document.body).dataset.scoreBg).toBe("dark"));
     expect(mocks.colors.mock.calls.length).toBeGreaterThan(callsBeforeTheme);
+  });
+
+  it("trocar o fundo grava apenas o ViewState (fora do Score) e reflete no cartão", async () => {
+    const { container } = renderScore();
+    await waitFor(() => expect(card(container).dataset.scoreBg).toBe("light"));
+    const buttons = [...container.querySelectorAll("button")].filter((b) =>
+      ["claro", "papel", "escuro"].includes(b.textContent?.trim() ?? ""));
+    const paper = buttons.find((b) => b.textContent?.trim() === "papel")!;
+    act(() => { paper.click(); });
+    expect(card(container).dataset.scoreBg).toBe("paper");
+    expect(mocks.updateViewState).toHaveBeenCalledWith({ scoreBackground: "paper" });
   });
 });

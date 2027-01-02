@@ -16,7 +16,8 @@ vi.mock("../../src/services/render/scoreRenderer", () => ({
 }));
 
 vi.mock("../../src/state", () => ({
-  useStore: () => ({ value: { scoreBackground: null }, set: vi.fn(), remove: vi.fn() }),
+  loadViewState: () => Promise.resolve({ scoreBackground: null }),
+  updateViewState: vi.fn(() => Promise.resolve({ scoreBackground: null })),
 }));
 
 function renderScore(sections: SectionLabel[], measureCount = 8) {

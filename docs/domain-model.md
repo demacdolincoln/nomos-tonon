@@ -48,18 +48,17 @@ interface Score {
 }
 
 interface ViewState {
-  lineBreaksAfter: number[];
   scoreBackground: "light" | "paper" | "dark" | null;
 }
 ```
 
-## Anotações de cifra (previsto)
+## Anotações de cifra
 
-`Annotation` representa cifras e anotações por compasso/tempo, parte de `Score` e exportável no MusicXML. Os campos exatos e onde efetivar uma sugestão os grava serão definidos na tarefa 2.3 do roadmap; até lá, a exportação de cifras fica pendente. Rótulos de seção (`SectionLabel`) são exportados como marcas de ensaio (P1).
+`Annotation` (`measure`, `tick`, `text`) representa cifras e anotações por compasso/tempo, parte de `Score`, e é exportada no MusicXML como `<direction><words>` acima da pauta (feito no item 2.3). Rótulos de seção (`SectionLabel`) são exportados como marcas de ensaio (P1).
 
-## Estado de visualização (previsto)
+## Estado de visualização
 
-`ViewState` (ADR-003, ADR-010) ainda não existe no código: hoje fundo, tema e seleção vivem em componentes/`localStorage`. A implementação prevista é `src/state/` com stores, `ViewState` persistido junto ao projeto e preferências globais em IndexedDB. `ViewState` nunca é exportado.
+`ViewState` (ADR-003, ADR-010) vive em `src/state/viewStore.ts` (IndexedDB, chave `viewState`/`atual`), com `scoreBackground` normalizado por `normalizeViewState`. As quebras de linha são estado visual do projeto (`Project.lineBreaksAfter`, ADR-010/2.8), não de `Score`. A seleção e as prévias ficam em memória (`src/state/selectionStore.ts`, `useSelection`), sem persistência. As preferências globais (tema, afinação, capo e "salvar no navegador") ficam em `preferencesStore`. Nenhum deles é exportado; `Score` continua sem seleção, prévias, fundo ou quebras de linha.
 
 ## Invariantes
 

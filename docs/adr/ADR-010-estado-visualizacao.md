@@ -1,6 +1,6 @@
 # ADR-010: Estado de visualização separado do modelo
 
-Status: aceita (implementação pendente)
+Status: aceita (implementada no item 2.2)
 Data: 2026-12-24
 
 ## Contexto
@@ -21,10 +21,24 @@ Opção 1:
 - Seleção e prévias: estado efêmero em `selectionStore`.
 - Preferências globais: tema, esquema de cores, modo atual e opções do braço.
 
-## Consequências
+## Implementação (itens 2.2 e 2.8)
 
-Hoje `src/state/` está vazio e o fundo/tema vivem em `localStorage` e `useState` — solução provisória registrada em `docs/status.md`. A migração é o item 2.2 do roadmap. O backup exportará projeto + `ViewState` + preferências em um único JSON (item 13.3).
+- `ViewState` (`src/state/viewStore.ts`) guarda o fundo manual da partitura em IndexedDB
+  (`viewState`/`atual`), normalizado por `normalizeViewState`.
+- As quebras de linha são estado de visualização **do projeto**: ficam em
+  `Project.lineBreaksAfter` (`src/services/storage/projects.ts`), restauradas por
+  `toProject`/`fromProject` e nunca exportadas no MusicXML (a decisão de guardá-las junto ao
+  projeto veio do item 2.8; continua fora de `Score`).
+- `selectionStore` (`src/state/selectionStore.ts`) mantém a seleção em memória via
+  `useSelection`, usando o `SelectionItem` canônico de `services/render/selection`; não é
+  persistida nem exportada.
+- Preferências globais (`preferencesStore`) guardam tema, afinação/capo e o interruptor
+  "salvar no navegador" em IndexedDB, igualmente fora de `Score`.
+- O backup exportará projeto + `ViewState` + preferências em um único JSON (item 13.3).
 
 ## Verificação
 
-Testes de que exportação/importação de `Score` ignoram `ViewState` e que preferências/fundo persistem após recarregar quando implementado.
+`tests/core/viewState.test.ts` (normalização do `ViewState`), `tests/core/preferences.test.ts`,
+`tests/core/db.test.ts`, `tests/ui/selectionStore.test.tsx`,
+`tests/ui/scoreViewTheme.test.tsx` (fundo grava o `ViewState` fora do `Score`) e
+`tests/ui/savedProject.test.tsx` (quebras de linha no projeto).
