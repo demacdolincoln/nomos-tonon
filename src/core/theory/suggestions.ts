@@ -58,7 +58,17 @@ function pearson(a: readonly number[], b: readonly number[]): number {
   return numerator / Math.sqrt(denA * denB);
 }
 
-/** Lista ordenada das 24 tonalidades (maior/menor) detectadas; nunca altera o Score. */
+function normalizeLimit(limit: number): number {
+  if (!Number.isFinite(limit)) return 0;
+  return Math.max(0, Math.floor(limit));
+}
+
+/**
+ * Lista ordenada das 24 tonalidades (maior/menor) detectadas; nunca altera o Score.
+ * `limit` é o número máximo de resultados (padrão 24): valores ≤ 0, fracionários
+ * (arredondados para baixo) ou não finitos limitam a lista ao piso não negativo
+ * (0 ou inválido → lista vazia).
+ */
 export function detectKeys(notes: readonly TimedPitch[], limit = 24): DetectedKey[] {
   const histogram = new Array<number>(12).fill(0);
   let total = 0;
@@ -86,7 +96,7 @@ export function detectKeys(notes: readonly TimedPitch[], limit = 24): DetectedKe
       if (a.key.tonic !== b.key.tonic) return a.key.tonic - b.key.tonic;
       return a.index - b.index; // geração: jônio antes de eólio
     })
-    .slice(0, Math.max(0, limit))
+    .slice(0, normalizeLimit(limit))
     .map(({ key }) => key);
 }
 
@@ -116,12 +126,19 @@ interface RawChord {
 const ROMAN = ["I", "II", "III", "IV", "V", "VI", "VII"] as const;
 
 function seventhSuffix(third: number, fifth: number, seventh: number): string {
-  if (third === 4 && seventh === 11) return "maj7";
-  if (third === 4 && seventh === 10) return "7";
+  // Qualidades diatônicas dos sete modos (casos cobertos pelos testes).
+  if (third === 4 && fifth === 7 && seventh === 11) return "maj7";
+  if (third === 4 && fifth === 7 && seventh === 10) return "7";
   if (third === 3 && fifth === 6 && seventh === 10) return "m7♭5";
-  if (third === 3 && seventh === 10) return "m7";
-  const triad = fifth === 6 ? "°" : fifth === 8 ? "+" : third === 3 ? "m" : "";
-  return `${triad}7`;
+  if (third === 3 && fifth === 7 && seventh === 10) return "m7";
+  if (third === 3 && fifth === 6 && seventh === 9) return "°7";
+  // Fora dos modos diatônicos: notação sistemática por intervalos (sem fallback ambíguo).
+  const fifthLabel = fifth === 6 ? "♭5" : fifth === 8 ? "♯5" : fifth === 7 ? "" : `(${fifth})`;
+  if (third === 3 && seventh === 11) return `mMaj7${fifthLabel}`;
+  const thirdLabel = third === 3 ? "m" : third === 4 ? "" : `(${third})`;
+  const seventhLabel =
+    seventh === 11 ? "maj7" : seventh === 10 ? "7" : seventh === 9 ? "♭♭7" : `(${seventh})`;
+  return `${thirdLabel}${seventhLabel}${fifthLabel}`;
 }
 
 function diatonicSevenths(tonic: number, mode: Mode): RawChord[] {
@@ -187,7 +204,11 @@ const FAMILY_LABELS: Record<ChordFamily, string> = {
   borrowed: "empréstimo modal",
 };
 
-/** Melhores acordes para o trecho do compasso, com pontuação e razão. */
+/**
+ * Melhores acordes para o trecho do compasso, com pontuação e razão.
+ * `limit` (padrão 3) segue a mesma regra de `detectKeys`: ≤ 0, fracionário
+ * (arredondado para baixo) ou não finito resultam no piso não negativo.
+ */
 export function chordSuggestions(
   notes: readonly PositionedNote[],
   measure: MeasureSpan,
@@ -210,7 +231,7 @@ export function chordSuggestions(
       if (b.score !== a.score) return b.score - a.score;
       return a.index - b.index;
     })
-    .slice(0, Math.max(0, limit))
+    .slice(0, normalizeLimit(limit))
     .map(({ candidate, coverage, score }) => ({
       name: candidate.name,
       tones: [...candidate.tones],
@@ -252,10 +273,10 @@ const NEXT_TABLE: readonly (readonly [number, string])[][] = [
 
 const NEXT_SCORES = [1, 0.7, 0.5] as const;
 
-function resolveDegree(tonic: number, mode: Mode, current: number | CurrentChordLike): number {
+function resolveDegree(tonic: number, mode: Mode, current: number | CurrentChordLike): number | null {
   const chords = diatonicChords(tonic, mode);
   if (typeof current === "number") {
-    return Number.isInteger(current) && current >= 0 && current < chords.length ? current : 0;
+    return Number.isInteger(current) && current >= 0 && current < chords.length ? current : null;
   }
   const tones = current.tones.map(normalizePc);
   const rootPc = tones[0] ?? 0;
@@ -276,13 +297,19 @@ function resolveDegree(tonic: number, mode: Mode, current: number | CurrentChord
   return bestDegree;
 }
 
-/** Próximos acordes a partir do grau atual ou de um acorde, com pontuação, razão e função. */
+/**
+ * Próximos acordes a partir do grau atual ou de um acorde, com pontuação, razão e função.
+ * Grau numérico válido é inteiro em [0, 6]; qualquer outro valor (inclusive não
+ * inteiro ou não finito) devolve lista vazia. Um acorde resolve o grau pela raiz
+ * na escala ou pela tríade diatônica de maior interseção de tons.
+ */
 export function nextChordSuggestions(
   tonic: number,
   mode: Mode,
   current: number | CurrentChordLike,
 ): NextChord[] {
   const degree = resolveDegree(tonic, mode, current);
+  if (degree === null) return [];
   const chords = diatonicChords(tonic, mode);
   const funcs = functions(mode);
   const currentTones = typeof current === "number" ? chords[degree]?.tones : current.tones;
@@ -291,7 +318,8 @@ export function nextChordSuggestions(
   const entries: { chord: NextChord; order: number }[] = [];
   let order = 0;
 
-  const row = NEXT_TABLE[degree] ?? NEXT_TABLE[0] ?? [];
+  const row = NEXT_TABLE[degree];
+  if (!row) return [];
   row.forEach(([target, reason], position) => {
     const chord = chords[target];
     if (!chord) return;

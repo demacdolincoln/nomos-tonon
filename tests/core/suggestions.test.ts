@@ -74,6 +74,10 @@ describe("detecção de tom (ADR-011, item 3.7)", () => {
     const snapshot = input.map((n) => ({ ...n }));
     const full = detectKeys(input);
     expect(detectKeys(input, 3)).toEqual(full.slice(0, 3));
+    expect(detectKeys(input, 2.9)).toEqual(full.slice(0, 2));
+    expect(detectKeys(input, 0)).toEqual([]);
+    expect(detectKeys(input, -2)).toEqual([]);
+    expect(detectKeys(input, Number.NaN)).toEqual([]);
     expect(input).toEqual(snapshot);
   });
 });
@@ -165,11 +169,25 @@ describe("acordes por compasso (ADR-011, item 3.7)", () => {
     expect(chordSuggestions([note(60, 480, -960)], measure, 0, "ionian")).toEqual([]);
   });
 
-  it("respeita o limite de sugestões", () => {
+  it("respeita o limite de sugestões, inclusive zero e negativo", () => {
     const notes = chordNotes([60, 64, 67]);
     expect(chordSuggestions(notes, measure, 0, "ionian", 1)).toHaveLength(1);
     expect(chordSuggestions(notes, measure, 0, "ionian", 2)).toHaveLength(2);
+    expect(chordSuggestions(notes, measure, 0, "ionian", 1.9)).toHaveLength(1);
+    expect(chordSuggestions(notes, measure, 0, "ionian", 0)).toEqual([]);
+    expect(chordSuggestions(notes, measure, 0, "ionian", -1)).toEqual([]);
     expect(chordSuggestions(notes, measure, 0, "ionian")).toHaveLength(3);
+  });
+
+  it("nomeia as quatro qualidades de tétrade diatônicas", () => {
+    const dominant = chordSuggestions(chordNotes([67, 71, 74, 77]), measure, 0, "ionian");
+    expect(dominant[0]).toMatchObject({ name: "G7", numeral: "V7", family: "seventh" });
+    const halfDiminished = chordSuggestions(chordNotes([71, 74, 77, 81]), measure, 0, "ionian");
+    expect(halfDiminished[0]).toMatchObject({
+      name: "Bm7♭5",
+      numeral: "vii°7",
+      family: "seventh",
+    });
   });
 
   it("deduplica empréstimo igual a acorde diatônico (D dórico, Sol maior)", () => {
@@ -232,6 +250,12 @@ describe("próximos acordes (ADR-011, item 3.7)", () => {
     const suggestions = nextChordSuggestions(0, "ionian", { tones: [10, 2, 5] });
     expect(suggestions[0]).toMatchObject({ name: "G", reason: "dominante", score: 1 });
     expect(suggestions.map((s) => s.name)).not.toContain("B♭");
+  });
+
+  it("grau numérico fora de 0..6 devolve lista vazia sem cair no grau I", () => {
+    for (const invalid of [-1, 7, 1.5, Number.NaN, Number.POSITIVE_INFINITY]) {
+      expect(nextChordSuggestions(0, "ionian", invalid)).toEqual([]);
+    }
   });
 
   it("modo grego mantém razões e scores, com função nula e sem duplicar acordes", () => {
