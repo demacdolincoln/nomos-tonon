@@ -7,7 +7,7 @@
  * nota fora da escala e dificuldade.
  */
 import type { Note } from "../model/score";
-import { chordSuggestions, detectKeys, type MeasureSpan } from "./suggestions";
+import { chordSuggestions, detectKeys, type ChordSuggestion, type MeasureSpan } from "./suggestions";
 import { buildScale, diatonicChords, noteName, MODES, type Mode } from "./theory";
 
 export { nextChordSuggestions } from "./suggestions";
@@ -75,6 +75,8 @@ export interface MeasureNoteSummary {
 export interface MeasureAnalysis {
   chordIndex: number | null;
   notes: MeasureNoteSummary[];
+  /** Melhores acordes do compasso, em ordem, com pontuação e razão (ADR-011). */
+  suggestions: ChordSuggestion[];
 }
 
 /** Resumo das notas de um compasso e melhor acorde diatônico por cobertura ponderada. */
@@ -102,19 +104,22 @@ export function analyzeMeasure(
       inScale: scale.includes(pc),
     }));
 
-  if (notes.length === 0) return { chordIndex: null, notes: summaries };
+  if (notes.length === 0) return { chordIndex: null, notes: summaries, suggestions: [] };
 
   const span: MeasureSpan = measure ?? {
     start: Math.min(...notes.map((n) => n.start)),
     duration:
       Math.max(...notes.map((n) => n.start + n.duration)) - Math.min(...notes.map((n) => n.start)),
   };
-  const best = chordSuggestions(notes, span, tonic, mode, 1)[0];
-  if (!best || best.family === "borrowed") return { chordIndex: null, notes: summaries };
+  const suggestions = chordSuggestions(notes, span, tonic, mode, 3);
+  const best = suggestions[0];
+  if (!best || best.family === "borrowed") {
+    return { chordIndex: null, notes: summaries, suggestions };
+  }
   const chords = diatonicChords(tonic, mode);
   const rootPc = best.tones[0] ?? 0;
   const index = chords.findIndex((chord) => chord.tones[0] === rootPc);
-  return { chordIndex: index >= 0 ? index : null, notes: summaries };
+  return { chordIndex: index >= 0 ? index : null, notes: summaries, suggestions };
 }
 
 export interface NoteScaleInfo {

@@ -66,6 +66,8 @@ function keyLabel(tonic: number, mode: Mode): string {
   return suffix ? `${name} ${suffix}` : name;
 }
 
+const formatScore = (score: number): string => score.toFixed(2).replace(".", ",");
+
 /** Coluna esquerda da Composição (item 7.11). */
 export function ComposerLeftColumn({
   score, notes, tuning, capo, onOpenTuning, tonic, mode, onKeyChange, selectedMeasures,
@@ -112,29 +114,35 @@ export function ComposerLeftColumn({
     setNextActive(false);
   };
 
-  const selectedNotes = useMemo(() => {
-    if (selectedMeasures.size === 0) return [];
-    const startEnd = [...selectedMeasures]
+  const selectedSpan = useMemo(() => {
+    if (selectedMeasures.size === 0) return undefined;
+    const ranges = [...selectedMeasures]
       .map((i) => score.measures[i])
       .filter((m): m is NonNullable<typeof m> => Boolean(m))
       .map((m) => [m.start, m.start + m.duration] as const);
-    return notes.filter((n) =>
-      startEnd.some(([start, end]) => n.start >= start && n.start < end));
-  }, [notes, score, selectedMeasures]);
+    if (ranges.length === 0) return undefined;
+    const start = Math.min(...ranges.map(([s]) => s));
+    const end = Math.max(...ranges.map(([, e]) => e));
+    return { start, duration: end - start };
+  }, [score, selectedMeasures]);
+
+  const selectedNotes = useMemo(() => {
+    if (!selectedSpan) return [];
+    const end = selectedSpan.start + selectedSpan.duration;
+    return notes.filter((n) => n.start < end && n.start + n.duration > selectedSpan.start);
+  }, [notes, selectedSpan]);
 
   const analysis = useMemo(
-    () => (selectedMeasures.size > 0 ? analyzeMeasure(selectedNotes, tonic, mode) : null),
-    [selectedNotes, tonic, mode, selectedMeasures.size],
+    () => (selectedSpan ? analyzeMeasure(selectedNotes, tonic, mode, selectedSpan) : null),
+    [selectedNotes, tonic, mode, selectedSpan],
   );
+  const bestSuggestion = analysis?.suggestions[0];
 
-  const canNext = selectedMeasures.size === 1 && analysis?.chordIndex != null;
-  const nextView = nextActive && canNext && analysis?.chordIndex != null
+  const canNext = selectedMeasures.size === 1 && bestSuggestion != null;
+  const nextView = nextActive && canNext && bestSuggestion
     ? {
-        origin: {
-          name: chords[analysis.chordIndex]?.name ?? "",
-          tones: chords[analysis.chordIndex]?.tones ?? [],
-        },
-        candidates: nextChordSuggestions(tonic, mode, analysis.chordIndex),
+        origin: { name: bestSuggestion.name, tones: bestSuggestion.tones },
+        candidates: nextChordSuggestions(tonic, mode, bestSuggestion),
       }
     : null;
 
@@ -257,6 +265,39 @@ export function ComposerLeftColumn({
           })}
           measure={measureView}
         />
+        {nextView && (
+          <div className={css.suggestionPanel}>
+            <p className={css.suggestionTitle}>Próximos acordes de {nextView.origin.name}</p>
+            <ol className={css.suggestionList} aria-label="Próximos acordes">
+              {nextView.candidates.map((c) => (
+                <li key={c.name}>
+                  <b>{c.name}</b>{" "}
+                  <span>{c.reason}</span>{" "}
+                  <span>· pontuação {formatScore(c.score)}</span>{" "}
+                  <span>· função {c.function ?? "—"}</span>
+                </li>
+              ))}
+            </ol>
+          </div>
+        )}
+        {!nextView && !progressionView && chord === null && extra === null && analysis && (
+          <div className={css.suggestionPanel}>
+            <p className={css.suggestionTitle}>Acordes do compasso</p>
+            {analysis.suggestions.length > 0 ? (
+              <ol className={css.suggestionList} aria-label="Acordes do compasso">
+                {analysis.suggestions.map((c) => (
+                  <li key={c.name}>
+                    <b>{c.name}</b>{" "}
+                    <span>{c.numeral} · {c.reason}</span>{" "}
+                    <span>· pontuação {formatScore(c.score)}</span>
+                  </li>
+                ))}
+              </ol>
+            ) : (
+              <p className={css.legend}>Sem acorde reconhecido.</p>
+            )}
+          </div>
+        )}
         {extra && <p className={css.legend}>{extra.name}: {extra.role}</p>}
       </section>
 

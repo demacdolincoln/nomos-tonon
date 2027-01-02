@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from "react";
 import { chordPositions, majorAt, minorAt } from "../../core/theory/circle";
-import type { MeasureNoteSummary, NextChord } from "../../core/theory/composition";
+import type { ChordSuggestion, MeasureNoteSummary, NextChord } from "../../core/theory/composition";
 import { keySignature } from "../../core/theory/harmony";
 import { MOODS } from "../../core/theory/moods";
 import { buildScale, diatonicChords, noteName, type Mode } from "../../core/theory/theory";
@@ -21,7 +21,14 @@ export interface NextView {
 export interface MeasureView {
   chordIndex: number | null;
   notes: MeasureNoteSummary[];
+  suggestions?: ChordSuggestion[];
 }
+
+const formatScore = (score: number): string => score.toFixed(2).replace(".", ",");
+const nextTip = (c: NextChord): string =>
+  `${c.name}: ${c.reason} · pontuação ${formatScore(c.score)}${c.function ? ` · função ${c.function}` : ""}`;
+const nextLegend = (c: NextChord): string =>
+  `${c.name} (${c.reason}, ${formatScore(c.score)}${c.function ? `, ${c.function}` : ""})`;
 
 interface Props {
   tonic: number;
@@ -223,9 +230,9 @@ export function ComposerCircle({
             const [x, y] = ring(i, next.candidates.length, 100);
             return (
               <g key={c.name} className={`${css.node} ${css.inField}`} role="button"
-                aria-label={`${c.name}, ${c.reason}`}
-                onMouseEnter={() => setTip(`${c.name}: ${c.reason}`)} onMouseLeave={() => setTip("")}
-                onFocus={() => setTip(`${c.name}: ${c.reason}`)} onBlur={() => setTip("")}>
+                aria-label={nextTip(c)}
+                onMouseEnter={() => setTip(nextTip(c))} onMouseLeave={() => setTip("")}
+                onFocus={() => setTip(nextTip(c))} onBlur={() => setTip("")}>
                 <circle cx={x} cy={y} r={18} />
                 <text x={x} y={y}>{c.name}</text>
               </g>
@@ -233,14 +240,15 @@ export function ComposerCircle({
           })}
         </svg>
         <p className={css.legend} aria-live="polite">
-          {tip || `Próximos acordes de ${next.origin.name}: ${next.candidates.map((c) => `${c.name} (${c.reason})`).join("; ")}`}
+          {tip || `Próximos acordes de ${next.origin.name}: ${next.candidates.map(nextLegend).join("; ")}`}
         </p>
       </div>
     );
   }
 
   if (measure && !hasChordState) {
-    const chordForMeasure = measure.chordIndex === null ? undefined : chords[measure.chordIndex];
+    const chordForMeasure = measure.suggestions?.[0]
+      ?? (measure.chordIndex === null ? undefined : chords[measure.chordIndex]);
     const notes = measure.notes;
     const overlay = (
       <g>

@@ -109,7 +109,36 @@ describe("análise de compasso (item 7.11)", () => {
   });
 
   it("devolve chordIndex nulo sem notas", () => {
-    expect(analyzeMeasure([], 0, "ionian").chordIndex).toBeNull();
+    const result = analyzeMeasure([], 0, "ionian");
+    expect(result.chordIndex).toBeNull();
+    expect(result.suggestions).toEqual([]);
+  });
+
+  it("expõe as sugestões ordenadas com pontuação, família, numeral e razão", () => {
+    const result = analyzeMeasure(
+      [note("a", 60), note("b", 64), note("c", 67), note("d", 70)],
+      0,
+      "ionian",
+      { start: 0, duration: 480 },
+    );
+    expect(result.chordIndex).toBe(0);
+    expect(result.suggestions).toHaveLength(3);
+    expect(result.suggestions[0]).toMatchObject({
+      name: "C", numeral: "I", family: "diatonic", score: 0.625, coverage: 0.75,
+      reason: "diatônico · cobre 75%",
+    });
+    expect(result.suggestions[1]).toMatchObject({ name: "Cmaj7", family: "seventh" });
+  });
+
+  it("usa o intervalo do compasso para ignorar notas fora dele", () => {
+    const result = analyzeMeasure(
+      [{ ...note("fora", 60, -960), duration: 480 }],
+      0,
+      "ionian",
+      { start: 0, duration: 1920 },
+    );
+    expect(result.suggestions).toEqual([]);
+    expect(result.chordIndex).toBeNull();
   });
 });
 

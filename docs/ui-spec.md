@@ -87,7 +87,7 @@ Três colunas (170 px, flexível, 170 px) e, abaixo, uma faixa com o braço sinc
    | 4 | Compasso ou compassos selecionados | Triângulo do acorde, notas das vozes 1 e 2 (tamanho = frequência), nota fora da escala marcada |
    | 5 | Nada selecionado | O tom (área ou polígono da escala) |
 
-   Não há estado de "peça inteira".
+   Não há estado de "peça inteira". Abaixo do círculo, nos estados de compasso selecionado e próximos acordes, aparece a lista ordenada de sugestões: cifra, grau/família (no compasso) ou razão (nos próximos), pontuação e função (`T`/`S`/`D` ou `—`).
 4. **Escala:** arcos de tom e semitom, como na teoria.
 5. **Campo harmônico:** chips de acorde. A dica mostra o `ChordDiagram` com ícones efetivar e descartar. Abaixo, **Progressões** com um ícone de tocar ao lado de cada uma; clicar na progressão a mostra no círculo.
 
