@@ -326,6 +326,7 @@
 
 ## Dívidas e desvios registrados
 
+- **Item 10.2 (UX futura):** os chips de tom usam `aria-pressed` para o tom atual/declarado; o chip detectado só é distinguido pela dica (`tom detectado`). Registrar como melhoria futura a marca visual não dependente de cor e o estado acessível próprio da sugestão detectada (ver `docs/roadmap.md` §14.1).
 - As cores do alphaTab seguem o tema efetivo (manual ou sistema) e o fundo da partitura
   (item 6.4); o tema manual só é observado via atributo `data-theme` na raiz, sem store
   reativo próprio. A sobreposição na pauta cobre seleção (compasso, batida/pausa e nota),
