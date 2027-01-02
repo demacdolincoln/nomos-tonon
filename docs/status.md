@@ -5,6 +5,13 @@
 
 ## Feito
 
+- **Item 7.8 — quebra de linha na faixa de seleção (2027-01-01):** a faixa de seleção passou a
+  ficar visível no modo de seleção, com as ações de oitava e a nova ação de quebra de linha
+  desabilitadas sem seleção. O botão de quebra de linha (ícone sem caixa, `aria-pressed`)
+  alterna a quebra após o único compasso selecionado, fica inativo com vários compassos e
+  reflete o estado da quebra no projeto e na partitura; `Ctrl+Enter` continua com o mesmo
+  efeito. Quebras seguem fora do `Score` e da exportação. Testes em
+  `tests/ui/composerSelectionBar.test.tsx`; `npm run check` passa (53 arquivos, 307 testes).
 - **Item 7.10 — modo grego preservado no tom (2026-12-31):** `Score.keyHint` ganhou o campo
   opcional `mode` (ADR-016, `docs/domain-model.md`). “Levar tom, modo e escala para a
   composição” (`App.tsx`) e a troca de tom/modo no Composer usam `keyHintFromKey`, gravando

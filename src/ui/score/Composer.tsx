@@ -161,6 +161,8 @@ export function Composer({ file, onLoad, saving, onNewBlank, initialTuning, init
     () => sanitizeLineBreaks(file?.lineBreaksAfter ?? [], measureCount),
     [file?.lineBreaksAfter, measureCount],
   );
+  const selectedMeasure = singleMeasure(selection);
+  const hasLineBreak = selectedMeasure !== null && lineBreaksAfter.includes(selectedMeasure);
   const scalePcs = useMemo(() => {
     if (!score?.keyHint) return undefined;
     return scaleFromKeyHint(score.keyHint.fifths, score.keyHint.minor, score.keyHint.mode);
@@ -706,11 +708,21 @@ export function Composer({ file, onLoad, saving, onNewBlank, initialTuning, init
               </>)}
             </div>
           )}
-          {mode === "select" && selected.length > 0 && (
+          {mode === "select" && (
             <div className={css.group} role="group" aria-label="ações da seleção">
               <span>{selectionLabel()}</span>
-              <button type="button" aria-label="descer oitava dos compassos selecionados" onClick={() => transposeSelection(-12)}>oitava ↓</button>
-              <button type="button" aria-label="subir oitava dos compassos selecionados" onClick={() => transposeSelection(12)}>oitava ↑</button>
+              <button type="button" aria-label="descer oitava dos compassos selecionados" disabled={selected.length === 0} onClick={() => transposeSelection(-12)}>oitava ↓</button>
+              <button type="button" aria-label="subir oitava dos compassos selecionados" disabled={selected.length === 0} onClick={() => transposeSelection(12)}>oitava ↑</button>
+              <button type="button" className={css.iconButton}
+                aria-label="quebra de linha após o compasso selecionado"
+                title="Quebra de linha após o compasso selecionado (Ctrl+Enter)"
+                aria-pressed={hasLineBreak}
+                disabled={selectedMeasure === null}
+                onClick={() => { if (selectedMeasure !== null) toggleLineBreak(selectedMeasure); }}>
+                <svg viewBox="0 0 12 12" width={14} height={14} aria-hidden="true">
+                  <path d="M10 1v5H3M5.5 3.5 3 6l2.5 2.5" fill="none" stroke="currentColor" strokeWidth={1.5} strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+              </button>
             </div>
           )}
           <p className={css.legend}>
