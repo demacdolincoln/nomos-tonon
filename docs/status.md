@@ -5,6 +5,7 @@
 
 ## Feito
 
+- **Item 3.7 — funções de análise e sugestão no núcleo (2027-01-01):** criado `src/core/theory/suggestions.ts` (puro, sem dependências novas) com `detectKeys` (perfis de Krumhansl-Kessler, 24 tonalidades jônio/eólio, Pearson e desempate por tônica/modo; variância zero → 0; sem notas → lista vazia), `chordSuggestions` (7 tríades + 7 tétrades diatônicas + 3 empréstimos deduplicados, peso pela sobreposição com o compasso, `cobertura − 0,5 × fora`, descarta cobertura zero, top N com família/numeral/score/razão) e `nextChordSuggestions` (tabela de transições com scores 1,0/0,7/0,5, três empréstimos a 0,3, função T/S/D ou nula, raiz não diatônica por interseção de tons, acorde atual excluído). `analyzeMeasure` passou a usar a pontuação ponderada por duração (intervalo de compasso opcional) e `composition.ts` reexporta `nextChordSuggestions` e tipos para a UI atual. Testes primeiro em `tests/core/suggestions.test.ts` (incluindo ambiguidade da escala natural de Lá com Dó maior, registrada no ADR-011 e em `theory.md` §9) e `tests/core/composition.test.ts` ajustado. `npm run check` passa (59 arquivos, 347 testes).
 - **Item 10.1 — ADR-011 detalhada e aceita (2027-01-01):** ADR-011 (`docs/adr/ADR-011-deteccao-tom.md`) detalhada e aceita: perfis de Krumhansl-Kessler e desempate da detecção (24 tonalidades, só jônio/eólio, nunca sobrescreve `keyHint`), candidatos e pontuação de acordes por compasso (7 tríades + 7 tétrades diatônicas + 3 empréstimos, `cobertura − 0,5 × fora`, top 3, razão), tabela/scores/razões/função de próximos acordes com tratamento de raiz não diatônica, dificuldade confirmada (span, saltos, trocas; 1,5/0,5/0,5; 4,5 e 7) e nota fora da escala; vetores de teste listados. `docs/theory.md` §9, `docs/roadmap.md`, índice de ADRs e este status atualizados. A pendência do detalhamento do bloco de acompanhamento da voz 2 ao efetivar acorde ficou registrada para o item 10.4 (figura, vozes e conflito com notas existentes). `npm run check` passa (58 arquivos, 324 testes).
 - **Fechamento das Fases 2 e 3 (2027-01-01):** PR #52 (item 2.2) mergeado; todos os itens
   de código das Fases 2 e 3 estão concluídos e os critérios de aceite foram marcados no
@@ -342,11 +343,10 @@
   (itens 11.5, 11.6, 2.9); os testes de interface começaram com o ADR-012.
 - PWA/offline, backup e interface de celular completos ainda ausentes (itens 13.1–13.4).
 
-1. Implementar as funções puras do item `3.7` em `src/core/theory/` conforme a ADR-011
-   (testes primeiro em `tests/core/` com os vetores listados) e, só depois do merge,
-   seguir para detecção de tom/modo como sugestão (`10.2`), acordes por compasso e próximos
-   acordes (`10.3`), prévia/efetivar/descartar (`10.4`), alternativas de acorde (`10.5`),
-   áudio de progressão no modo Teoria (`4.5`) e prévias com notas fantasmas (`9.3`).
+1. Após o merge do item `3.7`, implementar a detecção de tom/modo como sugestão na
+   Composição (`10.2`), depois acordes por compasso e próximos acordes (`10.3`),
+   prévia/efetivar/descartar (`10.4`), alternativas de acorde (`10.5`), áudio de
+   progressão no modo Teoria (`4.5`) e prévias com notas fantasmas (`9.3`).
 
 ## Decisões recentes
 

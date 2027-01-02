@@ -100,7 +100,7 @@ Testes antes do código em `tests/core/` (item 3.7), com vetores de `docs/theory
 
 **Detecção de tom:**
 - escala de Dó maior em durações iguais → primeira sugestão Dó jônio;
-- escala de Lá eólio natural → primeira Lá eólio;
+- escala natural de Lá isolada (mesmas classes de altura de Dó maior) → Dó jônio em primeiro e Lá eólio em segundo (a escala isolada é ambígua; sem ênfase de tônica, os perfis preferem o relativo maior);
 - progressão Dó–Fá–Sol–Dó (tríades, durações iguais) → primeira Dó jônio;
 - Lá menor `Am–Dm–Em–Am` → primeira Lá eólio;
 - os 12 pcs com o mesmo peso → todos os `score` iguais a 0 e empate resolvido por Dó jônio;

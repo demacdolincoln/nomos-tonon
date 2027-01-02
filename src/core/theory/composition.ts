@@ -2,12 +2,16 @@
  * Auxiliares de análise para a coluna esquerda da Composição (item 7.11).
  *
  * Sugestões são sempre sugestão: não alteram o `Score` nem a armadura declarada.
- * A detecção completa de tom (Krumhansl-Schmuckler, item 10.2) ainda está
- * pendente; aqui partimos do tom atual/declarado e oferecemos relativo e vizinhos.
+ * Detecção de tom, acordes por compasso e próximos acordes seguem a ADR-011
+ * (`suggestions.ts`); aqui ficam tom atual/relativo/vizinhos, resumo de notas,
+ * nota fora da escala e dificuldade.
  */
 import type { Note } from "../model/score";
-import { borrowedChords } from "./harmony";
+import { chordSuggestions, type MeasureSpan } from "./suggestions";
 import { buildScale, diatonicChords, noteName, MODES, type Mode } from "./theory";
+
+export { nextChordSuggestions } from "./suggestions";
+export type { ChordFamily, ChordSuggestion, NextChord } from "./suggestions";
 
 export interface KeyChoice {
   tonic: number;
@@ -56,8 +60,13 @@ export interface MeasureAnalysis {
   notes: MeasureNoteSummary[];
 }
 
-/** Resumo das notas de um compasso e melhor tríade diatônica por cobertura. */
-export function analyzeMeasure(notes: readonly Note[], tonic: number, mode: Mode): MeasureAnalysis {
+/** Resumo das notas de um compasso e melhor acorde diatônico por cobertura ponderada. */
+export function analyzeMeasure(
+  notes: readonly Note[],
+  tonic: number,
+  mode: Mode,
+  measure?: MeasureSpan,
+): MeasureAnalysis {
   const scale = buildScale(tonic, mode);
   const counts = new Map<number, { count: number; voices: Set<number> }>();
   for (const n of notes) {
@@ -78,60 +87,17 @@ export function analyzeMeasure(notes: readonly Note[], tonic: number, mode: Mode
 
   if (notes.length === 0) return { chordIndex: null, notes: summaries };
 
+  const span: MeasureSpan = measure ?? {
+    start: Math.min(...notes.map((n) => n.start)),
+    duration:
+      Math.max(...notes.map((n) => n.start + n.duration)) - Math.min(...notes.map((n) => n.start)),
+  };
+  const best = chordSuggestions(notes, span, tonic, mode, 1)[0];
+  if (!best || best.family === "borrowed") return { chordIndex: null, notes: summaries };
   const chords = diatonicChords(tonic, mode);
-  let best = 0;
-  let bestScore = -Infinity;
-  chords.forEach((chord, index) => {
-    let score = 0;
-    for (const n of notes) {
-      const pc = ((n.pitch % 12) + 12) % 12;
-      score += chord.tones.includes(pc) ? 1 : -0.5;
-    }
-    if (score > bestScore) {
-      bestScore = score;
-      best = index;
-    }
-  });
-  return { chordIndex: best, notes: summaries };
-}
-
-export interface NextChord {
-  name: string;
-  tones: number[];
-  reason: string;
-}
-
-const NEXT: [number, string][][] = [
-  [[4, "dominante"], [5, "relativo"], [3, "subdominante"]],
-  [[4, "dominante"], [0, "resolução"], [6, "relativo"]],
-  [[5, "relativo"], [3, "subdominante"], [0, "resolução"]],
-  [[0, "resolução"], [4, "dominante"], [1, "relativo"]],
-  [[0, "resolução"], [5, "relativo"], [3, "subdominante"]],
-  [[3, "subdominante"], [1, "relativo"], [0, "resolução"]],
-  [[0, "resolução"], [2, "relativo"], [4, "dominante"]],
-];
-
-/** Candidatos de próximo acorde a partir de um grau do campo, com razão. */
-export function nextChordSuggestions(
-  tonic: number,
-  mode: Mode,
-  currentIndex: number,
-): NextChord[] {
-  const chords = diatonicChords(tonic, mode);
-  const degrees = NEXT[currentIndex] ?? NEXT[0]!;
-  const result: NextChord[] = [];
-  const seen = new Set<string>();
-  for (const [index, reason] of degrees) {
-    const chord = chords[index];
-    if (!chord || seen.has(chord.name)) continue;
-    seen.add(chord.name);
-    result.push({ name: chord.name, tones: chord.tones, reason });
-  }
-  const borrowed = borrowedChords(tonic, mode)[0];
-  if (borrowed && !seen.has(borrowed.name)) {
-    result.push({ name: borrowed.name, tones: borrowed.tones, reason: "empréstimo modal" });
-  }
-  return result;
+  const rootPc = best.tones[0] ?? 0;
+  const index = chords.findIndex((chord) => chord.tones[0] === rootPc);
+  return { chordIndex: index >= 0 ? index : null, notes: summaries };
 }
 
 export interface NoteScaleInfo {

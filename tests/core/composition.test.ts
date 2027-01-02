@@ -77,24 +77,25 @@ describe("análise de compasso (item 7.11)", () => {
   });
 });
 
-describe("próximos acordes (item 7.11)", () => {
-  it("sugere resolução, relativos e empréstimo com razão", () => {
+describe("próximos acordes (item 7.11 / ADR-011)", () => {
+  it("sugere resolução, relativos e empréstimos com pontuação e razão", () => {
     const suggestions = nextChordSuggestions(0, "ionian", 4); // a partir de G
-    expect(suggestions[0]?.name).toBe("C");
-    expect(suggestions[0]?.reason).toBe("resolução");
-    expect(suggestions.some((s) => s.reason === "empréstimo modal")).toBe(true);
+    expect(suggestions[0]).toMatchObject({ name: "C", reason: "resolução", score: 1, function: "T" });
+    expect(suggestions.filter((s) => s.reason === "empréstimo modal")).toHaveLength(3);
     for (const s of suggestions) {
       expect(s.tones).toHaveLength(3);
       expect(s.reason.length).toBeGreaterThan(0);
+      expect(s.score).toBeGreaterThan(0);
     }
   });
 
   it("não repete o acorde de origem entre as sugestões", () => {
     for (let i = 0; i < 7; i++) {
       const suggestions = nextChordSuggestions(0, "ionian", i);
-      expect(suggestions).toHaveLength(4);
+      expect(suggestions).toHaveLength(6);
       expect(suggestions.filter((s) => s.reason !== "empréstimo modal")).toHaveLength(3);
       expect(suggestions.every((s) => s.tones.length === 3)).toBe(true);
+      expect(suggestions.every((s, j) => j === 0 || s.score <= suggestions[j - 1]!.score)).toBe(true);
     }
   });
 });
