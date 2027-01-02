@@ -5,6 +5,7 @@
 
 ## Feito
 
+- **Item 10.1 — ADR-011 detalhada e aceita (2027-01-01):** ADR-011 (`docs/adr/ADR-011-deteccao-tom.md`) detalhada e aceita: perfis de Krumhansl-Kessler e desempate da detecção (24 tonalidades, só jônio/eólio, nunca sobrescreve `keyHint`), candidatos e pontuação de acordes por compasso (7 tríades + 7 tétrades diatônicas + 3 empréstimos, `cobertura − 0,5 × fora`, top 3, razão), tabela/scores/razões/função de próximos acordes com tratamento de raiz não diatônica, dificuldade confirmada (span, saltos, trocas; 1,5/0,5/0,5; 4,5 e 7) e nota fora da escala; vetores de teste listados. `docs/theory.md` §9, `docs/roadmap.md`, índice de ADRs e este status atualizados. A pendência do detalhamento do bloco de acompanhamento da voz 2 ao efetivar acorde ficou registrada para o item 10.4 (figura, vozes e conflito com notas existentes). `npm run check` passa (58 arquivos, 324 testes).
 - **Fechamento das Fases 2 e 3 (2027-01-01):** PR #52 (item 2.2) mergeado; todos os itens
   de código das Fases 2 e 3 estão concluídos e os critérios de aceite foram marcados no
   `docs/roadmap.md`, incluindo o checklist manual da seção 5 do `ui-spec.md` e a revisão
@@ -341,12 +342,11 @@
   (itens 11.5, 11.6, 2.9); os testes de interface começaram com o ADR-012.
 - PWA/offline, backup e interface de celular completos ainda ausentes (itens 13.1–13.4).
 
-## Próximo passo exato
-
-1. Iniciar a Fase 4 (M12): detalhar e aceitar o ADR-011 (`3.7`/`10.1`), depois implementar
-   detecção de tom/modo como sugestão (`10.2`), acordes por compasso e próximos acordes
-   (`10.3`), prévia/efetivar/descartar (`10.4`), alternativas de acorde (`10.5`) e áudio de
-   progressão no modo Teoria (`4.5`), com prévias usando notas fantasmas (`9.3`).
+1. Implementar as funções puras do item `3.7` em `src/core/theory/` conforme a ADR-011
+   (testes primeiro em `tests/core/` com os vetores listados) e, só depois do merge,
+   seguir para detecção de tom/modo como sugestão (`10.2`), acordes por compasso e próximos
+   acordes (`10.3`), prévia/efetivar/descartar (`10.4`), alternativas de acorde (`10.5`),
+   áudio de progressão no modo Teoria (`4.5`) e prévias com notas fantasmas (`9.3`).
 
 ## Decisões recentes
 
@@ -360,6 +360,7 @@
   tablatura (anel + cor, silêncio, MusicXML); “manter casas” sai; “voltar às sugestões” é ação
   explícita na tablatura.
 - Item 7.10 (nova composição em branco 4/4, 8 compassos, 90 BPM; “levar tom, modo e escala para a composição”) implementado no `m10/nova-composicao`.
+- ADR-011 aceita em 2027-01-01 (item 10.1): detecção por Krumhansl-Kessler (24 tonalidades, só jônio/eólio), acordes por compasso por cobertura ponderada por duração, próximos acordes por tabela pontuada e dificuldade mantida; bloco da voz 2 ao efetivar acorde fica para 10.4.
 
 ## Verificações manuais
 
@@ -384,5 +385,5 @@
 
 ## Decisões estruturais em aberto
 
-- ADRs 002, 006, 011 e 012 estão em `proposta` (detalhamento/verificação pendentes; ver
-  `docs/adr/README.md`). Nenhuma decisão de produto está aberta.
+- ADRs 002, 006 e 012 estão em `proposta` (detalhamento/verificação pendentes; ver
+  `docs/adr/README.md`). ADR-011 aceita em 2027-01-01. Nenhuma decisão de produto está aberta.
