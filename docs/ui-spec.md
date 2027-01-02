@@ -76,7 +76,7 @@ Três colunas (170 px, flexível, 170 px) e, abaixo, uma faixa com o braço sinc
 
 ### 5.1 Coluna esquerda (harmonia e visão geral)
 1. **Visão geral:** compassos, fórmula de compasso, andamento e `Afinação: <predefinição> · capo N` (clicável: abre o painel de afinação com predefinições, nota de cada corda e capo).
-2. **Tom:** chips com tons sugeridos (detectado primeiro, depois relativo e vizinhos). **Dica** ao passar o cursor: armadura (mini pauta + texto) e comentário sobre o caráter do tom. Ao final, campo editável com `...`; ao digitar (aceita modos gregos) a dica mostra a armadura. Tom é sugestão, nunca verdade.
+2. **Tom:** chips com tons sugeridos (detectado primeiro, depois relativo e vizinhos; sem notas na faixa, tom atual e vizinhos). **Dica** ao passar o cursor: armadura (mini pauta + texto) e comentário sobre o caráter do tom (a razão `tom detectado` indica a sugestão). Ao final, campo editável com `...`; ao digitar (aceita modos gregos) a dica mostra a armadura. Tom é sugestão, nunca verdade: a detecção não altera a armadura declarada nem o `keyHint` até o clique no chip.
 3. **Círculo** (150 px), com as vistas `quintas · tonal · acordes` e um ícone de ramificação para "próximos acordes". Estados, por prioridade:
 
    | Prioridade | Estado | O que mostra |
