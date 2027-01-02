@@ -1,10 +1,15 @@
 # Status
 
-**Fase ativa:** Fase 2 — Fechar M9/M10 com foco em autoria (`docs/roadmap.md`)
+**Fase ativa:** Fase 4 — M12 (sugestões de composição) (`docs/roadmap.md`)
 **Última atualização:** 2027-01-01
 
 ## Feito
 
+- **Fechamento das Fases 2 e 3 (2027-01-01):** PR #52 (item 2.2) mergeado; todos os itens
+  de código das Fases 2 e 3 estão concluídos e os critérios de aceite foram marcados no
+  `docs/roadmap.md`, incluindo o checklist manual da seção 5 do `ui-spec.md` e a revisão
+  visual nos dois temas/três fundos, aceitos pelo usuário em 2027-01-01. Próxima fase ativa:
+  Fase 4 (M12 — sugestões de composição).
 - **Item 2.2 — `ViewState` e estado separado (2027-01-01):** `viewStore` passou a normalizar
   e persistir o fundo da partitura (`normalizeViewState`, `loadViewState`, `updateViewState`),
   com o `ScoreView` lendo e gravando só o fundo; o `useStore` genérico foi removido.
@@ -338,10 +343,10 @@
 
 ## Próximo passo exato
 
-1. Fechar a Fase 2: consolidar `ViewState`/stores (2.2), revisar documentação e conferir a
-   seção 5 do `ui-spec` nos dois temas e três fundos.
-2. Fechar a Fase 3: validar 2.8, 5.4, 7.11–7.13 e 9.2, rodar o checklist manual da seção 5 do
-   `ui-spec` e registrar em `status.md`.
+1. Iniciar a Fase 4 (M12): detalhar e aceitar o ADR-011 (`3.7`/`10.1`), depois implementar
+   detecção de tom/modo como sugestão (`10.2`), acordes por compasso e próximos acordes
+   (`10.3`), prévia/efetivar/descartar (`10.4`), alternativas de acorde (`10.5`) e áudio de
+   progressão no modo Teoria (`4.5`), com prévias usando notas fantasmas (`9.3`).
 
 ## Decisões recentes
 
@@ -371,6 +376,7 @@
 | 2026-12-28 | Item 2.8 — persistência de projeto e ViewState (Chromium, MIDI sintético de 2 vozes) | OK: com salvar no navegador ligado, projeto restaurado após recarregar com nota adicionada (confirmada no MusicXML exportado), fundo escuro e interruptor ligado; sem erros novos no console (favicon 404 ignorado) |
 | 2026-12-28 | Item 9.2 — BPM contínuo ao vivo (Chromium, MIDI sintético de 2 vozes) | OK: slider de 120 a 240 BPM durante a reprodução; presets 50/75/100% desmarcados com valor contínuo; reprodução continua sem reiniciar; sem erros novos no console (favicon 404 ignorado) |
 | 2026-12-28 | PR #34 — círculo com compasso selecionado (Chromium + jsdom) | OK: os nós do círculo permanecem visíveis e as notas do compasso são sobrepostas nas vistas `quintas`, `tonal` e `acordes`; coberto por `tests/ui/composerCircle.test.tsx` |
+| 2027-01-01 | Fechamento das Fases 2 e 3 — checklist manual (seção 5 do `ui-spec`) e revisão visual | Aceito pelo usuário: itens das Fases 2 e 3 considerados fechados, inclusive verificação manual |
 | — | MuseScore Mobile | não realizada |
 | — | PWA em modo avião | não realizada |
 | — | Escuta em celular | não realizada |

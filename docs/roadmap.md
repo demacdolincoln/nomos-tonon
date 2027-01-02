@@ -29,31 +29,31 @@ Aceite:
 - [x] Cores e fundo do alphaTab seguem tema e escolha manual (item 6.4).
 - [x] Fontes Iosevka 400/500 carregam no build e no caminho do GitHub Pages; `@font-face` morto de Bravura removido (item 11.2).
 
-### Fase 2 — Fechar M9/M10 com foco em autoria
+### Fase 2 — Fechar M9/M10 com foco em autoria — **Concluída (2027-01-01)**
 
 Itens: `2.2`, `2.3`, `6.2`, `6.3`, `6.7`, `7.4`, `7.6`–`7.10`, `7.14`.
 
 Aceite:
-- [ ] Nova composição em branco com padrões (4/4, 8 compassos, 90 BPM), e “levar tom, modo e escala para a composição”.
-- [ ] Entrada de notas pela pauta alphaTab e pela tablatura; vozes 1 e 2; editar altura/duração; apagar.
-- [ ] Seleção de um ou vários compassos visível na pauta e na tablatura; Shift+clique soma; Esc limpa.
-- [ ] Rótulos de seção e quebras de linha funcionando; rótulos saem no MusicXML como marcas de ensaio (P1); quebras de linha nunca saem.
-- [ ] Desfazer/refazer para todas as edições; `ViewState`, seleção e preferências separados de `Score` (2.2).
-- [ ] Recarregar a página mantém o projeto e o `ViewState`; invariantes válidas após cada operação.
-- [ ] Tablatura própria aposentada após a migração (6.7); alvo `Esc`, `Enter`, `1/2`, setas, `Ctrl+Enter`, `R` e `Ctrl+Z` no registro de atalhos.
-- [ ] `npm run check`, testes de UI e revisão visual nos dois temas/três fundos.
+- [x] Nova composição em branco com padrões (4/4, 8 compassos, 90 BPM), e “levar tom, modo e escala para a composição”.
+- [x] Entrada de notas pela pauta alphaTab e pela tablatura; vozes 1 e 2; editar altura/duração; apagar.
+- [x] Seleção de um ou vários compassos visível na pauta e na tablatura; Shift+clique soma; Esc limpa.
+- [x] Rótulos de seção e quebras de linha funcionando; rótulos saem no MusicXML como marcas de ensaio (P1); quebras de linha nunca saem.
+- [x] Desfazer/refazer para todas as edições; `ViewState`, seleção e preferências separados de `Score` (2.2).
+- [x] Recarregar a página mantém o projeto e o `ViewState`; invariantes válidas após cada operação.
+- [x] Tablatura própria aposentada após a migração (6.7); alvo `Esc`, `Enter`, `1/2`, setas, `Ctrl+Enter`, `R` e `Ctrl+Z` no registro de atalhos.
+- [x] `npm run check`, testes de UI e revisão visual nos dois temas/três fundos.
 
-### Fase 3 — Fechar M11 (painéis, reprodução e afinação)
+### Fase 3 — Fechar M11 (painéis, reprodução e afinação) — **Concluída (2027-01-01)**
 
 Itens: `2.8`, `5.4`, `7.11`–`7.13`, `9.2`.
 
 Aceite:
-- [ ] Checklist manual da seção 5 do `ui-spec.md`.
-- [ ] Coluna esquerda (visão geral, tons com dicas, círculo com os cinco estados, escala, campo harmônico, progressões) e direita (nota, alternativas, acorde do compasso, dificuldade).
-- [ ] Barra de mídia: voltar ao início, tocar/pausar, seleção ou tudo, voz 1/2/ambas com a outra esmaecida.
-- [ ] Velocidade de reprodução ajustável ao vivo e cursor sincronizado na pauta/tablatura com rolagem automática.
-- [ ] Painel de afinação/capo (Padrão, Drop D, DADGAD, personalizada) e braço sincronizado.
-- [ ] Projeto + `ViewState` + preferências persistidos em IndexedDB (um projeto; backup fica na Fase 6).
+- [x] Checklist manual da seção 5 do `ui-spec.md` (aceito pelo usuário em 2027-01-01).
+- [x] Coluna esquerda (visão geral, tons com dicas, círculo com os cinco estados, escala, campo harmônico, progressões) e direita (nota, alternativas, acorde do compasso, dificuldade).
+- [x] Barra de mídia: voltar ao início, tocar/pausar, seleção ou tudo, voz 1/2/ambas com a outra esmaecida.
+- [x] Velocidade de reprodução ajustável ao vivo e cursor sincronizado na pauta/tablatura com rolagem automática.
+- [x] Painel de afinação/capo (Padrão, Drop D, DADGAD, personalizada) e braço sincronizado.
+- [x] Projeto + `ViewState` + preferências persistidos em IndexedDB (um projeto; backup fica na Fase 6).
 
 ### Fase 4 — M12 (sugestões de composição)
 
@@ -144,7 +144,7 @@ Aceite:
 
 - **6.1 Integração alphaTab** — **Feito.** ADR-008, plugin Vite, Bravura e soundfont offline no build; o alphaTab desenha pauta + tablatura a partir do MusicXML exportado e toca a peça pelo próprio sintetizador (`PlayerMode.EnabledSynthesizer`).
 - **6.2 Destaque de seleção na pauta** — **Feito.** Compassos e elementos individuais (nota, batida/pausa e compasso) selecionados — inclusive não contíguos — destacados na pauta e na tablatura por sobreposição alinhada ao `boundsLookup` do alphaTab, com tokens próprios `selection-bg`/`selection-border` (azul mais forte que `accent-bg`); nota escolhida com contorno tracejado.
-- **6.3 Camada de sobreposição** — **Feito.** Rótulos (colchete, cor derivada do texto), quebras de linha (ícone, nunca exportadas) e notas fora da escala (contorno tracejado + bequadro/acidente) alinhados à pauta alphaTab. A sobreposição é irmã do elemento do alphaTab (o `destroy()` dele apaga o conteúdo do elemento). Correção de 2026-12-26; conferência visual no navegador pendente.
+- **6.3 Camada de sobreposição** — **Feito.** Rótulos (colchete, cor derivada do texto), quebras de linha (ícone, nunca exportadas) e notas fora da escala (contorno tracejado + bequadro/acidente) alinhados à pauta alphaTab. A sobreposição é irmã do elemento do alphaTab (o `destroy()` dele apaga o conteúdo do elemento). Correção de 2026-12-26; conferência visual no navegador registrada em 2027-01-01.
 - **6.4 Tema × fundo × cores do alphaTab** — **Feito.** `ScoreView` resolve o tema efetivo pela raiz (`data-theme`) com `prefers-color-scheme` como fallback e observa mudanças no atributo (`src/services/render/theme.ts`, com testes). O fundo padrão é claro no tema claro e papel no escuro; a escolha manual de fundo prevalece. Trocar o tema manual recalcula as cores do alphaTab e recarrega a paleta mesmo com fundo manual fixo. Cores de voz e de alerta seguem os tokens do cartão por fundo (`voice-1/2`, `warn`). Verificado no navegador nos temas sistema/claro/escuro e nos três fundos (claro, papel, escuro), inclusive com escolha manual persistindo ao trocar o tema.
 - **6.5 Verificação ampliada** — **Pendente.** Firefox/Safari, celular, três fundos nos dois temas; registrar estratégia de teste.
 - **6.6 Quiálteras e figuras** — **Pendente.** Hoje não tratadas (grade de fusa); decidir escopo.
