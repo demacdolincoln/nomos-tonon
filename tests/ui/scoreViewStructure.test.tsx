@@ -82,7 +82,7 @@ describe("ScoreView: rótulos e faixa de estrutura (item 7.7)", () => {
       { startMeasure: 0, endMeasure: 1, text: "A" },
       { startMeasure: 2, endMeasure: 3, text: "B" },
     ], 4);
-    const label = await waitFor(() => screen.getByLabelText("Rótulo “A” (compasso 1 a 2)"));
+    const label = await waitFor(() => screen.getByRole("button", { name: "Rótulo “A” (compasso 1 a 2)" }));
 
     fireEvent.click(label);
     expect(onSelectSection).toHaveBeenLastCalledWith({ startMeasure: 0, endMeasure: 1, text: "A" }, false);
@@ -97,9 +97,9 @@ describe("ScoreView: rótulos e faixa de estrutura (item 7.7)", () => {
       { startMeasure: 2, endMeasure: 4, text: "C" },
     ], 5);
     const labels = await waitFor(() => [
-      screen.getByLabelText("Rótulo “A” (compasso 1 a 3)"),
-      screen.getByLabelText("Rótulo “B” (compasso 2 a 4)"),
-      screen.getByLabelText("Rótulo “C” (compasso 3 a 5)"),
+      screen.getByRole("button", { name: "Rótulo “A” (compasso 1 a 3)" }),
+      screen.getByRole("button", { name: "Rótulo “B” (compasso 2 a 4)" }),
+      screen.getByRole("button", { name: "Rótulo “C” (compasso 3 a 5)" }),
     ]);
     expect(labels.map((label) => label.dataset.level)).toEqual(["0", "1", "1"]);
   });

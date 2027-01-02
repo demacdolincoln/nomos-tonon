@@ -12,8 +12,9 @@
   os rótulos de mesmo texto. Os colchetes sobrepostos ficam em no máximo dois níveis. O
   cartão da partitura ganhou o interruptor `faixa de estrutura`, que mostra a peça inteira em
   blocos proporcionais ao número de compassos (`structureBlocks` em
-  `src/services/render/structure.ts`, testado em `tests/core/structure.test.ts`). A
-  sobreposição subiu para cima do host do alphaTab para os rótulos serem clicáveis de fato.
+  `src/services/render/structure.ts`, testado em `tests/core/structure.test.ts`). Os rótulos
+  ganharam uma camada própria acima do alphaTab para receber o clique; a seleção e as demais
+  marcações de sobreposição continuam sob o host do alphaTab, sem cobrir notas e pautas.
   Testes em `tests/ui/composerLabels.test.tsx` e `tests/ui/scoreViewStructure.test.tsx`.
   Verificado no Chromium: rótulo de trecho 1–3 criado pelo botão, estrutura proporcional
   (blocos 3 e 5 compassos), clique no rótulo selecionando 1, 2 e 3, troca de tema e os três
