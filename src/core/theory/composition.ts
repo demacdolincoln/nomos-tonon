@@ -7,7 +7,7 @@
  * nota fora da escala e dificuldade.
  */
 import type { Note } from "../model/score";
-import { chordSuggestions, type MeasureSpan } from "./suggestions";
+import { chordSuggestions, detectKeys, type MeasureSpan } from "./suggestions";
 import { buildScale, diatonicChords, noteName, MODES, type Mode } from "./theory";
 
 export { nextChordSuggestions } from "./suggestions";
@@ -46,6 +46,23 @@ export function keySuggestions(tonic: number, mode: Mode): KeyChoice[] {
     seen.add(id);
     return true;
   });
+}
+
+/**
+ * Sugestões de tom da Composição (ADR-011 / item 10.2): com notas, o tom
+ * detectado (jônio/eólio) vem primeiro, seguido do relativo e dos vizinhos
+ * dele; sem notas (ou duração zero), mantém o tom atual e seus vizinhos.
+ * Nunca altera o `Score` nem o `keyHint` declarado.
+ */
+export function detectedKeySuggestions(
+  notes: readonly Pick<Note, "pitch" | "duration">[],
+  tonic: number,
+  mode: Mode,
+): KeyChoice[] {
+  const detected = detectKeys(notes, 1)[0];
+  if (!detected) return keySuggestions(tonic, mode);
+  const [, ...related] = keySuggestions(detected.tonic, detected.mode);
+  return [{ tonic: detected.tonic, mode: detected.mode, reason: "tom detectado" }, ...related];
 }
 
 export interface MeasureNoteSummary {

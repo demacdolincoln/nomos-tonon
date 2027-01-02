@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   analyzeMeasure,
+  detectedKeySuggestions,
   keySuggestions,
   measureDifficulty,
   nextChordSuggestions,
@@ -37,6 +38,41 @@ describe("sugestões de tom (item 7.11)", () => {
     const keys = keySuggestions(0, "lydian");
     const unique = new Set(keys.map((k) => `${k.tonic}-${k.mode}`));
     expect(unique.size).toBe(keys.length);
+  });
+});
+
+describe("detecção de tom como sugestão (item 10.2)", () => {
+  it("com notas propõe o tom detectado primeiro, depois relativo e vizinhos", () => {
+    const notes = [60, 62, 64, 65, 67, 69, 71].map((pitch, i) => note(`n${i}`, pitch));
+    const snapshot = notes.map((n) => ({ ...n }));
+    expect(detectedKeySuggestions(notes, 2, "dorian")).toEqual([
+      { tonic: 0, mode: "ionian", reason: "tom detectado" },
+      { tonic: 9, mode: "aeolian", reason: "relativo menor" },
+      { tonic: 7, mode: "ionian", reason: "vizinho (dominante)" },
+      { tonic: 5, mode: "ionian", reason: "vizinho (subdominante)" },
+    ]);
+    expect(notes).toEqual(snapshot);
+  });
+
+  it("detecta menor natural sem alterar o tom declarado", () => {
+    const notes = [
+      [69, 72, 76],
+      [62, 65, 69],
+      [64, 67, 71],
+      [69, 72, 76],
+    ].flatMap((chord, i) => chord.map((pitch, j) => note(`n${i}-${j}`, pitch, i * 480)));
+    expect(detectedKeySuggestions(notes, 0, "ionian")[0]).toEqual({
+      tonic: 9,
+      mode: "aeolian",
+      reason: "tom detectado",
+    });
+  });
+
+  it("sem notas ou com duração zero mantém o tom atual primeiro", () => {
+    expect(detectedKeySuggestions([], 2, "dorian")).toEqual(keySuggestions(2, "dorian"));
+    expect(detectedKeySuggestions([{ ...note("z", 60), duration: 0 }], 0, "ionian")).toEqual(
+      keySuggestions(0, "ionian"),
+    );
   });
 });
 

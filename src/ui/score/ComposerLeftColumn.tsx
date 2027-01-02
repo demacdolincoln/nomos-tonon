@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import type { Note, Score, Tuning } from "../../core/model/score";
 import { chordEvents } from "../../services/audio";
-import { analyzeMeasure, keySuggestions, nextChordSuggestions } from "../../core/theory/composition";
+import { analyzeMeasure, detectedKeySuggestions, nextChordSuggestions } from "../../core/theory/composition";
 import {
   functions,
   keySignature,
@@ -82,7 +82,10 @@ export function ComposerLeftColumn({
   const scale = useMemo(() => buildScale(tonic, mode), [tonic, mode]);
   const chords = useMemo(() => diatonicChords(tonic, mode), [tonic, mode]);
   const roles = functions(mode);
-  const suggestions = useMemo(() => keySuggestions(tonic, mode), [tonic, mode]);
+  const suggestions = useMemo(
+    () => detectedKeySuggestions(notes, tonic, mode),
+    [notes, tonic, mode],
+  );
   const { fifths, text: armatureText } = armature(tonic, mode);
   const previewKey = keyText.trim() ? parseKey(keyText) : null;
 
