@@ -1,7 +1,7 @@
 import { Fragment, forwardRef, useEffect, useImperativeHandle, useRef, useState } from "react";
 import { createScoreRenderer, type EntryPoint, type NoteClick, type PlaybackHighlight, type Rect, type SelectionRect } from "../../services/render/scoreRenderer";
 import type { SelectionItem } from "../../services/render/selection";
-import { useStore } from "../../state";
+import { loadViewState, updateViewState } from "../../state";
 import { OptionGroup } from "../shared/OptionGroup";
 import { Switch } from "../shared/Switch";
 import type { SectionLabel } from "../../core/model/score";
@@ -102,11 +102,15 @@ export const ScoreView = forwardRef<ScoreActions, Props>(function ScoreView(
   const [outOfTabRects, setOutOfTabRects] = useState<Rect[]>([]);
   const [structureVisible, setStructureVisible] = useState(false);
 
-  // Substitui o localStorage: usa o store de viewState em IndexedDB
-  const { value: viewStateData, set: setViewState } = useStore("viewState");
-  const storedInternal = (viewStateData as { scoreBackground?: unknown } | undefined)?.scoreBackground;
-  const manual: ScoreBackground | null =
-    storedInternal === "light" || storedInternal === "paper" || storedInternal === "dark" ? storedInternal : null;
+  // Fundo manual persistido no store de ViewState (IndexedDB), separado do Score.
+  const [manual, setManual] = useState<ScoreBackground | null>(null);
+  useEffect(() => {
+    let active = true;
+    loadViewState()
+      .then((state) => { if (active) setManual(state.scoreBackground); })
+      .catch(() => {/* mantém o padrão do tema */});
+    return () => { active = false; };
+  }, []);
   const [rootTheme, setRootTheme] = useState<string | null>(() => document.documentElement.getAttribute("data-theme"));
   const [prefersDark, setPrefersDark] = useState(() =>
     typeof window.matchMedia === "function" && window.matchMedia("(prefers-color-scheme: dark)").matches);
@@ -268,9 +272,10 @@ export const ScoreView = forwardRef<ScoreActions, Props>(function ScoreView(
   }, [xml, backgroundAttr]);
 
   const choose = (value: Background) => {
-    // Persiste o fundo no store de visualização (as quebras de linha são do projeto)
+    // Persiste o fundo no ViewState (as quebras de linha são do projeto)
     const internal: "light" | "paper" | "dark" = ATTR[value];
-    setViewState({ scoreBackground: internal });
+    setManual(internal);
+    void updateViewState({ scoreBackground: internal });
   };
 
   const blocks = structureVisible ? structureBlocks(sections, measureCount) : [];

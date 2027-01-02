@@ -1,9 +1,9 @@
 /**
  * Conexão única e compartilhada com o IndexedDB "nomos-tonon" (ADR-015).
  *
- * Problema corrigido: `services/storage` (projeto) e `state/useStore`
- * (viewState/preferências/seleção) abriam o mesmo banco na versão 1 e cada um
- * criava apenas o seu próprio object store no `onupgradeneeded`. Quem abrisse
+ * Problema corrigido: `services/storage` (projeto) e os stores de `src/state/`
+ * (viewState/preferências) abriam o mesmo banco na versão 1 e cada um criava
+ * apenas o seu próprio object store no `onupgradeneeded`. Quem abrisse
  * primeiro deixava o outro sem store, e fundo/preferências não persistiam.
  *
  * Aqui todos os stores são criados em um único `onupgradeneeded` e a conexão

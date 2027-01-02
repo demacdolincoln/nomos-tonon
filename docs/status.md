@@ -5,6 +5,17 @@
 
 ## Feito
 
+- **Item 2.2 — `ViewState` e estado separado (2027-01-01):** `viewStore` passou a normalizar
+  e persistir o fundo da partitura (`normalizeViewState`, `loadViewState`, `updateViewState`),
+  com o `ScoreView` lendo e gravando só o fundo; o `useStore` genérico foi removido.
+  `selectionStore` deixou de duplicar `SelectionItem` e virou o hook efêmero `useSelection`
+  (seleção de compassos, Shift, elementos e trechos), consumido pelo `Composer`; a seleção
+  continua em memória, fora do `Score` e da exportação. As quebras de linha seguem no
+  projeto (`Project.lineBreaksAfter`); preferências e histórico ficam em seus módulos.
+  Testes novos em `tests/core/viewState.test.ts` e `tests/ui/selectionStore.test.tsx`;
+  `scoreViewTheme` cobre a gravação do fundo no `ViewState`. `npm run check` passa
+  (58 arquivos, 324 testes). Documentação corrigida (`architecture.md`, `domain-model.md`,
+  ADR-010).
 - **Item 7.7 — rótulos de seção completos (2027-01-01):** `SectionLabel` passou a editar o
   trecho dos compassos selecionados (mínimo–máximo), por `R` ou pelo novo botão de rótulo da
   faixa de seleção (ícone sem caixa, inativo sem seleção; texto vazio remove; entra no
@@ -215,12 +226,13 @@
   (compasso em execução em âmbar e anel nas notas ativas na pauta e na tablatura, sem linha
   vertical de progresso). O player Web Audio e `services/audio/selection.ts` ficam só no modo
   Teoria.
-- **M10 (parcial):** correção manual de corda/casa por nota, projeto salvo no navegador
-  (interruptor desligado por padrão, IndexedDB nativo — ADR-015), escolha de faixa,
-  adicionar/remover baixos (voz 2). Concluídos 7.5, 7.6, 7.7, 7.8, 7.9, 7.10 e 7.14 (entrada
+- **M10:** correção manual de corda/casa por nota, projeto salvo no navegador (interruptor
+  desligado por padrão, IndexedDB nativo — ADR-015), escolha de faixa, adicionar/remover
+  baixos (voz 2). Concluídos 2.2, 2.3, 7.5, 7.6, 7.7, 7.8, 7.9, 7.10 e 7.14: estado de
+  visualização/seleção/preferências separado do `Score`, `Annotation` no MusicXML, entrada
   pela pauta e pela tablatura, voz/figura, posição da nota nova, modos de seleção/edição,
   rótulos com faixa de estrutura, quebra de linha na faixa de seleção, modo grego persistido
-  e cópia de UI do histórico); teste de UI da ajuda fica em 12.3. 6.3 aguarda conferência
+  e cópia de UI do histórico. Teste de UI da ajuda fica em 12.3; 6.3 aguarda conferência
   visual em outros navegadores/telas.
 - **Fontes (11.2):** só Iosevka 400/500 (subconjuntos woff2 + licença OFL) em `public/fonts`;
   `tokens.css` com a caixa correta e base do Pages aplicada pelo Vite; `@font-face` de Bravura
