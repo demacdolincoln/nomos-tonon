@@ -6,6 +6,7 @@ import { MOODS } from "../../core/theory/moods";
 import { buildScale, diatonicChords, noteName, type Mode } from "../../core/theory/theory";
 import { ChordCircle, type ExtraChord } from "../theory/ChordCircle";
 import { OptionGroup } from "../shared/OptionGroup";
+import { formatScore } from "../shared/format";
 import css from "../app.module.css";
 
 export interface ProgressionView {
@@ -24,7 +25,6 @@ export interface MeasureView {
   suggestions?: ChordSuggestion[];
 }
 
-const formatScore = (score: number): string => score.toFixed(2).replace(".", ",");
 const nextTip = (c: NextChord): string =>
   `${c.name}: ${c.reason} · pontuação ${formatScore(c.score)}${c.function ? ` · função ${c.function}` : ""}`;
 const nextLegend = (c: NextChord): string =>
@@ -308,9 +308,9 @@ export function ComposerCircle({
 
 function NextButton({ active, canNext, onClick }: { active: boolean; canNext: boolean; onClick: () => void }) {
   return (
-    <button type="button" className={css.iconButton} aria-pressed={active}
+    <button type="button" className={css.iconButton} aria-pressed={active} disabled={!canNext}
       aria-label="próximos acordes" title={canNext ? "próximos acordes do compasso selecionado" : "selecione um compasso para ver próximos acordes"}
-      onClick={onClick}>
+      onClick={canNext ? onClick : undefined}>
       <svg viewBox="0 0 16 16" width={14} height={14} aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round">
         <path d="M4 3v5a2 2 0 0 0 2 2h6" />
         <path d="M4 13V8" />

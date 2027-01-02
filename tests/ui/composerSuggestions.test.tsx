@@ -59,7 +59,10 @@ afterEach(cleanup);
 describe("Composer: acordes do compasso e próximos acordes (item 10.3)", () => {
   it("lista os acordes do compasso com pontuação, razão e numeral", () => {
     mount(loaded([60, 64, 67, 70]));
+    const nextButton = screen.getByRole("button", { name: "próximos acordes" });
+    expect((nextButton as HTMLButtonElement).disabled).toBe(true);
     act(() => { fireEvent.click(screen.getByText("m1")); });
+    expect((nextButton as HTMLButtonElement).disabled).toBe(false);
     const rows = items("Acordes do compasso");
     expect(rows).toHaveLength(3);
     expect(rows[0]!.textContent).toContain("C");

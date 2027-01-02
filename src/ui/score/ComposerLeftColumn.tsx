@@ -18,6 +18,7 @@ import { ScaleArcs } from "../theory/SidePanels";
 import type { ExtraChord } from "../theory/ChordCircle";
 import { usePlayback } from "../theory/usePlayback";
 import { KeySignature } from "../shared/KeySignature";
+import { formatScore } from "../shared/format";
 import { ComposerCircle } from "./ComposerCircle";
 import css from "../app.module.css";
 
@@ -65,8 +66,6 @@ function keyLabel(tonic: number, mode: Mode): string {
   const suffix = MODE_SHORT[mode];
   return suffix ? `${name} ${suffix}` : name;
 }
-
-const formatScore = (score: number): string => score.toFixed(2).replace(".", ",");
 
 /** Coluna esquerda da Composição (item 7.11). */
 export function ComposerLeftColumn({
