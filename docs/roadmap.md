@@ -60,7 +60,7 @@ Aceite:
 Itens: `3.7`, `10.1`–`10.5`, `4.5`, `9.3`.
 
 Aceite:
-- [ ] ADR-011 detalhado e aceito antes do código; detecção de tom/modo é sugestão, nunca sobrescreve a armadura declarada.
+- [x] ADR-011 detalhado e aceito antes do código; detecção de tom/modo é sugestão, nunca sobrescreve a armadura declarada.
 - [ ] Acordes por compasso e próximos acordes com pontuação/razão; prévia tocada com notas fantasmas.
 - [ ] `Enter` efetiva e `Esc` descarta; efetivar acorde grava cifra (`Annotation`) + bloco de acompanhamento na voz 2 do tempo 1 ao fim do compasso, sem sobrescrever notas existentes, desfazível (P2).
 - [ ] Cifras e rótulos aparecem no MusicXML; descartar não altera o modelo.
@@ -118,7 +118,7 @@ Aceite:
 - **3.4 Braço, pentatônica, 3NPS, CAGED e formas** — **Parcial.** Sistemas atuais implementados; CAGED aproximado deve passar às cinco formas reais (P4); faltam formas de sétima/aumentada completas; 3 notas por corda é o sistema 3NPS, numeração por altura a partir da corda grave (P3 encerrada).
 - **3.5 Cobertura completa dos vetores de `theory.md`** — **Parcial.** Ampliar testes para todos os vetores e casos de borda.
 - **3.6 Grafia enarmônica completa** — **Pendente.** Por tom, aceitando acidentes dobrados quando a grafia teórica exigir (P5).
-- **3.7 Funções de análise/composição (`theory.md` §9)** — **Pendente.** Detecção de tom, acordes por compasso, próximos acordes e dificuldade; ADR-011.
+- **3.7 Funções de análise/composição (`theory.md` §9)** — **Pendente.** Detecção de tom, acordes por compasso, próximos acordes e dificuldade; ADR-011 aceita (2027-01-01) com perfis, candidatos, scores e vetores definidos; falta implementar em `src/core/theory/` com testes.
 
 ## 4. Modo Teoria (interface e áudio)
 
@@ -184,7 +184,7 @@ Aceite:
 
 ## 10. Sugestões de composição (M12)
 
-- **10.1 ADR-011 (detecção de tom e heurísticas)** — **Pendente.** Detalhar e aceitar antes do código.
+- **10.1 ADR-011 (detecção de tom e heurísticas)** — **Feito.** ADR-011 detalhada e aceita em 2027-01-01: perfis de Krumhansl-Kessler e desempate da detecção (24 tonalidades, só jônio/eólio), candidatos e pontuação de acordes por compasso (tríades, tétrades e empréstimos, cobertura − 0,5 × fora), tabela e scores de próximos acordes com função e razão, dificuldade confirmada e vetores de teste; `docs/theory.md` §9 atualizado.
 - **10.2 Detecção de tom e modo como sugestão** — **Pendente.** Nunca sobrescrever a armadura declarada; tom é sugestão.
 - **10.3 Acorde por compasso e próximos acordes** — **Pendente.** Lista ordenada com pontuação, razão e função.
 - **10.4 Prévia, efetivar (`Enter`) e descartar (`Esc`)** — **Pendente.** Efetivar acorde grava cifra + bloco de acompanhamento na voz 2 do tempo 1 ao fim do compasso, sem sobrescrever notas existentes, desfazível (P2).
@@ -223,7 +223,7 @@ Aceite:
 
 ### 14.1 Abertas
 
-- **Definição técnica pendente (não é escolha de produto):** fórmula do custo para notas repetidas (P7), a ser proposta e aprovada antes de codificar (item 5.5); campos de `Annotation` (item 2.3); detalhamento do ADR-011 (item 10.1). Lista inicial de progressões da coluna esquerda (item 7.11: I–V–vi–IV, I–IV–V–I, vi–IV–I–V, ii–V–I, i–VI–III–VII), editável em `src/core/theory/progressions.ts`, a confirmar/ajustar. Pesos e limiares iniciais da dificuldade por compasso (item 7.12: span, saltos de mão, trocas de corda), a validar.
+- **Definição técnica pendente (não é escolha de produto):** fórmula do custo para notas repetidas (P7), a ser proposta e aprovada antes de codificar (item 5.5); campos de `Annotation` (item 2.3). Lista inicial de progressões da coluna esquerda (item 7.11: I–V–vi–IV, I–IV–V–I, vi–IV–I–V, ii–V–I, i–VI–III–VII), editável em `src/core/theory/progressions.ts`, a confirmar/ajustar. Pesos e limiares iniciais da dificuldade por compasso (item 7.12: span, saltos de mão, trocas de corda), confirmados no ADR-011 e a validar no uso real. Detalhamento do bloco de acompanhamento da voz 2 ao efetivar acorde (item 10.4: figura, vozes e conflito com notas já existentes na voz 2), a definir na tarefa 10.4.
 
 ### 14.2 Decisões registradas (P1–P10)
 
