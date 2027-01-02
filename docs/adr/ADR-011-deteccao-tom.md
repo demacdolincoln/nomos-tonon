@@ -38,7 +38,7 @@ Opção 1, em `src/core/theory/` puro, sem dependência nova. As funções ficam
   2. **7 tétrades diatônicas** (raiz, terça, quinta e sétima empilhadas na escala) — origem `tétrade`;
   3. **3 tríades de empréstimo modal** do modo paralelo (`borrowedChords`) — origem `empréstimo modal`.
   - Candidatos com o mesmo conjunto de classes de altura são deduplicados mantendo o primeiro na ordem acima.
-  - **Cifra das tétrades:** sufixo por intervalos a partir da raiz: terça 4 e sétima 11 → `maj7`; terça 4 e sétima 10 → `7`; terça 3, quinta 7 e sétima 10 → `m7`; terça 3, quinta 6 e sétima 10 → `m7♭5`; demais casos → sufixo da tríade + `7`. Numeral romano: minúsculo para terça menor, `°` para quinta diminuta, `+` para quinta aumentada, `7` no fim da tétrade.
+  - **Cifra das tétrades:** sufixo por intervalos a partir da raiz: terça 4, quinta 7 e sétima 11 → `maj7`; terça 4, quinta 7 e sétima 10 → `7`; terça 3, quinta 6 e sétima 10 → `m7♭5`; terça 3, quinta 7 e sétima 10 → `m7`; terça 3, quinta 6 e sétima 9 → `°7`; fora dos modos diatônicos, notação sistemática por intervalos (`mMaj7`, `m7♯5`, `7♭5`, `♭♭7` etc.). Numeral romano: minúsculo para terça menor, `°` para quinta diminuta, `+` para quinta aumentada, `7` no fim da tétrade.
 - **Pontuação:** `cobertura = Σ_{pc ∈ tons} H[pc] / W`; `fora = 1 - cobertura`; `score = cobertura - 0,5 × fora` (equivale a `1,5 × cobertura - 0,5`, em `[-0,5, 1]`). Candidatos com cobertura zero são descartados.
 - **Ordenação:** `score` decrescente; empate pela ordem de geração (tríade antes de tétrade, grau menor antes de maior, diatônico antes de empréstimo).
 - **Saída:** as `N` melhores (padrão `N = 3`), cada uma com `name`, `tones`, `numeral`, `family` (`diatonic` | `seventh` | `borrowed`), `score`, `coverage` e `reason`. `reason` é texto curto em português: `<origem> · cobre <N>%`, com origem `diatônico`, `tétrade diatônica` ou `empréstimo modal` e o percentual arredondado de `coverage`.
@@ -61,7 +61,9 @@ Opção 1, em `src/core/theory/` puro, sem dependência nova. As funções ficam
 
 - **Pontuação:** primeiro candidato diatônico da tabela `1,0`, segundo `0,7`, terceiro `0,5`. Acrescentam-se as três tríades de empréstimo modal ainda não presentes, com `0,3` e razão `empréstimo modal`. O acorde atual é excluído (por cifra/conjunto de tons).
 - **Função:** cada candidato diatônico recebe a função do grau de destino em `functions(mode)` (`T`, `S` ou `D`); nos modos sem função (gregos diferentes de jônio/eólio) e nos empréstimos, `null`.
+- **Entrada inválida:** o grau numérico deve ser inteiro em `[0, 6]`; qualquer outro valor (inclusive fracionário, `NaN` ou infinito) devolve lista vazia — não há fallback silencioso para o grau I.
 - **Saída:** lista ordenada por `score` decrescente (empate mantém a ordem de inserção), com `name`, `tones`, `reason`, `score` e `function`. Emitir até todas as sugestões (3 diatônicas + até 3 empréstimos); a interface decide quantas mostra.
+- **Limite (`limit`):** parâmetro em `detectKeys` (padrão 24) e `chordSuggestions` (padrão 3); valores ≤ 0, fracionários (arredondados para baixo) ou não finitos resultam no piso não negativo — `limit = 0` devolve lista vazia.
 
 ### 4. Dificuldade por compasso
 
@@ -100,11 +102,11 @@ Testes antes do código em `tests/core/` (item 3.7), com vetores de `docs/theory
 
 **Detecção de tom:**
 - escala de Dó maior em durações iguais → primeira sugestão Dó jônio;
-- escala de Lá eólio natural → primeira Lá eólio;
+- escala natural de Lá isolada (mesmas classes de altura de Dó maior) → Dó jônio em primeiro e Lá eólio em segundo (a escala isolada é ambígua; sem ênfase de tônica, os perfis preferem o relativo maior);
 - progressão Dó–Fá–Sol–Dó (tríades, durações iguais) → primeira Dó jônio;
 - Lá menor `Am–Dm–Em–Am` → primeira Lá eólio;
 - os 12 pcs com o mesmo peso → todos os `score` iguais a 0 e empate resolvido por Dó jônio;
-- sem notas (ou duração zero) → lista vazia;
+- sem notas (ou duração zero) → lista vazia; `limit` 0, negativo ou não finito → lista vazia; fracionário arredonda para baixo;
 - não muta a entrada e não toca em `keyHint`.
 
 **Acordes por compasso:**
@@ -122,6 +124,7 @@ Testes antes do código em `tests/core/` (item 3.7), com vetores de `docs/theory
 - Lá eólio a partir de Mi (grau 4) → primeiro `Am` (`resolução`);
 - acorde atual nunca aparece entre os candidatos;
 - acorde de raiz não diatônica cai na tríade diatônica de maior interseção de tons (empate → menor grau);
+- grau numérico fora de `[0, 6]` (inclusive fracionário, `NaN` ou infinito) → lista vazia;
 - modo grego mantém razões e scores, com `function: null`.
 
 **Dificuldade e nota fora da escala:** cobertos pelos testes existentes de `measureDifficulty` e `noteScaleInfo` (item 7.12), mantidos sem alteração.
